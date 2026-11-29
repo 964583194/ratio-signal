@@ -109,15 +109,15 @@ def run():
         return src[ks[j]] if j >= 0 else None
     flow = {c: [0.0] * len(days) for c in CODES}
     for c in CODES:
-        prev = None
+        prev = pn = None
         for i, d in enumerate(days):
             s = sh.get(c, {}).get(d)
             if s is None:
                 continue
             n = at(nav.get(c, {}), nk[c], d)
             if prev is not None and n:
-                flow[c][i] = (s - prev) / 1e8 * n
-            prev = s
+                flow[c][i] = (s - prev / S.split_ratio(prev, s, pn, n)) / 1e8 * n   # 份额折算那天不算买卖
+            prev, pn = s, n
     n = len(days)
     f4 = [sum(flow[c][i] for c in FOUR) for i in range(n)]
     acc = [None] * n

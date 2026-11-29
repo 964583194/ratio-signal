@@ -958,3 +958,14 @@ if __name__ == "__main__":
                 print(f"OK   {name:<16} {label:<12} {len(k):>5} 天 {k[0] if k else '-'} ~ {k[-1] if k else '-'} 最新值 {d[k[-1]] if k else '-'} ({time.time()-t:.1f}s)")
             except Exception as e:  # noqa: BLE001
                 print(f"FAIL {name:<16} {label:<12} {type(e).__name__}: {str(e)[:90]}")
+
+
+def split_ratio(s0, s1, n0, n1):
+    """份额折算 / 拆分：单位净值一天跳了一大截、份额反向跳了差不多的倍数（钱没变）→ 返回 k（新 1 份 = 旧 k 份），否则 1。
+    例：2024-09-20 易方达沪深300ETF 510310 份额 1219 亿 → 624 亿、净值 1.60 → 3.20，k = 2；不处理会算成一天"卖出" 1842 亿。"""
+    if not (s0 and s1 and n0 and n1):
+        return 1.0
+    r = n1 / n0
+    if 0.8 < r < 1.25:
+        return 1.0
+    return r if abs((s0 / s1) / r - 1) < 0.15 else 1.0

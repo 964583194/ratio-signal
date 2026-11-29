@@ -178,7 +178,7 @@ def run():
             for a, b in zip(ks, ks[1:]):
                 v = nav(b)
                 if v:
-                    flow[ix[b]] += (SH[c][b] - SH[c][a]) * v / 1e8
+                    flow[ix[b]] += (SH[c][b] - SH[c][a] / S.split_ratio(SH[c][a], SH[c][b], nav(a), v)) * v / 1e8   # 份额折算那天不算买卖
             j = 0
             for i, d in enumerate(days):
                 while j + 1 < len(ks) and ks[j + 1] <= d:

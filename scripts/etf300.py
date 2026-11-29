@@ -82,6 +82,20 @@ def run():
         real = d in cap
         cp = cap[d] if real else anchor_cap * close[i] / anchor_close
         rows.append({"d": d, "size": size, "ratio": size / cp * 100, "sh": sum(sh), "close": close[i], "real": real})
+    # 份额折算（2024-09-20 510310 份额减半、净值翻倍）：之前的份额换算成折算后的口径，免得"近 20 日份额"当成撤出 15%
+    for c in (*SH, "159919"):
+        prev = None
+        for i, r in enumerate(rows):
+            sv = shares[c].get(r["d"]) if c != "159919" else sz[days.index(r["d"])]
+            nvv = nv[c][days.index(r["d"])]
+            if prev and sv:
+                k = S.split_ratio(prev[0], sv, prev[1], nvv)
+                if k != 1.0:
+                    for q in rows[:i]:
+                        q["sh"] -= q.setdefault("_s" + c, 0) * (1 - 1 / k)
+                    print(f"  {c} {r['d']} 份额折算 1:{k:.2f}，之前的份额已换算")
+            r["_s" + c] = sv or 0
+            prev = (sv, nvv) if sv else prev
     # 分位、20 日变化、状态
     for i, r in enumerate(rows):
         w = [x["ratio"] for x in rows[max(0, i - WIN + 1):i + 1]]
