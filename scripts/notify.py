@@ -370,7 +370,7 @@ def table(cur):
     for name, v in cur.items():
         if name == "数据源" and "无需处理" in v["act"]:
             continue
-        link = (f"[{name}]({PAGE}{v['tab']})" if ".html" in v["tab"] else f"[{name}]({PAGE}#{v['tab']})") if v["tab"] else name
+        link = (f"[{name}]({PAGE}{v['tab']})" if ".html" in v["tab"] else f"[{name}]({PAGE}?go={v['tab']})") if v["tab"] else name
         w = f"（{WEIGHTS[name]:g}%）" if name in WEIGHTS else "（不占比例）" if name == "纳指100" else ""
         rows.append(f"| {link}{w} | {v['now']} | {brief(v['act'])} |")
     return "\n".join(rows)
@@ -482,7 +482,7 @@ def change_lines(changes, cur, prev, report=False):
     groups = {"今天就做": [], "本周下单": [], "周五再定": [], "提醒": [], "数据源": []}
     for n, a, b in changes:
         g = group_of(n, b, cur, report)
-        link = f"{PAGE}{cur[n]['tab']}" if ".html" in cur[n]["tab"] else f"{PAGE}#{cur[n]['tab']}"
+        link = f"{PAGE}{cur[n]['tab']}" if ".html" in cur[n]["tab"] else f"{PAGE}?go={cur[n]['tab']}"
         if n == "我的基金":
             pa, pb = [dict(x.split(":") for x in st.split("|")) for st in (a, b)]
             sa, sb = (set(filter(None, pa["加"].split(","))), set(filter(None, pa["减"].split(",")))), \
