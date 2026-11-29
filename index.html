@@ -345,7 +345,7 @@
 </section>
 <section class="panel" id="dvAll">
   <h2>红利一图看懂<button type="button" class="bigbtn" id="dvSvgbig">⤢ 横屏看大图</button></h2>
-  <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 红利低波100，红点是实际下单的日子、绿点是减仓；② 执行用的评分，背景是档位（≤6 减仓、6~8 少买 0.3、8~12 少买 / 正常、≥12 多买 / 加码）；③ 每天下单多少钱、攒着还没买的钱（连跌 2 天后一起买）；④ 红利位置（股息率、股债利差在近 5 年的位置，≥60% 便宜，每周一个点）；⑤ 便宜灯亮几个（评分 ≥12、位置便宜、估值不贵、利差高、技术超卖、风格偏弱，亮 3 个以上回测一年后 98% 上涨）；⑥ 60 多只红利 ETF 每天合计进出（2023 年起）。点图看当天数字。</p></details>
+  <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 红利低波100 这段时间涨跌了百分之几（涨红跌绿），底边红色小刻度是实际下单的日子、绿色小三角是减仓；② 执行用的评分，背景是档位（≤6 减仓、6~8 少买 0.3、8~12 少买 / 正常、≥12 多买 / 加码）；③ 每天下单多少钱、攒着还没买的钱（连跌 2 天后一起买）；④ 红利位置（股息率、股债利差在近 5 年的位置，≥60% 便宜，每周一个点）；⑤ 便宜灯亮几个（评分 ≥12、位置便宜、估值不贵、利差高、技术超卖、风格偏弱，亮 3 个以上回测一年后 98% 上涨）；⑥ 60 多只红利 ETF 每天合计进出（2023 年起）。点图看当天数字。</p></details>
   <div class="ranges" id="dvR" style="margin-bottom:4px;flex-wrap:wrap"><button type="button" data-n="66">3个月</button><button type="button" data-n="130">半年</button><button type="button" data-n="ytd">今年</button><button type="button" data-n="250" aria-pressed="true">1年</button><button type="button" data-n="750">3年</button><button type="button" data-n="all">全部</button></div>
   <svg class="chart dv" id="dvSvg" viewBox="0 0 720 860" role="img" style="touch-action:pan-y;width:100%;height:auto"></svg>
   <p class="note" id="dvTip" style="min-height:2.6em;margin:4px 0 0">加载中</p>
@@ -1735,13 +1735,15 @@ function divAll(d){
       const yx=(v,lo,hi,[t,h])=>t+h-(v-lo)/(hi-lo)*h,ln=(y,c,wd,da)=>`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="${wd}" ${da?`stroke-dasharray="${da}"`:""}/>`,
         tx=(X,Y,t,a,st)=>`<text x="${X}" y="${Y}" text-anchor="${a||"end"}" ${st?`style="${st}"`:""}>${t}</text>`,pl=(v,lo,hi,T,c,wd)=>`<polyline fill="none" stroke="${c}" stroke-width="${wd||2}" points="${v.map((y,i)=>y==null?null:x(i)+","+yx(y,lo,hi,T)).filter(Boolean).join(" ")}"/>`;
       let s=`<style>svg.dv text{font-size:${fs}px;fill:var(--muted)}svg.dv .t{fill:var(--ink);font-weight:700}</style>`;
-      // ① 红利低波100：红点 = 实际下单，绿点 = 减仓
-      const px=R.map(r=>r[2]),plo=Math.min(...px),phi=Math.max(...px),pp=(phi-plo)*.1||1,a=plo-pp,b=phi+pp,T1=P[0];
-      s+=`<text class="t" x="4" y="${T1[0]-10}">① 红利低波100（红点 = 下单，绿点 = 减仓）</text>`;
-      [a+(b-a)*.15,a+(b-a)*.85].forEach(v=>{const y=yx(v,a,b,T1);s+=ln(y,"var(--div)",.5)+tx(L-4,y+4,Math.round(v))});
-      s+=pl(px,a,b,T1,"var(--ink)",1.8);
-      R.forEach((r,i)=>{if(r[4]>0)s+=`<circle cx="${x(i)}" cy="${yx(r[2],a,b,T1)}" r="${Math.max(2,fs*.22)}" fill="var(--mark)"/>`;if(r[6]>0)s+=`<circle cx="${x(i)}" cy="${yx(r[2],a,b,T1)}" r="${Math.max(3,fs*.3)}" fill="var(--grow)"/>`});
-      s+=`<text x="${x(n-1)}" y="${yx(px[n-1],a,b,T1)-6}" text-anchor="end" class="t">${Math.round(px[n-1])}</text>`;
+      // ① 红利低波100：像支付宝 / 天天基金那样，纵轴是这段时间涨跌了百分之几，涨红跌绿、下面渐变填充；下单 / 减仓标在底边
+      const px=R.map(r=>r[2]),p0=px[0],pc=px.map(v=>(v/p0-1)*100),clo=Math.min(0,...pc),chi=Math.max(0,...pc),cp=(chi-clo)*.08||1,a=clo-cp,b=chi+cp,T1=P[0],up=pc[n-1]>=0,C1=up?"var(--mark)":"var(--grow)",gid="dvg"+W;
+      s+=`<text class="t" x="4" y="${T1[0]-10}">① 红利低波100：这段 <tspan style="fill:${C1}">${up?"+":""}${pc[n-1].toFixed(2)}%</tspan>（底边红 = 下单，绿 = 减仓）</text>`;
+      s+=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C1}" stop-opacity=".28"/><stop offset="1" stop-color="${C1}" stop-opacity="0"/></linearGradient></defs>`;
+      {let st=niceStep(b-a);if((b-a)/st>4)st*=2;for(let v=Math.ceil(a/st)*st;v<=b;v+=st){const y=yx(v,a,b,T1),z=Math.abs(v)<1e-9;s+=ln(y,z?"var(--muted)":"var(--div)",z?.8:.5,z?"4 3":"")+tx(L-4,y+4,(v>0?"+":"")+(+v.toFixed(1))+"%")}}
+      const yB=T1[0]+T1[1],pts=pc.map((v,i)=>x(i)+","+yx(v,a,b,T1));
+      s+=`<polygon fill="url(#${gid})" points="${x(0)},${yB} ${pts.join(" ")} ${x(n-1)},${yB}"/><polyline fill="none" stroke="${C1}" stroke-width="1.8" points="${pts.join(" ")}"/>`;
+      R.forEach((r,i)=>{if(r[4]>0)s+=`<rect x="${x(i)-Math.max(.6,bw/2)}" width="${Math.max(1.2,bw)}" y="${yB-4*k}" height="${4*k}" fill="var(--mark)"/>`;if(r[6]>0)s+=`<path d="M${x(i)} ${yB-9*k}l${-4*k} ${8*k}h${8*k}z" fill="var(--grow)"/>`});
+      s+=`<text x="${x(n-1)}" y="${yx(pc[n-1],a,b,T1)-6}" text-anchor="end" class="t">${Math.round(px[n-1]).toLocaleString()}</text>`;
       // ② 评分（执行用）：背景按档位
       const T2=P[1],sv=R.map(r=>r[3]),slo=Math.min(4,...sv)-1,shi=Math.max(14,...sv)+1;
       s+=`<text class="t" x="4" y="${T2[0]-10}">② 评分（背景是档位）</text>`;
