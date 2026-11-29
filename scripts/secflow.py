@@ -21,7 +21,7 @@ OUT = os.path.join(ROOT, "data", "secflow.json")
 SINCE = "2025-06-02"
 PER_RUN, TOP = int(os.environ.get("SEC_PER_RUN", 40)), 5
 SKIP = ("港", "恒生", "香港", "标普", "中概", "海外", "亚太", "美国", "纳斯达克", "纳指", "日经", "德国", "法国", "沙特", "东南亚",
-        "债", "货币", "现金", "短融", "黄金ETF", "上海金", "豆粕", "能源化工", "有色金属期货")
+        "债", "货币", "现金", "短融", "豆粕", "能源化工", "有色金属期货")
 GROUPS = [  # 先匹配到的算（顺序有讲究：行业在宽基前，"创业板人工智能"算人工智能；机器人在人工智能前，半导体在电子前）
     ("红利", ("红利",)),
     ("机器人", ("机器人",)),
@@ -38,7 +38,8 @@ GROUPS = [  # 先匹配到的算（顺序有讲究：行业在宽基前，"创�
     ("汽车", ("汽车", "智能车", "车")),
     ("新能源", ("光伏", "新能源", "储能", "电池", "锂", "碳中和", "绿色电力", "风电")),
     ("消费", ("消费", "食品", "酒", "家电", "旅游", "饮料")),
-    ("有色资源", ("有色", "稀土", "黄金股", "矿业", "金属", "资源")),
+    ("有色资源", ("有色", "稀土", "黄金股", "矿业", "金属", "资源")),   # 黄金股在黄金前面，算有色
+    ("黄金", ("黄金", "上海金", "金ETF")),     # 实物黄金 ETF（518880、159934 等），2026-11-29 加
     ("煤炭钢铁化工", ("煤炭", "钢铁", "化工", "建材", "石油", "油气")),
     ("电力公用", ("电力", "电网", "公用", "核电")),
     ("地产基建", ("地产", "房地产", "基建", "建筑", "工程机械")),
@@ -69,6 +70,8 @@ def group_of(nm):
 def fetch(Z):
     if os.environ.get("NO_FETCH"):
         return
+    if Z.get("ver", 1) < 2:   # 2026-11-29 加黄金：之前抓的日子没存黄金 ETF，全部重抓一遍（每次 40 天，几天补完）
+        Z["sse_days"], Z["szse_last"], Z["ver"] = [], "", 2
     names, sh, nav = Z.setdefault("names", {}), Z.setdefault("shares", {}), Z.setdefault("nav", {})
     done = set(Z.setdefault("sse_days", []))
     wd = S._wdays(SINCE)
@@ -214,7 +217,7 @@ def run():
     for g in G:
         if not G[g]["size"][i]:
             continue
-        r = {"name": g, "kind": "宽基" if g in BROAD else "红利" if g == "红利" else "行业", "size": round(G[g]["size"][i]), "etfs": G[g]["etfs"]}
+        r = {"name": g, "kind": "宽基" if g in BROAD else g if g in ("红利", "黄金") else "行业", "size": round(G[g]["size"][i]), "etfs": G[g]["etfs"]}
         for w, k in ((5, "w1"), (20, "w4"), (60, "w13")):
             r[k], r[k + "p"] = win(g, w)
         rows.append(r)
@@ -223,7 +226,7 @@ def run():
     data = {"updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
             "date": days[i] if days else None, "rows": rows, "cover": round(cover, 2), "since": SINCE,
             # 每天的明细（资金页图用）：f = 净流入（亿元），s = 规模（亿元），p = 板块走势（起点 100）
-            "series": {"dates": days[:i + 1], "g": {g: {"kind": "宽基" if g in BROAD else "红利" if g == "红利" else "行业",
+            "series": {"dates": days[:i + 1], "g": {g: {"kind": "宽基" if g in BROAD else g if g in ("红利", "黄金") else "行业",
                                                        "f": [round(x, 1) for x in G[g]["flow"][:i + 1]], "s": [round(x) for x in G[g]["size"][:i + 1]],
                                                        "p": G[g]["px"][:i + 1]} for g in G if G[g]["size"][i]}}}
     with open(OUT, "w", encoding="utf-8") as fh:
