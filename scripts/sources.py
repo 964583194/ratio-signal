@@ -438,6 +438,29 @@ def csi_value(code, col="市盈率1"):
     return f
 
 
+def cap300_est(since):
+    """沪深300 流通市值备用：上次的流通市值 × 沪深300 这几天的涨跌（流通股本几周内变化很小）"""
+    old, px = load_cache("cap300"), load_cache("hs300")
+    if not old or not px:
+        raise RuntimeError("没有缓存可以推算")
+    d0 = max(old)
+    p0 = max((d for d in px if d <= d0), default=None)    # 流通市值的日期可能是周末（取的是当天快照），对到之前最近的交易日
+    if not p0:
+        raise RuntimeError("缓存日期对不上沪深300")
+    return {d: old[d0] * px[d] / px[p0] for d in px if d > d0}
+
+
+def em_ltsz(since):
+    """A 股流通市值（东方财富两融数据里的 LTSZ）：乐咕乐股不通时，按比例折算成总市值、巴菲特指标"""
+    q = urllib.parse.urlencode({"reportName": "RPTA_RZRQ_LSHJ", "columns": "DIM_DATE,LTSZ", "source": "WEB",
+                                "sortColumns": "DIM_DATE", "sortTypes": "-1", "pageNumber": 1, "pageSize": "60"})
+    rows = (jget("https://datacenter-web.eastmoney.com/api/data/v1/get?" + q, "https://data.eastmoney.com/").get("result") or {}).get("data") or []
+    out = {r["DIM_DATE"][:10]: float(r["LTSZ"]) for r in rows if r.get("LTSZ")}
+    if not out:
+        raise RuntimeError("没有取到")
+    return out
+
+
 def chinabond_10y(since):
     """中债国债收益率曲线 10 年（中国债券信息网，经 AKShare），一次最多取一年"""
     import akshare as ak  # noqa: PLC0415
@@ -703,7 +726,7 @@ CATALOG = {
     "margin_ratio": ("融资余额占流通市值", 2000, [("东方财富", lambda s: em_margin("ratio", s))]),
     "mkt_amt": ("两市成交额", 2000, [("东方财富", mkt_amount)]),
     "pe_cyb": ("创业板指市盈率(周)", 400, [("蛋卷基金", lambda s: dj_pe("SZ399006"))]),
-    "pe_kc": ("科创50市盈率(周)", 250, [("蛋卷基金", lambda s: dj_pe("SH000688"))]),
+    "pe_kc": ("科创50市盈率(周)", 250, [("蛋卷基金", lambda s: dj_pe("SH000688")), ("中证日度指标（折算）", calibrated("pe_kc", csi_value("000688")))]),
     "sh510300": ("华泰柏瑞沪深300ETF 份额", 200, [("上交所", lambda s: sse_shares("510300", s)), ("AKShare", lambda s: ak_sse_shares("510300", s))]),
     "sh510310": ("易方达沪深300ETF 份额", 200, [("上交所", lambda s: sse_shares("510310", s)), ("AKShare", lambda s: ak_sse_shares("510310", s))]),
     "sh510330": ("华夏沪深300ETF 份额", 200, [("上交所", lambda s: sse_shares("510330", s)), ("AKShare", lambda s: ak_sse_shares("510330", s))]),
@@ -712,9 +735,9 @@ CATALOG = {
     "unav510310": ("510310 单位净值", 200, [("天天基金", lambda s: em_pzd("510310")), ("东方财富", lambda s: em_lsjz("510310", 3 if s else 60)), ("新浪", lambda s: sina_nav("510310", 60 if s else 1000))]),
     "unav510330": ("510330 单位净值", 200, [("天天基金", lambda s: em_pzd("510330")), ("东方财富", lambda s: em_lsjz("510330", 3 if s else 60)), ("新浪", lambda s: sina_nav("510330", 60 if s else 1000))]),
     "unav159919": ("159919 单位净值", 200, [("天天基金", lambda s: em_pzd("159919")), ("东方财富", lambda s: em_lsjz("159919", 3 if s else 60)), ("新浪", lambda s: sina_nav("159919", 60 if s else 1000))]),
-    "cap300": ("沪深300 流通市值", 1, [("东方财富", em_cap300)]),
-    "buffett": ("巴菲特指标（总市值÷GDP）", 200, [("乐咕乐股", ak_buffett)]),
-    "mkt_cap": ("A 股总市值", 200, [("乐咕乐股", ak_mktcap)]),
+    "cap300": ("沪深300 流通市值", 1, [("东方财富", em_cap300), ("按沪深300 涨跌推算", cap300_est)]),
+    "buffett": ("巴菲特指标（总市值÷GDP）", 200, [("乐咕乐股", ak_buffett), ("东方财富流通市值（折算）", calibrated("buffett", em_ltsz))]),
+    "mkt_cap": ("A 股总市值", 200, [("乐咕乐股", ak_mktcap), ("东方财富流通市值（折算）", calibrated("mkt_cap", em_ltsz))]),
     # ---- 宏观（月度，市场温度的“方向”用；每月中旬公布上个月）
     "m1": ("M1 同比", 100, [("东方财富", ak_money("货币(M1)-同比增长")), ("AKShare 货币供应", ak_m1_b)]),
     "loan": ("新增人民币贷款", 100, [("东方财富", ak_loan)]),     # 另一个接口（金十）口径不同，对不上，不用
