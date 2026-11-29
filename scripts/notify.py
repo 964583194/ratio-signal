@@ -199,7 +199,9 @@ def top3_x(d):
     T = d.get("top3") or {}
     now = "；".join(f"{v['name']}：" + "、".join(f"{i['name']}{'✓' if i['on'] else '✗'}" for i in v["items"]) for v in T.values())
     key = d.get("top3_key", "无")
-    act = ("⚠ 大顶信号齐了：轮动到三档线就按规则走，别犹豫，想先减一部分也可以【实验，只提醒】" if key != "无"
+    now_all = [v["name"] for v in T.values() if v.get("all")]
+    act = (f"⚠ 大顶信号齐了（{'、'.join(now_all)}）：轮动到三档线就按规则走，别犹豫，想先减一部分也可以【实验，只提醒】" if now_all
+           else f"这一段 {key[6:-3]} 起提醒过，今天三项没有全齐，照规则【实验，只提醒】" if key != "无"
            else "大顶信号没齐，照规则【实验，只提醒】")
     return key, now, act, "rotation"
 
