@@ -1481,7 +1481,7 @@ function loadEtf300(root,HL){
     sec.innerHTML=`<h2>国家队资金</h2>
       <p class="note" style="margin:-6px 0 10px">看 4 只沪深300 ETF（华泰柏瑞 510300、易方达 510310、华夏 510330、嘉实 159919）的申购赎回，汇金托底主要买这几只。<b>买卖都用同一把尺子：净申购 ÷ 沪深300 流通市值</b>（相对值，市场变大不用改门槛）。</p>
       <div id="ntfbox"></div>
-      <details class="sub" style="margin-top:12px"><summary>仓位：国家队手里有多少（托底资金，图在总览"国家队每天买了多少"第③层） ▾</summary>
+      <details class="sub" style="margin-top:12px"><summary>仓位：国家队手里有多少（托底资金，图在总览"国家队每天买了多少"第③④层） ▾</summary>
       <div style="margin-top:8px"><span class="lv ${L.cls}">${L.zone}</span> <span style="margin-left:6px">${L.action}</span></div>
       <p class="concl"><b>现在怎么办：</b>${judge}。<span class="note">（结合沪深300 便宜指数 ${cheap==null?"—":cheap.toFixed(1)}，只作参考，不改规则和倍数）</span></p>
       <div class="kv"><div><div class="label">合计规模</div><div class="v">${L.size.toLocaleString()} 亿</div><div class="s">${L.date} · ${L.shares.toFixed(0)} 亿份</div></div>
