@@ -189,14 +189,19 @@ def kuanji_x(d):
 def kj_ntsell(d):
     """宽基卖出 / 买回（实验）：看国家队手里的量排位，只在"卖出""买回"那天发"""
     N = d.get("ntsell") or {}
-    return N.get("key", "无"), f"国家队手里的量排位 {N.get('pos')}（2023 年以来 0 最少、100 最多）", N.get("act", "") + "【实验：卖不卖由你定，下单清单不变】", "broad"
+    k = N.get("key", "无")
+    act = N.get("act", "") if k in ("卖出", "买回") else f"国家队排位 {N.get('pos')}，照常"
+    return k, f"国家队手里的量排位 {N.get('pos')}（2023 年以来 0 最少、100 最多）", act + "【实验：由你定，下单清单不变】", "broad"
 
 
 def top3_x(d):
     """轮动大顶三项（实验）：信号值偏高 + 见顶灯 ≥3 + 国家队手里少，都达标才发"""
     T = d.get("top3") or {}
     now = "；".join(f"{v['name']}：" + "、".join(f"{i['name']}{'✓' if i['on'] else '✗'}" for i in v["items"]) for v in T.values())
-    return d.get("top3_key", "无"), now, "大顶信号齐了：轮动到三档卖出线别犹豫，想先卖一部分也可以【实验，只提醒】", "rotation"
+    key = d.get("top3_key", "无")
+    act = ("⚠ 大顶信号齐了：轮动到三档线就按规则走，别犹豫，想先减一部分也可以【实验，只提醒】" if key != "无"
+           else "大顶信号没齐，照规则【实验，只提醒】")
+    return key, now, act, "rotation"
 
 
 def ntf_pull(d):

@@ -928,7 +928,7 @@ function todayCard(P,k,tot,b){
   // 规则：每周五按周四收盘的信号下单，周中变化不算数。所以只有周四收盘后到周五 15:00 这段是"这周要下的单"，其余时间是"下周参考"
   const when=wd===5&&h<15?"今天（周五）15:00 前下单，按周四收盘":wd===4&&h>=17?"明天（周五）15:00 前下单，按今天收盘":"下周参考：周四收盘后才定稿，周中变化不算数";
   Promise.all([getJ("state.json"),getJ("verdict.json")]).then(([st,vd])=>{
-    const sell=st?Object.entries(st).filter(([nm,v])=>/卖出|减仓|卖一部分|止盈：卖/.test((v.act||"").split("；")[0])&&!/不卖|没有/.test(v.act)).map(([nm])=>nm):[];
+    const sell=st?Object.entries(st).filter(([nm,v])=>(/（实验）/.test(nm)?/^⚠.*(卖|减)/.test(v.act||""):/卖出|减仓|卖一部分|止盈：卖/.test((v.act||"").split("；")[0]))&&!/不卖|没有/.test(v.act)).map(([nm])=>nm):[];
     const dv=st&&st["红利打分"],dvTxt=dv?(dv.state==="下单"?dv.act:dv.state==="暂停"?"红利评分空仓，暂不攒新钱":"红利评分 "+dv.act.split("（")[0]):"";
     const C={g2:"var(--grow)",g1:"var(--grow)",c0:"var(--ink)",h1:"var(--div)",r1:"var(--mark)"},L=vd&&vd.latest;
     box.innerHTML=`<h2 style="margin-bottom:4px">这周买多少</h2><div class="label">${when} · 每周 ${b.toLocaleString()} 元</div>
@@ -1192,7 +1192,7 @@ function homeNtf(){
 function keyChips(){
   Promise.all([getJ("state.json"),getJ("temp.json"),getJ("ntf.json")]).then(([st,T,N])=>{const box=$("vdChips");if(!box||!st)return;
     const chip=(k,v,cls,href)=>`<a class="kc" href="${href}"><small>${k}</small><span class="lv ${cls}">${v}</span></a>`;
-    const sell=Object.entries(st).filter(([nm,v])=>/卖出|减仓|卖一部分|止盈：卖/.test((v.act||"").split("；")[0])&&!/不卖|没有/.test(v.act)).map(([nm])=>nm);
+    const sell=Object.entries(st).filter(([nm,v])=>(/（实验）/.test(nm)?/^⚠.*(卖|减)/.test(v.act||""):/卖出|减仓|卖一部分|止盈：卖/.test((v.act||"").split("；")[0]))&&!/不卖|没有/.test(v.act)).map(([nm])=>nm);
     const dv=st["红利打分"],nt=N&&N.latest,tl=T&&T.latest;
     box.innerHTML=[tl&&chip("市场温度",tl.zone,tl.cls,"#temp"),nt&&chip("国家队",nt.state,nt.cls==="g1"?"g1":nt.state==="集中大买"?"g1":nt.state==="集中大卖"?"h1":"c0","#temp"),
       chip("要卖",sell.length?sell.join("、"):"不用卖",sell.length?"r1":"c0","#overview"),dv&&chip("红利",dv.state.split("|")[0],OCLS(dv.state),"#dividend")].filter(Boolean).join("");
