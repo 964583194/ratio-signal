@@ -1745,7 +1745,7 @@ function divAll(d){
       // ② 评分（执行用）：背景按档位
       const T2=P[1],sv=R.map(r=>r[3]),slo=Math.min(4,...sv)-1,shi=Math.max(14,...sv)+1;
       s+=`<text class="t" x="4" y="${T2[0]-10}">② 评分（背景是档位）</text>`;
-      [[slo,6,"var(--grow)","减仓"],[6,8,"var(--muted)","少买0.3"],[8,12,"var(--div)","少买/正常"],[12,shi,"var(--mark)","多买/加码"]].forEach(([f,g,c,t])=>{const y1=yx(Math.min(g,shi),slo,shi,T2),y0=yx(Math.max(f,slo),slo,shi,T2);if(y0>y1)s+=`<rect x="${L}" width="${w}" y="${y1}" height="${y0-y1}" fill="${c}" opacity=".1"/>`+(y0-y1>fs*.9?tx(L+4,y0-3,t,"start",`fill:${c};opacity:.9`):"")});
+      [[slo,6,"var(--grow)","减仓"],[6,8,"var(--muted)","少买0.3"],[8,12,"var(--div)","少买/正常"],[12,shi,"var(--mark)","多买/加码"]].forEach(([f,g,c,t])=>{const y1=yx(Math.min(g,shi),slo,shi,T2),y0=yx(Math.max(f,slo),slo,shi,T2);if(y0>y1)s+=`<rect x="${L}" width="${w}" y="${y1}" height="${y0-y1}" fill="${c}" opacity=".24"/>`+(y0-y1>fs*.9?tx(L+4,y0-3,t,"start",`fill:${c};font-weight:700`):"")});
       [6,8,10,12,14].forEach(v=>{const y=yx(v,slo,shi,T2);s+=ln(y,"var(--div)",.5)+tx(L-4,y+4,v)});
       s+=pl(sv,slo,shi,T2,"var(--ink)",2);
       s+=`<text x="${x(n-1)}" y="${yx(sv[n-1],slo,shi,T2)-6}" text-anchor="end" class="t">${sv[n-1].toFixed(2)}</text>`;
