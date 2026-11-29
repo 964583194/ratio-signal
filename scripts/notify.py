@@ -179,6 +179,18 @@ def divjudge(d):
     return d["head"], now, d["act"].replace("；", "，") + "【实验，只作参考，不改倍数】", "dividend"
 
 
+def divlamp(d):
+    """红利便宜灯（实验，2026-11-30）：亮到 3 个以上、或一个都不亮时发邮件（只在变的那天）。
+    回测 2018-05 起：评分照旧记账、只在灯 ≥3 + 跌 2 天时下单，买进的钱年化 10.13%，现行 9.46%，回撤一样；规则不改，只作参考"""
+    n = d["n"]
+    on = [x["name"] for x in d["lights"] if x["on"]]
+    state = "亮 3 个以上" if n >= 3 else "一个没亮" if n == 0 else "亮 1~2 个"
+    now = f"便宜灯 {n}/6（{'、'.join(on) or '都没亮'}）"
+    act = ("红利便宜，攒着的钱可以放心按规则买、该加码就加码" if n >= 3
+           else "红利一点都不便宜，照评分买，别额外加钱" if n == 0 else "照评分买")
+    return state, now, act + "【实验，只作参考，不改倍数】", "dividend"
+
+
 def kuanji_x(d):
     """宽基加大 / 暂停（实验）：只在快速加大、慢慢加、暂停时发"""
     K = d["kuanji"]
@@ -283,6 +295,7 @@ def collect(prev):
              ("国家队场景（实验）", "ntfstage.json", ntfscene),
              ("短线（实验）", "ntfstage.json", ntfshort),
              ("红利综合判断（实验）", "divjudge.json", divjudge),
+             ("红利便宜灯（实验）", "divjudge.json", divlamp),
              ("宽基加大 / 暂停（实验）", "overall.json", kuanji_x),
              ("宽基卖出 · 看国家队（实验）", "overall.json", kj_ntsell),
              ("轮动大顶三项（实验）", "overall.json", top3_x),
@@ -584,6 +597,7 @@ def main():
                    and not (n == "宽基加大 / 暂停（实验）" and b == "照常")
                    and not (n == "宽基卖出 · 看国家队（实验）" and b not in ("卖出", "买回", "预警"))
                    and not (n == "轮动大顶三项（实验）" and b == "无")
+                   and not (n == "红利便宜灯（实验）" and b not in ("亮 3 个以上", "一个没亮"))
                    and not (n == "红利综合判断（实验）" and not (b in ("跌透转头", "很便宜", "偏弱") or b.startswith(("突发大额 + 国家队", "大额流出", "红利流出 + 国家队买大盘", "大盘资金躲进红利"))))]
     G = change_lines(changes, cur, prev, report) if changes else {}
     chg = "\n\n".join(f"**{k}**\n\n" + "\n".join(v) for k, v in G.items() if v)
@@ -617,7 +631,8 @@ def main():
                            or (n == "红利综合判断（实验）" and str(b).startswith(("突发大额", "红利流出 + 国家队", "大盘资金躲进红利", "跌透转头", "很便宜")))
                            or (n == "宽基加大 / 暂停（实验）" and str(b).startswith(("快速加大", "暂停")))
                            or (n == "宽基卖出 · 看国家队（实验）" and b in ("卖出", "买回", "预警"))
-                           or (n == "轮动大顶三项（实验）" and b != "无") for n, _, b in changes) else ""
+                           or (n == "轮动大顶三项（实验）" and b != "无")
+                           or (n == "红利便宜灯（实验）" and b == "亮 3 个以上") for n, _, b in changes) else ""
         post(f"【{'要操作' if G.get('今天就做') else '提醒'}】{TODAY} {warn}" + "；".join(tt), body, ("【提醒】", "【要操作】", "【信号提醒】"))
     else:
         print("信号没有变化，不发提醒")
