@@ -20,7 +20,7 @@ CACHE = os.path.join(ROOT, "data", "raw", "sec_etf.json")
 OUT = os.path.join(ROOT, "data", "secflow.json")
 SINCE = "2025-06-02"
 PER_RUN, TOP = int(os.environ.get("SEC_PER_RUN", 40)), 5
-SKIP = ("标普", "海外", "亚太", "美国", "日经", "德国", "法国", "沙特", "东南亚",
+SKIP = ("标普", "海外", "美国", "德国", "法国", "沙特", "东南亚",
         "债", "货币", "现金", "短融", "豆粕", "能源化工", "有色金属期货")
 GROUPS = [  # 先匹配到的算（顺序有讲究：港股最先，"港股通红利"算港股不算红利；行业在宽基前，"创业板人工智能"算人工智能；机器人在人工智能前，半导体在电子前）
     ("恒生科技", ("恒生科", "恒生互联", "港股科技", "港股通科", "港股互联", "港股通互联", "互联港股", "互联香港", "香港互联", "香港科技",
@@ -42,7 +42,11 @@ GROUPS = [  # 先匹配到的算（顺序有讲究：港股最先，"港股通�
     ("新能源", ("光伏", "新能源", "储能", "电池", "锂", "碳中和", "绿色电力", "风电")),
     ("消费", ("消费", "食品", "酒", "家电", "旅游", "饮料")),
     ("有色资源", ("有色", "稀土", "黄金股", "矿业", "金属", "资源")),   # 黄金股在黄金前面，算有色
-    ("纳指", ("纳指", "纳斯达克")),   # 国内上市的纳指100 ETF（513100、159941、513300 等，QDII，常限购），2026-11-30 加；标普等其他海外仍不算
+    # 海外（QDII，常限购，资金进出会失真），2026-11-30 加；标普、德国、法国等其他海外仍不算
+    ("纳指", ("纳指", "纳斯达克")),   # 513100、159941、513300 等
+    ("日经", ("日经", "日本", "东证")),   # 513520、513880、513000、513800 等
+    ("亚太", ("亚太",)),               # 159687 南方亚太精选
+    ("印度", ("印度",)),               # 国内基本只有 LOF，交易所 ETF 名单里可能没有
     ("黄金", ("黄金", "上海金", "金ETF")),     # 实物黄金 ETF（518880、159934 等），2026-11-29 加
     ("煤炭钢铁化工", ("煤炭", "钢铁", "化工", "建材", "石油", "油气")),
     ("电力公用", ("电力", "电网", "公用", "核电")),
@@ -74,7 +78,7 @@ def group_of(nm):
 def fetch(Z):
     if os.environ.get("NO_FETCH"):
         return
-    if Z.get("ver", 1) < 4:   # 2026-11-30 加纳指 ETF：同样要把之前的日子重抓一遍（已有的板块数据不动）
+    if Z.get("ver", 1) < 4:   # 2026-11-30 加纳指、日经、亚太、印度 ETF：同样要把之前的日子重抓一遍（已有的板块数据不动）
         Z["sse_days"], Z["szse_last"], Z["ver"] = [], "", 4
     if Z.get("ver", 1) < 3:   # 2026-11-29 加黄金、港股（恒生科技等）：之前抓的日子没存这些 ETF，全部重抓一遍（每次 40 天，几天补完）
         Z["sse_days"], Z["szse_last"], Z["ver"] = [], "", 3
@@ -223,7 +227,7 @@ def run():
     for g in G:
         if not G[g]["size"][i]:
             continue
-        r = {"name": g, "kind": "宽基" if g in BROAD else g if g in ("红利", "黄金") else "港股" if g in ("恒生科技", "港股其他") else "美股" if g == "纳指" else "行业", "size": round(G[g]["size"][i]), "etfs": G[g]["etfs"]}
+        r = {"name": g, "kind": "宽基" if g in BROAD else g if g in ("红利", "黄金") else "港股" if g in ("恒生科技", "港股其他") else "海外" if g in ("纳指", "日经", "亚太", "印度") else "行业", "size": round(G[g]["size"][i]), "etfs": G[g]["etfs"]}
         for w, k in ((5, "w1"), (20, "w4"), (60, "w13")):
             r[k], r[k + "p"] = win(g, w)
         rows.append(r)
@@ -232,7 +236,7 @@ def run():
     data = {"updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
             "date": days[i] if days else None, "rows": rows, "cover": round(cover, 2), "since": SINCE,
             # 每天的明细（资金页图用）：f = 净流入（亿元），s = 规模（亿元），p = 板块走势（起点 100）
-            "series": {"dates": days[:i + 1], "g": {g: {"kind": "宽基" if g in BROAD else g if g in ("红利", "黄金") else "港股" if g in ("恒生科技", "港股其他") else "美股" if g == "纳指" else "行业",
+            "series": {"dates": days[:i + 1], "g": {g: {"kind": "宽基" if g in BROAD else g if g in ("红利", "黄金") else "港股" if g in ("恒生科技", "港股其他") else "海外" if g in ("纳指", "日经", "亚太", "印度") else "行业",
                                                        "f": [round(x, 1) for x in G[g]["flow"][:i + 1]], "s": [round(x) for x in G[g]["size"][:i + 1]],
                                                        "p": G[g]["px"][:i + 1]} for g in G if G[g]["size"][i]}}}
     with open(OUT, "w", encoding="utf-8") as fh:
