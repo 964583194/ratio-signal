@@ -1001,7 +1001,7 @@ function ntfJudge(S,E,TT,G){
   const sc=document.createElement("p");sc.className="concl";sc.id="ntfSc";box.after(sc);getJ("ntfstage.json").then(Z=>ntfScene(Z,sc));
   box.hidden=false;
 }
-function ntf3(S,G,E,TT,V){
+function ntf3(S,G,E,TT,V,GX){
   const EM={};(E&&E.series||[]).forEach(r=>EM[r[0]]=[r[1],r[2]]);let m2="pos";
   const TM={};(TT&&TT.series||[]).forEach(r=>TM[r[0]]=[r[3],r[4],r[1]]);   // 见底灯、见顶灯、温度区间
   const ZN=["底部","偏冷","正常","偏热","顶部"];
@@ -1011,6 +1011,13 @@ function ntf3(S,G,E,TT,V){
   // 分指数：G.v[指数][k] 对应 S 里最后 len 天
   const gi={};if(G){const L=G.v[G.names[0]].length;S.slice(-L).forEach((r,k)=>gi[r[0]]=k)}
   const gb=$("n3g");if(gb&&!G)gb.hidden=true;
+  // 选一个指数看（2026-11-29）：沪深300 用市值和规则口径；其他指数没有市值数据，"买得多不多"跟它自己的 ETF 规模比，只作参考、不进规则
+  let IX="沪深300";const xb=$("n3x");if(xb&&!GX)xb.hidden=true;
+  const gxv=(g,k)=>GX&&GX[g]&&k!=null?GX[g]:null;
+  const GA={};if(GX)Object.keys(GX).forEach(g=>{const sz=GX[g].s;GA[g]=sz.map((v,k)=>{const w=sz.slice(Math.max(0,k-249),k+1).filter(x=>x>0);return w.length?w.reduce((p,q)=>p+q,0)/w.length:null})});
+  const GR={};if(GX)Object.keys(GX).forEach(g=>{const sz=GX[g].s;GR[g]=sz.map((v,k)=>{const w=sz.slice(Math.max(0,k-249),k+1).filter(x=>x>0);return v>0&&w.length>20?w.filter(x=>x<=v).length/w.length*100:null})});
+  if(xb)xb.onclick=e=>{const b=e.target.closest("button");if(!b)return;IX=b.dataset.x;xb.querySelectorAll("button").forEach(z=>z.setAttribute("aria-pressed",z===b));
+    if(gb)gb.hidden=IX!=="沪深300"||!G;const lg=$("n3lg");if(lg)lg.hidden=IX!=="沪深300";const al=$("ntf3all");if(al&&al.innerHTML)al.hidden=IX!=="沪深300";draw()};
   if(G&&$("ntf3c")){   // 综合判断：近 20 日 7 个指数一起看
     const s=w=>Object.fromEntries(G.names.map(g=>[g,G.v[g].slice(-w).reduce((p,q)=>p+q,0)]));
     const a=s(20),tot=Object.values(a).reduce((p,q)=>p+q,0),npos=G.names.filter(g=>a[g]>0).length,sh=g=>tot?a[g]/Math.abs(tot):0;
@@ -1040,18 +1047,26 @@ function ntf3(S,G,E,TT,V){
     let s=`<style>svg.n3 text{font-size:${fs}px;fill:var(--muted)}svg.n3 .t{fill:var(--ink);font-weight:700}</style>`;
     const yx=(v,lo,hi,[t,h])=>t+h-(v-lo)/(hi-lo)*h;
     // ① 沪深300
-    const px=R.map(r=>r[4]),plo=Math.min(...px),phi=Math.max(...px),pp=(phi-plo)*.1||1;
+    const HS=IX==="沪深300",gx=HS?null:GX[IX],GK=r=>gi[r[0]];
+    const px=R.map(r=>HS?r[4]:(gx.p[GK(r)]??null)),pv=px.filter(v=>v!=null),plo=Math.min(...pv),phi=Math.max(...pv),pp=(phi-plo)*.1||1;
     const a=plo-pp,b=phi+pp;
-    s+=`<text class="t" x="4" y="${P[0][0]-10}">① 沪深300</text>`;
+    s+=`<text class="t" x="4" y="${P[0][0]-10}">① ${HS?"沪深300":IX+"（国家队那几只 ETF 的净值走势，2023 年初 = 100）"}</text>`;
     [a+(b-a)*.15,a+(b-a)*.85].forEach(v=>{const y=yx(v,a,b,P[0]);s+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="var(--div)" stroke-width=".5"/><text x="${L-4}" y="${y+4}" text-anchor="end">${Math.round(v)}</text>`});
-    s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="1.8" points="${R.map((r,i)=>x(i)+","+yx(r[4],a,b,P[0])).join(" ")}"/>`;
+    s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="1.8" points="${px.map((v,i)=>v==null?null:x(i)+","+yx(v,a,b,P[0])).filter(Boolean).join(" ")}"/>`;
     s+=`<text x="${x(n-1)}" y="${yx(px[n-1],a,b,P[0])-6}" text-anchor="end" class="t">${Math.round(px[n-1])}</text>`;
     // ② 买得快不快
     // ② 买得多不多：近 20 日净买入 ÷ 沪深300 市值（‰），就是加仓规则"集中大买"用的那个数；短时间集中买入时这条线会冲上去
     // ② 三选一：买得多不多（近 20 天占市值 ‰，加仓规则用这个）/ 手里有多少（ETF 占沪深300 市值 %）/ 和一年比（占比在近一年排第几）
     // ② 买得多不多（一直显示，加仓规则看这个）；③ 手里有多少 / 和一年比（二选一）
     const mid=(m2,T2,no)=>{let mv,lo2,hi2,ticks2,title2,band2=null,unit2,c2="#3b6fb6";
-    if(m2==="pos"){mv=R.map(r=>EM[r[0]]?EM[r[0]][0]:null);const vs=mv.filter(v=>v!=null);lo2=0;hi2=Math.ceil(Math.max(.5,...vs)*2)/2;ticks2=[0,hi2/2,hi2];
+    if(!HS&&m2==="pos"){mv=R.map(r=>gx.s[GK(r)]||null);const vs=mv.filter(v=>v!=null);lo2=0;hi2=niceStep(Math.max(...vs))*Math.ceil(Math.max(...vs)/niceStep(Math.max(...vs)));ticks2=[0,hi2/2,hi2];
+      title2=no+` 手里有多少：${IX} 国家队 ETF 规模（亿元）`;unit2=v=>Math.round(v).toLocaleString()+"亿";c2="var(--grow)"}
+    else if(!HS&&m2==="rank"){mv=R.map(r=>GR[IX][GK(r)]);lo2=0;hi2=100;ticks2=[0,20,80,100];band2=[[80,100,"var(--grow)"],[0,20,"var(--mark)"]];
+      title2=no+" 和一年比：规模在近一年排第几（100 = 最多）";unit2=v=>Math.round(v)+""}
+    else if(!HS){mv=R.map(r=>{const k=GK(r),sz=GA[IX][k];if(!sz||k<19)return null;let t=0;for(let j=k-19;j<=k;j++)t+=G.v[IX][j]||0;return t/sz*100});
+      const mx2=Math.max(5,...mv.filter(v=>v!=null).map(Math.abs))*1.1;lo2=-mx2;hi2=mx2;ticks2=[-Math.round(mx2/2),0,Math.round(mx2/2)];
+      title2=no+` 买得多不多：近 20 天净买入占 ${IX} 这几只 ETF 近一年平均规模（%）`;unit2=v=>(v>0?"+":"")+v.toFixed(1)+"%"}
+    else if(m2==="pos"){mv=R.map(r=>EM[r[0]]?EM[r[0]][0]:null);const vs=mv.filter(v=>v!=null);lo2=0;hi2=Math.ceil(Math.max(.5,...vs)*2)/2;ticks2=[0,hi2/2,hi2];
       title2=no+" 手里有多少：沪深300 ETF 占沪深300 市值（%）";unit2=v=>v.toFixed(2)+"%";c2="var(--grow)"}
     else if(m2==="rank"){mv=R.map(r=>EM[r[0]]?EM[r[0]][1]:null);lo2=0;hi2=100;ticks2=[0,20,80,100];band2=[[80,100,"var(--grow)"],[0,20,"var(--mark)"]];
       title2=no+" 和一年比：手里的量在近一年排第几（100 = 最多）";unit2=v=>Math.round(v)+""}
@@ -1059,8 +1074,8 @@ function ntf3(S,G,E,TT,V){
       title2=no+" 买得多不多：近 20 天净买入占沪深300 市值（‰）";unit2=v=>v.toFixed(1)+"‰"}
     s+=`<text class="t" x="4" y="${T2[0]-10}">${title2}</text>`;
     (band2||[]).forEach(([f,g,c])=>{s+=`<rect x="${L}" width="${w}" y="${yx(g,lo2,hi2,T2)}" height="${yx(f,lo2,hi2,T2)-yx(g,lo2,hi2,T2)}" fill="${c}" opacity=".1"/>`});
-    ticks2.forEach(v=>{const y=yx(v,lo2,hi2,T2),dash=m2==="buy"&&v!==0;s+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="${dash?"var(--grow)":"var(--div)"}" stroke-width="${dash?1.2:.5}" ${dash?'stroke-dasharray="5 4"':""}/><text x="${L-4}" y="${y+4}" text-anchor="end">${m2==="buy"&&v>0?"+":""}${+v.toFixed(2)}</text>`});
-    if(m2==="buy")s+=`<text x="${L+4}" y="${yx(2,lo2,hi2,T2)-4}" style="fill:var(--grow)">≥2‰ 集中大买（宽基加仓）</text>`;
+    ticks2.forEach(v=>{const y=yx(v,lo2,hi2,T2),dash=m2==="buy"&&HS&&v!==0;s+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="${dash?"var(--grow)":"var(--div)"}" stroke-width="${dash?1.2:.5}" ${dash?'stroke-dasharray="5 4"':""}/><text x="${L-4}" y="${y+4}" text-anchor="end">${m2==="buy"&&v>0?"+":""}${+v.toFixed(2)}</text>`});
+    if(m2==="buy"&&HS)s+=`<text x="${L+4}" y="${yx(2,lo2,hi2,T2)-4}" style="fill:var(--grow)">≥2‰ 集中大买（宽基加仓）</text>`;
     const q=mv.map((v,i)=>v==null?null:x(i)+","+yx(v,lo2,hi2,T2)).filter(Boolean);
     s+=`<polyline fill="none" stroke="${c2}" stroke-width="2" points="${q.join(" ")}"/>`;
     const lq=mv[n-1];if(lq!=null)s+=`<text x="${x(n-1)}" y="${yx(lq,lo2,hi2,T2)-6}" text-anchor="end" style="fill:${c2};font-weight:700">${unit2(lq)}</text>`;
@@ -1075,12 +1090,12 @@ function ntf3(S,G,E,TT,V){
         if(bt)s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${yb(bt)}" height="${yb(0)-yb(bt)}" fill="var(--grow)" opacity=".75"/>`;
         if(tp)s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${yb(0)}" height="${yb(-tp)-yb(0)}" fill="var(--mark)" opacity=".75"/>`})}
     // ④ 每天净买入
-    const stack=gm==="all"&&G&&R.every(r=>gi[r[0]]!=null);
+    const stack=HS&&gm==="all"&&G&&R.every(r=>gi[r[0]]!=null);
     const GV=stack?R.map(r=>GGRP.map(([,,ms])=>ms.reduce((p,g)=>p+(G.v[g]?G.v[g][gi[r[0]]]||0:0),0))):null;
-    const fv=stack?GV.map(a=>a.reduce((p,q)=>p+q,0)):R.map(r=>r[5]);
+    const fv=stack?GV.map(a=>a.reduce((p,q)=>p+q,0)):HS?R.map(r=>r[5]):R.map(r=>G.v[IX][GK(r)]||0);
     const pos=stack?GV.map(a=>a.filter(x=>x>0).reduce((p,q)=>p+q,0)):fv.map(v=>Math.max(0,v)),neg=stack?GV.map(a=>a.filter(x=>x<0).reduce((p,q)=>p+q,0)):fv.map(v=>Math.min(0,v));
     const T3=P[4],m=Math.max(10,...pos,...neg.map(Math.abs)),lo=Math.min(0,...neg)-m*.12,hi=Math.max(0,...pos)+m*.22;
-    s+=`<text class="t" x="4" y="${T3[0]-10}">⑤ 每天净买入（亿元）${stack?"：大盘 / 成长 / 中小盘":"：沪深300"}</text>`;
+    s+=`<text class="t" x="4" y="${T3[0]-10}">⑤ 每天净买入（亿元）${stack?"：大盘 / 成长 / 中小盘":"："+IX}</text>`;
     const y0=yx(0,lo,hi,T3);s+=`<line x1="${L}" x2="${W-Rr}" y1="${y0}" y2="${y0}" stroke="var(--muted)" stroke-width=".8"/><text x="${L-4}" y="${y0+4}" text-anchor="end">0</text>`;
     const tk=niceStep(hi-lo);for(let v=tk;v<hi;v+=tk){const y=yx(v,lo,hi,T3);s+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="var(--div)" stroke-width=".5"/><text x="${L-4}" y="${y+4}" text-anchor="end">${v}</text>`}
     const lab=new Set(),gap=fs*2.2;   // 从大到小挑要标金额的柱子，离已标的太近就跳过
@@ -1094,11 +1109,13 @@ function ntf3(S,G,E,TT,V){
     const step=Math.ceil(n/7);R.forEach((r,i)=>{if((n-1-i)%step===0)s+=`<text x="${x(i)}" y="${T3[0]+T3[1]+fs+6}" text-anchor="${i===n-1?"end":"middle"}">${n>260?r[0].slice(2,7):r[0].slice(5)}</text>`});
     s+=`<line id="n3c" x1="0" x2="0" y1="${P[0][0]}" y2="${T3[0]+T3[1]}" stroke="var(--ink)" stroke-width=".8" stroke-dasharray="3 3" visibility="hidden"/>`;
     svg.innerHTML=s;
-    const tot=fv.reduce((p,q)=>p+q,0);tipEl.innerHTML=`这段时间${stack?"7 个指数":"沪深300"}合计净买入 <b>${tot>0?"+":""}${Math.round(tot).toLocaleString()} 亿元</b>。点图上任意一天，看当天的数字。`;
+    const tot=fv.reduce((p,q)=>p+q,0);tipEl.innerHTML=`这段时间${stack?"7 个指数":IX}合计净买入 <b>${tot>0?"+":""}${Math.round(tot).toLocaleString()} 亿元</b>。点图上任意一天，看当天的数字。`;
     const rot=!!(svg.closest(".bigin")&&/rotate/.test(svg.closest(".bigin").style.transform));   // 大图竖着拿时转了 90°，横轴是屏幕的竖方向
     const pick=e=>{const bx=svg.getBoundingClientRect(),X=(rot?(e.clientY-bx.top)/bx.height:(e.clientX-bx.left)/bx.width)*W,i=Math.max(0,Math.min(n-1,Math.round((X-L)/w*n-.5))),r=R[i],c=svg.querySelector("#n3c");
       c.setAttribute("x1",x(i));c.setAttribute("x2",x(i));c.setAttribute("visibility","visible");
       const sgn=v=>`${v>0?"+":""}${Math.round(v)}`,tv=fv[i],br=stack?"<br>"+GGRP.map(([nm,col,ms],j)=>`<b style="color:${col}">${nm} ${sgn(GV[i][j])}</b><small>（${ms.map(g=>g+" "+sgn(G.v[g][gi[r[0]]]||0)).join("、")}）</small>`).join("<br>"):"";
+      if(!HS){const k=GK(r),sz=gx.s[k],sa=GA[IX][k];let t20=0;for(let j=Math.max(0,k-19);j<=k;j++)t20+=G.v[IX][j]||0;
+        tipEl.innerHTML=`<b>${r[0]}</b>：${IX} 国家队 ETF 净买入 <b style="color:${tv>=0?"var(--grow)":"var(--mark)"}">${tv>0?"+":""}${Math.round(tv)} 亿元</b><br>近 20 日 ${t20>0?"+":""}${Math.round(t20).toLocaleString()} 亿，占近一年平均规模 ${sa?(t20/sa*100).toFixed(1)+"%":"—"} · 规模 ${sz?Math.round(sz).toLocaleString()+" 亿":"—"}（近一年排 ${GR[IX][k]==null?"—":Math.round(GR[IX][k])}）· 走势 ${gx.p[k]}${TM[r[0]]?`<br>见底灯 ${TM[r[0]][0]} / 6，见顶灯 ${TM[r[0]][1]} / 7（${ZN[TM[r[0]][2]]}）`:""}`;return}
       tipEl.innerHTML=`<b>${r[0]}</b>：${stack?"7 个指数合计":"沪深300"}净买入 <b style="color:${tv>=0?"var(--grow)":"var(--mark)"}">${tv>0?"+":""}${Math.round(tv)} 亿元</b>${br}<br>沪深300 近 20 日 ${r[3]>0?"+":""}${r[3].toLocaleString()} 亿，占市值 ${r[6]?(r[3]/r[6]*1000).toFixed(1)+"‰":"—"}，沪深300 ${Math.round(r[4])}${EM[r[0]]?`<br>手里 ${EM[r[0]][0].toFixed(2)}%（近一年排 ${Math.round(EM[r[0]][1])}）`:""}${TM[r[0]]?` · 见底灯 ${TM[r[0]][0]} / 6，见顶灯 ${TM[r[0]][1]} / 7（${ZN[TM[r[0]][2]]}）`:""}`};
     svg.onclick=null;svg.onpointerdown=pick;svg.onpointermove=e=>{if(e.buttons||e.pointerType==="mouse"&&0)pick(e)};
   };
@@ -1113,10 +1130,10 @@ function ntf3(S,G,E,TT,V){
     document.body.appendChild(ov);const ofl=document.body.style.overflow;document.body.style.overflow="hidden";
     const close=()=>{ov.remove();document.body.style.overflow=ofl;removeEventListener("resize",close)};ov.querySelector(".bigx").onclick=close;addEventListener("resize",close);
     // 页面上的三组选项（时间范围 / ② 看哪个 / ③ 分三类）复制一份放进大图，点了同时改页面和大图
-    const opt=ov.querySelector(".n3opt");[bar,mb,gb].forEach(g=>{if(!g||g.hidden)return;const c=g.cloneNode(true);c.removeAttribute("id");c.style.margin="0";c.querySelectorAll("button").forEach(b=>b.style.padding="3px 10px");c.dataset.src=g.id;opt.appendChild(c)});
+    const opt=ov.querySelector(".n3opt");[bar,xb,mb,gb].forEach(g=>{if(!g||g.hidden)return;const c=g.cloneNode(true);c.removeAttribute("id");c.style.margin="0";c.querySelectorAll("button").forEach(b=>b.style.padding="3px 10px");c.dataset.src=g.id;opt.appendChild(c)});
     const sv=ov.querySelector("svg");let W2=1400,H2=0;
     const redraw=()=>{const h=Hv-ov.querySelector(".bighd").offsetHeight-opt.offsetHeight-40;sv.style.height=h+"px";H2=Math.round(W2*h/(Wv-24));sv.setAttribute("viewBox",`0 0 ${W2} ${H2}`);drawTo(sv,W2,H2,ov.querySelector("p"))};
-    opt.onclick=e=>{const b=e.target.closest("button");if(!b)return;const g=b.closest("[data-src]"),src=$(g.dataset.src),k=["n","m","g"].find(x=>b.dataset[x]!=null);
+    opt.onclick=e=>{const b=e.target.closest("button");if(!b)return;const g=b.closest("[data-src]"),src=$(g.dataset.src),k=["n","x","m","g"].find(x=>b.dataset[x]!=null);
       const orig=[...src.querySelectorAll("button")].find(z=>z.dataset[k]===b.dataset[k]);if(orig)orig.click();
       g.querySelectorAll("button").forEach(z=>z.setAttribute("aria-pressed",z===b));redraw()};
     requestAnimationFrame(redraw)};
@@ -1509,8 +1526,9 @@ function loadNtf(){
     const a60=st["集中大买第一天"]&&st["集中大买第一天"]["60"],b60=st["全部交易日"]&&st["全部交易日"]["60"];
     box.innerHTML=`<p class="concl" id="ntfJ" hidden style="margin-top:4px"></p>
       <h3 style="font-size:14px;margin:16px 0 4px">国家队每天买了多少（一图看懂）<button type="button" class="bigbtn" id="n3big">⤢ 横屏看大图</button></h3>
-      <p class="note" style="margin:0 0 6px">从上到下：① 沪深300 走势；② 买得多不多（近 20 天净买入占沪深300 市值，过了 2‰ 就是"集中大买"，宽基加仓）；③ 手里有多少（沪深300 ETF 占沪深300 市值，或换成"和一年比"）；④ 见底灯 / 见顶灯亮几个；⑤ 每天净买入多少亿（分大盘 / 成长 / 中小盘三类叠起来，或只看沪深300；柱子上是当天合计）。点图看当天数字。</p>
+      <p class="note" style="margin:0 0 6px">从上到下：① 沪深300 走势；② 买得多不多（近 20 天净买入占沪深300 市值，过了 2‰ 就是"集中大买"，宽基加仓）；③ 手里有多少（沪深300 ETF 占沪深300 市值，或换成"和一年比"）；④ 见底灯 / 见顶灯亮几个；⑤ 每天净买入多少亿（分大盘 / 成长 / 中小盘三类叠起来，或只看沪深300；柱子上是当天合计）。点图看当天数字。选中证1000 等其他指数时，①是国家队那几只 ETF 的净值走势，②跟它自己的 ETF 规模比（没有指数市值数据），只作参考，加仓和卖出规则还是只看沪深300。</p>
       <div class="ranges" id="n3r" style="margin-bottom:4px"><button type="button" data-n="66" aria-pressed="true">3个月</button><button type="button" data-n="130">半年</button><button type="button" data-n="ytd">今年</button><button type="button" data-n="250">1年</button><button type="button" data-n="all">全部</button></div>
+      <div class="ranges" id="n3x" style="margin-bottom:4px;flex-wrap:wrap" aria-label="看哪个指数"><button type="button" data-x="沪深300" aria-pressed="true">沪深300</button><button type="button" data-x="中证1000">中证1000</button><button type="button" data-x="中证500">中证500</button><button type="button" data-x="上证50">上证50</button><button type="button" data-x="A500">A500</button><button type="button" data-x="创业板">创业板</button><button type="button" data-x="科创50">科创50</button></div>
       <div class="ranges" id="n3m" style="margin-bottom:4px" aria-label="③ 看哪个"><button type="button" data-m="pos" aria-pressed="true">手里有多少</button><button type="button" data-m="rank">和一年比</button></div>
       <div class="ranges" id="n3g" style="margin-bottom:4px"><button type="button" data-g="all" aria-pressed="true">分三类看</button><button type="button" data-g="hs">只看沪深300</button></div>
       <div class="legend" id="n3lg" style="margin:0 0 4px">${GGRP.map(([g,c,ms])=>`<span><i style="border-color:${c};border-top-width:8px"></i>${g}（${ms.join("、")}）</span>`).join("")}</div>
@@ -1543,7 +1561,7 @@ function loadNtf(){
       <div class="scroll" style="margin-top:8px"><table><thead><tr><th>日期</th><th>信号</th><th class="r">20 日后</th><th class="r">60 日后</th><th class="r">120 日后</th></tr></thead><tbody>
         ${[...d.episodes.map(e=>({...e,k:"集中大买"}))].sort((a,b)=>a.date<b.date?1:-1).map(e=>`<tr><td class="num">${e.date}</td><td>${e.k}</td><td class="r num">${fr(e.fwd["20"])}</td><td class="r num">${fr(e.fwd["60"])}</td><td class="r num">${fr(e.fwd["120"])}</td></tr>`).join("")}</tbody></table></div>
       <p class="note">2023 年起。净申购 = 份额变化 × 单位净值；加速度只看 4 只沪深300 ETF（换成 20 只宽基 ETF 回测更差）；放量 = 3 只上交所沪深300 ETF 成交额 ≥ 前 20 日均值 ${d.rule.vol} 倍且当天下跌。</p></details>`;
-    Promise.all([getJ("etf300.json"),getJ("temp.json"),getJ("verdict.json")]).then(([E,TT,V])=>{ntf3(S,d.gflow,E,TT,V);ntfJudge(S,E,TT,d.gflow)});
+    Promise.all([getJ("etf300.json"),getJ("temp.json"),getJ("verdict.json")]).then(([E,TT,V])=>{ntf3(S,d.gflow,E,TT,V,d.gidx);ntfJudge(S,E,TT,d.gflow)});
     box.querySelectorAll("details").forEach(x=>x.addEventListener("toggle",()=>dispatchEvent(new Event("resize"))));
   }).catch(()=>{});
 }
