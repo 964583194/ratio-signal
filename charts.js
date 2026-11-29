@@ -11,12 +11,12 @@ function LineChart(svg,opt){
       openBig(svg.id,((h&&h.textContent)||"").replace(/⤢.*$/,"").trim())});
     bar.appendChild(bb)}
   let full=[],range=opt.range||"all",cur=[],X=null,Y=null,ctx={};
-  bar.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;range=b.dataset.r;
+  bar.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;range=b.dataset.r;opt.range=range;
     bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));draw()});
   function slice(){
     if(range==="all")return full;
-    const last=new Date(full[full.length-1][0]+"T00:00:00Z");
-    last.setUTCFullYear(last.getUTCFullYear()-(range==="1y"?1:3));
+    const last=new Date(full[full.length-1][0]+"T00:00:00Z"),m=/^(\d+)([ym])$/.exec(range);if(!m)return full;
+    last.setUTCMonth(last.getUTCMonth()-(+m[1])*(m[2]==="y"?12:1));
     const f=last.toISOString().slice(0,10);return full.filter(p=>p[0]>=f)}
   function draw(){
     cur=slice();const n=cur.length;if(n<2)return;
@@ -97,7 +97,8 @@ function DualChart(svg, o) {
   if (o.bg) { let j0 = 0; for (let i = 1; i <= n; i++) if (i === n || o.bg[i] !== o.bg[j0]) { if (o.bg[j0]) s += `<rect x="${X(Math.max(0, j0 - .5))}" y="${pt}" width="${Math.max(1, X(Math.min(n - 1, i - .5)) - X(Math.max(0, j0 - .5)))}" height="${H - pt - pb}" fill="${o.bg[j0]}"/>`; j0 = i } }
   (o.bands || []).forEach(b => { const y1 = YL(b.to), y2 = YL(b.from); s += `<rect x="${pl}" y="${y1}" width="${W - pl - pr}" height="${y2 - y1}" fill="${b.fill}"/>` });
   (o.leftTicks).forEach(v => { s += `<line x1="${pl}" x2="${W - pr}" y1="${YL(v)}" y2="${YL(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${YL(v) + fs * .36}" text-anchor="end" style="fill:${o.leftColor || "var(--muted)"}">${o.leftFmt(v)}</text>` });
-  const rt = []; const st = niceStep((r1 - r0) * (H < 200 ? 1.6 : 0.8));   // 图矮时右轴少几个刻度 for (let v = Math.ceil(r0 / st) * st; v <= r1; v += st) rt.push(v);
+  const rt = []; const st = niceStep((r1 - r0) * (H < 200 ? 1.6 : 0.8));   // 图矮时右轴少几个刻度
+  for (let v = Math.ceil(r0 / st) * st; v <= r1; v += st) rt.push(v);
   rt.forEach(v => { s += `<text x="${W - pr + 6}" y="${YR(v) + fs * .36}" text-anchor="start" style="fill:${o.right.c}">${o.right.fmt ? o.right.fmt(v) : Math.round(v)}</text>` });
   // 横轴按月：每个月一个小刻度；标签每 1/2/3/6/12 个月一个，按图的宽度自动选，保证不挤
   const ms = []; let last = "";
@@ -150,31 +151,57 @@ function lcToDual({ full, opt }) {
     tip: i => opt.tip ? opt.tip(dates[i], v[i], i) : dates[i] + " " + v[i] };
 }
 // 横屏看大图：手机竖着拿时整张图转 90 度铺满屏幕；横着拿或电脑上直接全屏
+// 页面上的小图常常只画了所选的那一段（近 3 个月 / 近 1 年），大图要拿全部：先临时点一下小图的"全部"，拿到数据再点回去
+function fullOpt(el) {
+  const sec = el.closest("section,.panel,details") || el.parentElement;
+  const bars = [...document.querySelectorAll(`.ranges[data-for="${el.id}"]`)].concat([...sec.querySelectorAll(".ranges")]);
+  const FULL = 'button[data-r="all"],button[data-r="0"],button[data-n="0"],button[data-n="all"]';
+  for (const bar of bars) {
+    const all = bar.querySelector(FULL); if (!all) continue;
+    const was = bar.querySelector('button[aria-pressed="true"]');
+    if (!was || was === all) return el.__opt;
+    all.click(); const o = el.__opt; was.click(); return o;
+  }
+  return el.__opt;
+}
+const BIGR = [["近1月", 1], ["近3月", 3], ["近半年", 6], ["近1年", 12], ["近3年", 36], ["近10年", 120]];
+// 横屏看大图：手机竖着拿时整张图转 90 度铺满屏幕；横着拿或电脑上直接全屏
 function openBig(id, title) {
   const el = document.getElementById(id);
-  let o = el.__opt;
+  const shown = el.__opt && el.__opt.dates;        // 小图现在显示的那一段，大图默认也显示这么长
+  let o = el.__opt ? fullOpt(el) : null;
   if (!o && el.__lc) o = lcToDual(el.__lc);   // 单线图：换成双轴图的格式来画（右轴不显示）
   if (!o) return;
+  const mon = (a, b) => (new Date(b) - new Date(a)) / 2.63e9;   // 相差几个月
+  const span = mon(o.dates[0], o.dates[o.dates.length - 1]);
+  const opts = BIGR.filter(([, m]) => m < span * .9);
+  let cur = 0;
+  if (el.__lc) { const r = /^(\d+)([ym])$/.exec(el.__lc.opt.range || ""); if (r) cur = +r[1] * (r[2] === "y" ? 12 : 1) }
+  else if (shown && shown.length) { const sm = mon(shown[0], shown[shown.length - 1]); if (sm < span * .9) cur = (opts.find(([, m]) => m >= sm * .9) || [0, 0])[1] }
+  if (!opts.some(([, m]) => m === cur)) cur = 0;
+  const btns = opts.map(([t, m]) => `<button type="button" data-m="${m}" aria-pressed="${m === cur}">${t}</button>`).join("") + `<button type="button" data-m="0" aria-pressed="${cur === 0}">全部</button>`;
   const port = innerHeight > innerWidth, Wv = port ? innerHeight : innerWidth, Hv = port ? innerWidth : innerHeight;
   const ov = document.createElement("div"); ov.className = "bigov";
   ov.innerHTML = `<div class="bigin" style="width:${Wv}px;height:${Hv}px;${port ? `transform:translateX(${innerWidth}px) rotate(90deg);transform-origin:top left;` : ""}">
-    <div class="bighd"><b>${title}</b><span><span class="bigr"><button type="button" data-y="1">近1年</button><button type="button" data-y="2">近2年</button><button type="button" data-y="0" aria-pressed="true">全部</button></span><button type="button" class="bigx">✕ 关闭</button></span></div>
+    <div class="bighd"><b>${title}</b><span><span class="bigr">${btns}</span><button type="button" class="bigx">✕ 关闭</button></span></div>
     <div class="chartwrap"><svg class="chart" role="img" style="touch-action:none;width:100%;height:${Hv - 64}px"></svg><div class="tip" hidden></div></div></div>`;
   document.body.appendChild(ov); const ofl = document.body.style.overflow; document.body.style.overflow = "hidden";
   const close = () => { ov.remove(); document.body.style.overflow = ofl; removeEventListener("resize", close) };
   ov.querySelector(".bigx").addEventListener("click", close); addEventListener("resize", close);
   const W = 1400, H = Math.round(W * (Hv - 64) / (Wv - 24));
-  const draw = y => {          // 按时间范围截取后重画（换一个新的 svg，避免重复绑定事件）
+  const draw = m => {          // 按时间范围截取后重画（换一个新的 svg，避免重复绑定事件）
     const old = ov.querySelector("svg"), sv = old.cloneNode(false); old.replaceWith(sv);
     let i0 = 0;
-    if (y) { const last = new Date(o.dates[o.dates.length - 1] + "T00:00:00Z"); last.setUTCFullYear(last.getUTCFullYear() - y);
+    if (m) { const last = new Date(o.dates[o.dates.length - 1] + "T00:00:00Z"); last.setUTCMonth(last.getUTCMonth() - m);
       const f = last.toISOString().slice(0, 10); i0 = Math.max(0, o.dates.findIndex(d => d >= f)) }
+    const cut = v => v && v.slice(i0);
     DualChart(sv, { ...o, W, H, big: true, rot: port, dates: o.dates.slice(i0),
-      left: o.left.map(l => ({ ...l, v: l.v.slice(i0) })), right: { ...o.right, v: o.right.v.slice(i0) }, bg: o.bg && o.bg.slice(i0), tip: i => o.tip(i + i0) });
+      left: o.left.map(l => ({ ...l, v: cut(l.v) })), right: { ...o.right, v: cut(o.right.v) }, bg: cut(o.bg),
+      bars: o.bars && { ...o.bars, v: cut(o.bars.v) }, tip: i => o.tip(i + i0) });
   };
   ov.querySelectorAll(".bigr button").forEach(b => b.addEventListener("click", () => {
-    ov.querySelectorAll(".bigr button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(+b.dataset.y) }));
-  requestAnimationFrame(() => draw(0));
+    ov.querySelectorAll(".bigr button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(+b.dataset.m) }));
+  requestAnimationFrame(() => draw(cur));
 }
 // 规矩：每张图都要能横屏看大图。没有按钮的图自动在它上面最近的标题里补一个（以后新加的图也自动有）
 function autoBig() {
