@@ -585,7 +585,7 @@ function render(d){
 function top3Ref(el){if(!el)return;getJ("overall.json").then(O=>{const T=O&&O.top3&&O.top3[el.dataset.top3];if(!T)return;
   el.innerHTML=`现在：`+T.items.map(i=>`${i.on?"✅":"⬜"} ${i.name}（${i.text}）`).join("　")+(T.all?`<br><b style="color:var(--mark)">⚠ 三项都达标：大顶信号齐了</b>`:"")})}
 function ntSellRef(el){if(!el)return;getJ("overall.json").then(O=>{const N=O&&O.ntsell;if(!N)return;
-  el.innerHTML=(/^⚠/.test(N.act)?`<b style="color:var(--mark)">${N.act}</b>`:N.act)+`。回测只有一轮：2026-06-04 沪深300 4905 卖 1/3（顶 06-22 5060），11-23 3958 买回。`})}
+  el.innerHTML=(/^⚠/.test(N.act)?`<b style="color:var(--mark)">${N.act}</b>`:N.act)+`。2026 这一轮：01-21、05-06 预警（4723、4877），06-03 卖 1/3（4939，顶 06-22 5060），11-20 买回（3955）。`})}
 const rotView=Rot("","data/ratio.json",{g:"创业板50",min:.10,max:.50,tick:.10,cmin:.10,cmax:.45,grid:.05});
 const kcView=Rot("k_","data/kc.json",{g:"科创50",min:.05,max:.25,tick:.05,cmin:.05,cmax:.22,grid:.02});
 
@@ -729,7 +729,7 @@ function Val(view,file,kind){
     if(q("ma"))q("ma").innerHTML=d.ma_events.slice().reverse().map(([a,b,n])=>`<tr><td class="num">${a}</td><td class="num">${b||"至今未站回"}</td><td class="r num">${n}</td></tr>`).join("");
     q("rules").innerHTML=(isV
       ?[["≥ 80","很便宜，3 倍定投"],["60–80","偏便宜，2 倍定投"],["40–60","正常定投"],["20–40","偏贵，0.6 倍定投"],["< 20","很贵，0.3 倍定投，其余进现金池"],["年线","跌破不卖，仅作参考"]]
-      .concat([["没买完的钱","放红利低波100"],["止盈","偏贵区间（<40）持仓盈利 ≥50% 卖 1/3，≥100% 再卖一半，钱回红利"],["看国家队卖",`<span class="exptag">实验</span> 只提醒、下单清单不变：国家队手里的量排位 ≤20 卖 1/3，回到 ≥40 买回<br><span class="note" data-ntsell style="margin:0"></span>`]])
+      .concat([["没买完的钱","放红利低波100"],["止盈","偏贵区间（<40）持仓盈利 ≥50% 卖 1/3，≥100% 再卖一半，钱回红利"],["看国家队卖",`<span class="exptag">实验</span> 只提醒、下单清单不变：见顶灯 ≥3 + 宽基贵 → 预警（先别加，不卖）；国家队手里的量排位 ≤20 + 见顶灯 ≥2 → 卖 1/3；排位回到 ≥40 → 买回<br><span class="note" data-ntsell style="margin:0"></span>`]])
       :isB?[["每周 / 每月","照常定投，不择时"],["便宜（≥75）","利率比近一年均值高 ≥15bp，有余钱可以多加"],["正常（25–75）","照常定投"],["偏贵（<25）","利率比近一年均值低 ≥15bp，照常定投，不加仓"],["适合","一两年以上不用的钱，降低整体波动"]]
       :isG?[["每周","正常定投"],["回撤 ≥15%","2 倍定投"],["比年线高 >25%","过热，暂停买入，定投款买红利低波100"],["年线","跌破不卖，仅作参考"]]
       :[["每周","照常定投，不择时"],["回撤档位","只作参考，不改金额"],["溢价 > 5%","停买场内 ETF，改买场外联接基金"],["年线","跌破不卖，仅作风险提示"]])

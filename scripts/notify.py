@@ -190,7 +190,7 @@ def kj_ntsell(d):
     """宽基卖出 / 买回（实验）：看国家队手里的量排位，只在"卖出""买回"那天发"""
     N = d.get("ntsell") or {}
     k = N.get("key", "无")
-    act = N.get("act", "") if k in ("卖出", "买回") else f"国家队排位 {N.get('pos')}，照常"
+    act = N.get("act", "") if k in ("卖出", "买回", "预警") else N.get("act", "") if k in ("卖出中", "预警中") else f"国家队排位 {N.get('pos')}，照常"
     return k, f"国家队手里的量排位 {N.get('pos')}（2023 年以来 0 最少、100 最多）", act + "【实验：由你定，下单清单不变】", "broad"
 
 
@@ -574,7 +574,7 @@ def main():
                    and not (n == "国家队场景（实验）" and not SCN_LV.get(b))
                    and not (n == "短线（实验）" and not b.startswith(("加仓", "卖回")))
                    and not (n == "宽基加大 / 暂停（实验）" and b == "照常")
-                   and not (n == "宽基卖出 · 看国家队（实验）" and b not in ("卖出", "买回"))
+                   and not (n == "宽基卖出 · 看国家队（实验）" and b not in ("卖出", "买回", "预警"))
                    and not (n == "轮动大顶三项（实验）" and b == "无")
                    and not (n == "红利综合判断（实验）" and not (b in ("跌透转头", "很便宜", "偏弱") or b.startswith(("突发大额 + 国家队", "大额流出", "红利流出 + 国家队买大盘", "大盘资金躲进红利"))))]
     G = change_lines(changes, cur, prev, report) if changes else {}
@@ -608,7 +608,7 @@ def main():
         warn = "⚠ " if any((n == "国家队场景（实验）" and SCN_LV.get(b) == "重点")
                            or (n == "红利综合判断（实验）" and str(b).startswith(("突发大额", "红利流出 + 国家队", "大盘资金躲进红利", "跌透转头", "很便宜")))
                            or (n == "宽基加大 / 暂停（实验）" and str(b).startswith(("快速加大", "暂停")))
-                           or (n == "宽基卖出 · 看国家队（实验）" and b in ("卖出", "买回"))
+                           or (n == "宽基卖出 · 看国家队（实验）" and b in ("卖出", "买回", "预警"))
                            or (n == "轮动大顶三项（实验）" and b != "无") for n, _, b in changes) else ""
         post(f"【{'要操作' if G.get('今天就做') else '提醒'}】{TODAY} {warn}" + "；".join(tt), body, ("【提醒】", "【要操作】", "【信号提醒】"))
     else:

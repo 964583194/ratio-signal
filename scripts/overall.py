@@ -75,10 +75,19 @@ def run():
         left = [n for n, v in ups if not v]
         kact, kkey, klv = "照常：按便宜指数倍数每周五买" + ("（国家队在买，再亮 1 个灯就快速加大）" if nt_buy and nu == 1 else ""), "照常", None
     # 国家队手里的量（4 只沪深300 ETF 占沪深300 市值）在 2023 年以来（到当天为止）最少~最多里排第几，0 最少、100 最多
-    # 宽基卖出提醒（实验，2026-11-29）：排位 ≤20 = 国家队的货快卖光了 → 提醒宽基卖 1/3；回到 ≥40 → 提醒买回。
-    #   回测只有一轮：2026-06-04 沪深300 4905 卖（顶 06-22 5060）、11-23 3958 买回；2023 起沪深300 4.2% → 8.2%、A500 4.4% → 9.2%
+    # 宽基卖出提醒（实验，2026-11-29，只提醒、下单清单不变）：
+    #   预警：见顶灯 ≥3 + 宽基贵（便宜指数 <40）→ 过热，先别加，等国家队卖光再卖（2018-02、2020-12、2026-01 都提前亮过，常比顶早几个月）
+    #   卖出：国家队排位 ≤20 + 见顶灯 ≥2 → 卖 1/3（2026-06-04 沪深300 4905，顶 06-22 5060）；排位回到 ≥40 → 买回（11-23 3958）
+    #   回测（宽基现行规则 + 集中大买为基准）：2023 起沪深300 4.61% → 8.55%、A500 4.86% → 9.62%；只在 2026 触发过，所以只提醒
     ES = (_load("etf300.json") or {}).get("series") or []
-    lo = hi = None; pos = []; st_ = "无"; since = None
+    TD4 = {r[0]: r[4] for r in T["series"]}
+    HC = sorted((HS_all := (_load("hs300.json") or {}).get("series") or []))
+    import bisect
+    hk = [d for d, _ in HC]
+    def chp(d):
+        j = bisect.bisect_right(hk, d) - 1
+        return HC[j][1] if j >= 0 else 50
+    lo = hi = None; pos = []; st_ = "无"; since = None; warn_since = None
     for r in ES:
         if r[0] < "2023-01-01":
             continue
@@ -86,19 +95,28 @@ def run():
         if hi - lo <= 0.5:
             continue
         p = (r[1] - lo) / (hi - lo) * 100; pos.append((r[0], round(p)))
-        if st_ in ("无", "买回") and p <= 20:
+        tp, ch = TD4.get(r[0], 0), chp(r[0])
+        if st_ in ("无", "买回", "预警", "预警中") and p <= 20 and tp >= 2:
             st_, since = "卖出", r[0]
         elif st_ in ("卖出", "卖出中") and p >= 40:
             st_, since = "买回", r[0]
         elif st_ == "卖出" and r[0] != since:
             st_ = "卖出中"
-    if st_ == "买回" and pos and since != pos[-1][0]:
-        st_ = "无"
+        elif st_ in ("无", "买回") and tp >= 3 and ch < 40:
+            st_, warn_since = "预警", r[0]
+        elif st_ == "预警" and r[0] != warn_since:
+            st_ = "预警中"
+        elif st_ == "预警中" and tp == 0 and ch >= 45:
+            st_ = "无"
+        elif st_ == "买回" and r[0] != since:
+            st_ = "无"
     npos = pos[-1][1] if pos else None
-    nact = {"卖出": f"⚠ 国家队手里的量排位 {npos}（≤20），货快卖光了：宽基可以卖 1/3，钱放红利；排位回到 40 以上再买回",
+    nact = {"卖出": f"⚠ 国家队手里的量排位 {npos}（≤20）+ 见顶灯 {top} 个：国家队的货快卖光了，宽基可以卖 1/3，钱放红利；排位回到 40 以上再买回",
             "卖出中": f"国家队排位 {npos}，还没回到 40：卖出的那 1/3 先别买回（{since} 起）",
             "买回": f"⚠ 国家队排位回到 {npos}（≥40），又在往回买：之前卖的宽基可以买回",
-            "无": f"国家队排位 {npos}：不在卖点（≤20 才提醒卖 1/3）"}[st_] if npos is not None else "没有数据"
+            "预警": f"⚠ 过热预警：见顶灯 {top} 个 + 宽基贵（便宜指数 {cheap:.0f}）。先别加宽基，留意国家队：手里排位 {npos}，降到 20 以下再卖 1/3（预警常比顶早几个月，别急着卖）",
+            "预警中": f"过热预警中（{warn_since} 起）：先别加宽基；国家队排位 {npos}，降到 20 以下再卖 1/3",
+            "无": f"国家队排位 {npos}：不在卖点（见顶灯 ≥3 + 宽基贵先预警，排位 ≤20 + 见顶灯 ≥2 才提醒卖 1/3）"}[st_] if npos is not None else "没有数据"
     ntsell = {"key": st_, "pos": npos, "since": since, "act": nact}
     # 大顶三项（轮动，只提醒）：信号值过中位数到第一档卖出线的一半 + 见顶灯 ≥3 + 国家队排位 ≤20，三项都达标
     top3 = {}
