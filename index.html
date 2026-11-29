@@ -51,32 +51,33 @@
 <section class="panel topcard" id="vdSec" hidden><h2>现在的关键信息</h2>
   <div id="vdBody"><div class="note">加载中</div></div>
 </section>
-<a class="panel oneline" href="#flow" id="ovFlowLine" hidden><b>资金流向</b><span class="note" id="ovFlowTxt"></span><span class="chev">›</span></a>
+<section class="panel" id="todayCard"><div class="note">加载中</div></section>
 <section class="panel"><h2>本周这么做<button type="button" class="bigbtn" onclick="shareImg('week')">生成分享图</button></h2>
   <div class="todo" id="o_rows"><div class="note">加载中</div></div>
   <p class="note" id="o_note"></p>
 </section>
-<section class="panel" id="todayCard"><div class="note">加载中</div></section>
 <details class="panel fold" id="planSec"><summary>本周下单清单<small id="planSum">加载中</small></summary><div class="pbody">
   <div class="budget">每周预算 <input type="number" id="budget" inputmode="numeric" min="0" step="100" aria-label="每周预算（元）"> 元<span class="note" style="margin:0 0 0 6px">只存在这台手机上</span></div>
   <div class="todo" id="planRows"><div class="note">加载中</div></div>
   <p class="note" id="planNote"></p>
 </div></details>
-<section class="panel" id="kiSec"><h2>规则指标<a class="hmore" href="#temp">市场温度详情 ›</a></h2>
-  <p class="note" style="margin:-6px 0 8px">直接决定买卖的几个数，点名字进对应页签。提醒和实验指标都收进了最上面的"组合信号"，点"为什么"能看到。</p>
-  <div id="kiBody"><div class="note">加载中</div></div>
-</section>
-<div id="o_temp" hidden></div>
 <a class="panel oneline" href="funds.html"><b>我的基金</b><span class="note" id="o_my">每只能不能加，含海外小仓位</span><span class="chev">›</span></a>
+<a class="panel oneline" href="#flow" id="ovFlowLine" hidden><b>资金流向</b><span class="note" id="ovFlowTxt"></span><span class="chev">›</span></a>
+<details class="panel fold" id="kiSec"><summary>规则指标<small>直接决定买卖的 8 个数，点开看</small></summary><div class="pbody">
+  <p class="note" style="margin:0 0 8px">点名字进对应页签。提醒和实验指标都收进了最上面的"组合信号"，点"为什么"能看到。<a href="#temp">市场温度详情 ›</a></p>
+  <div id="kiBody"><div class="note">加载中</div></div>
+</div></details>
+
+<div id="o_temp" hidden></div>
 </div>
 
 <div id="viewT" hidden>
 <section class="panel"><h2>现在在哪个区间</h2><div id="t_temp"><div class="note">加载中</div></div></section>
-<section class="panel" id="etfh"><h2>国家队资金</h2><p class="note">加载中</p></section>
 <section class="panel" id="t_zone"><h2>区间走势</h2><div id="t_zoneBody"><div class="note">加载中</div></div></section>
 <section class="panel" id="t_m"><h2>见底信号灯</h2><div id="t_bot"><div class="note">加载中</div></div></section>
 <section class="panel" id="tl"><h2>见顶信号灯</h2><p class="note">加载中</p></section>
 <section class="panel" id="t_dir"><h2>方向：底部在不在确认</h2><div id="t_dirBody"><div class="note">加载中</div></div></section>
+<section class="panel" id="etfh"><h2>国家队资金</h2><p class="note">加载中</p></section>
 </div>
 
 <div id="viewRot" hidden>
@@ -314,12 +315,10 @@
   <p id="dErrMsg" class="note"></p>
   <button type="button" class="btn" id="dRetry" style="margin-top:10px">重新读取</button>
 </section>
-
 <section class="panel" id="dStale" hidden style="border-color:var(--div);background:var(--div-soft)">
   <b>显示的是 <span class="num" id="dStaleDate"></span> 的评分，已经 <span class="num" id="dStaleDays"></span> 天没有更新。</b>
   <p class="note" style="margin-top:4px">可能是节假日休市，也可能是自动更新失败。</p>
 </section>
-
 <section class="panel" id="dScore">
   <div style="text-align:right;margin:-6px 0 8px"><button type="button" class="bigbtn" style="float:none" onclick="shareImg('div')">生成分享图</button></div>
   <div class="kv5">
@@ -344,34 +343,11 @@
     </div>
   </div>
 </section>
-
-<section class="panel" id="djPanel" hidden>
-  <h2>红利综合判断：便宜灯 + 资金 <span class="exptag">实验</span></h2>
-  <p class="concl" id="djNow"></p>
-  <div id="djLights"></div>
-  <p class="note" id="djFlow" style="margin-top:8px"></p>
-  <details style="margin-top:6px"><summary>亮几个灯，之后怎么样（回测）</summary>
-    <div class="scroll"><table id="djTab"><thead><tr><th>亮几个灯</th><th class="r">一年后</th><th class="r">一年后上涨</th><th class="r">再跌 平均/最坏</th><th class="r">跌超10%</th></tr></thead><tbody></tbody></table></div>
-    <p class="note">2018-05 起，红利低波100 全收益；前后两段（2018~2022-07、2022-07 起）都成立。灯多说明便宜、之后少跌，但拿来调倍数赢不了随机，所以<b>只作判断，不改倍数</b>：灯多时放心按规则买、规则让加码时坚定加码；灯少时别额外加钱。资金情况（2023 起样本少）：突发大额流入 + 国家队在买 → ⚠ 及时看；一直大额流入 → 追的人多，别追；资金流出 + 位置便宜 → 没人要，照评分慢慢买；国家队在卖 + 资金流出 → 偏弱；大额流出（单日 ≤ 规模 −0.8%）普通提醒、注意几天：国家队在卖 → 偏弱，别额外加钱；国家队没动 → 没人要，照评分慢慢买（2023 起一笔比一笔大的流出 6 次 5 次之后 60 天涨）。<b>红利大额流出 + 国家队在低位 / 中间大额买沪深300 → ⚠ 着重提醒</b>：资金在从红利换到大盘（2024-02、2025-05 之后 60 天沪深300 +5%）；国家队在高位护盘时不算（2026-08 之后沪深300 −13%）。<b>反过来，红利一直流入 + 国家队一直在卖沪深300 → ⚠ 着重提醒</b>：资金从大盘躲进红利（2026-04~06 就是这样），之后 60 天沪深300 −4.6%、只有 13% 上涨，红利 −1.3%：宽基别额外加钱，红利也别追。跌透转头（近 20 天评分到过 14 + 位置便宜 + 站上 20 日线 + 比低点高 3%）2018 起 5 次，之后 120 天都涨。只在 ⚠ 和"偏弱"时发邮件。</p>
-  </details>
-</section>
-
-<section class="panel" id="dfPanel" hidden>
-  <h2>红利 ETF 资金：有没有人在买 <span class="exptag">实验</span></h2>
-  <p class="concl" id="dfNow"></p>
-  <div class="ranges" role="group" aria-label="按周还是按天" data-for="dfG"><button type="button" data-g="w" aria-pressed="true">每周</button><button type="button" data-g="d">每天</button></div>
-  <div class="ranges" role="group" aria-label="时间范围" data-for="dfChart"><button type="button" data-r="60">3个月</button><button type="button" data-r="250">近1年</button><button type="button" data-r="0" aria-pressed="true">全部</button><button type="button" class="bigbtn" data-big="dfChart" data-title="红利 ETF 每周净流入与红利低波100">⤢ 横屏看大图</button></div>
-  <div class="chartwrap"><svg class="chart" id="dfChart" viewBox="0 0 720 260" role="img" style="touch-action:pan-y" aria-label="红利ETF每周净流入和红利低波100"></svg><div class="tip" hidden></div></div>
-  <div class="legend"><span><i style="border-color:var(--grow)"></i><b id="dfLg" style="font-weight:400">每周净流入（亿元，左轴）</b></span><span><i style="border-color:var(--mark)"></i>净流出</span><span><i style="border-color:var(--div)"></i>红利低波100（右轴）</span></div>
-  <p class="note">A 股红利类 ETF（名字带"红利"，不含港股、海外）每天份额变化 × 当天净值，按周加总。<b>只作参考，不改买卖</b>：2023 年起看是越跌越买、越涨越卖（2026-06 红利见底、科创见顶时一个月净流入约 140 亿，7~8 月反弹时流出），所以流入不是买点，只说明"跌的时候有人在接"。<span id="dfCover"></span></p>
-</section>
-
 <section class="panel">
   <h2>近半个月每天怎么买</h2>
   <div class="scroll"><table id="dRecent"><thead><tr><th>日期</th><th class="r">评分</th><th>当天</th><th class="r">指数涨跌</th></tr></thead><tbody></tbody></table></div>
   <p class="note">指数是红利低波100。每天收盘后按评分记下该买多少（每天 200 元为 1 倍），<b>先攒着；红利低波100 连续跌 2 天后，第二天把攒着的一起买</b>（回测年化 <span id="dBtS">—</span>，每天买是 <span id="dBtD">—</span>，下单次数少到约四分之一）。换档要连续 2 天落在新档位才算。到减仓线不用等连跌，下一个交易日就卖；每条线一段行情只卖一次，评分回到 12 以上重新计。评分涨、指数跌，说明越跌越便宜；评分跌、指数涨，说明涨贵了。</p>
 </section>
-
 <section class="panel">
   <h2>评分区间尺</h2>
   <div class="ruler sruler" id="sRuler">
@@ -390,7 +366,6 @@
   <div class="ticks"><span style="left:0;transform:none">0</span><span style="left:30%">6</span><span style="left:50%">10</span><span style="left:70%">14</span><span style="left:100%;transform:translateX(-100%)">20</span></div>
   <p class="note">评分越高越便宜、买得越多。高点和低点是评分本身的历史极值，不是指数价格的高低点。</p>
 </section>
-
 <section class="panel">
   <h2>评分走势</h2>
   <div class="ranges" role="group" aria-label="时间范围" data-for="sChart"><button type="button" data-r="1y">近1年</button><button type="button" data-r="3y">近3年</button><button type="button" data-r="all" aria-pressed="true">全部</button></div>
@@ -404,13 +379,16 @@
   </div>
   <p class="concl" id="dChartConcl"></p>
 </section>
-
-<section class="panel">
-  <h2>四维体检</h2>
-  <p class="note" style="margin:-6px 0 12px">每项 0~100，分越高越便宜。条越长越便宜。</p>
-  <div class="dims" id="dims"></div>
+<section class="panel" id="djPanel" hidden>
+  <h2>红利综合判断：便宜灯 + 资金 <span class="exptag">实验</span></h2>
+  <p class="concl" id="djNow"></p>
+  <div id="djLights"></div>
+  <p class="note" id="djFlow" style="margin-top:8px"></p>
+  <details style="margin-top:6px"><summary>亮几个灯，之后怎么样（回测）</summary>
+    <div class="scroll"><table id="djTab"><thead><tr><th>亮几个灯</th><th class="r">一年后</th><th class="r">一年后上涨</th><th class="r">再跌 平均/最坏</th><th class="r">跌超10%</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">2018-05 起，红利低波100 全收益；前后两段（2018~2022-07、2022-07 起）都成立。灯多说明便宜、之后少跌，但拿来调倍数赢不了随机，所以<b>只作判断，不改倍数</b>：灯多时放心按规则买、规则让加码时坚定加码；灯少时别额外加钱。资金情况（2023 起样本少）：突发大额流入 + 国家队在买 → ⚠ 及时看；一直大额流入 → 追的人多，别追；资金流出 + 位置便宜 → 没人要，照评分慢慢买；国家队在卖 + 资金流出 → 偏弱；大额流出（单日 ≤ 规模 −0.8%）普通提醒、注意几天：国家队在卖 → 偏弱，别额外加钱；国家队没动 → 没人要，照评分慢慢买（2023 起一笔比一笔大的流出 6 次 5 次之后 60 天涨）。<b>红利大额流出 + 国家队在低位 / 中间大额买沪深300 → ⚠ 着重提醒</b>：资金在从红利换到大盘（2024-02、2025-05 之后 60 天沪深300 +5%）；国家队在高位护盘时不算（2026-08 之后沪深300 −13%）。<b>反过来，红利一直流入 + 国家队一直在卖沪深300 → ⚠ 着重提醒</b>：资金从大盘躲进红利（2026-04~06 就是这样），之后 60 天沪深300 −4.6%、只有 13% 上涨，红利 −1.3%：宽基别额外加钱，红利也别追。跌透转头（近 20 天评分到过 14 + 位置便宜 + 站上 20 日线 + 比低点高 3%）2018 起 5 次，之后 120 天都涨。只在 ⚠ 和"偏弱"时发邮件。</p>
+  </details>
 </section>
-
 <section class="panel" id="posPanel" hidden>
   <h2>红利位置：便宜还是贵 <span class="exptag">实验</span></h2>
   <p class="concl" id="posNow"></p>
@@ -420,8 +398,20 @@
   <div class="scroll"><table id="posTab"><thead><tr><th>位置</th><th class="r">半年后</th><th class="r">一年后</th><th class="r">涨的概率</th><th class="r">再跌</th></tr></thead><tbody></tbody></table></div>
   <p class="note">红利位置 = 股息率、股债利差（股息率 − 十年国债）各自在近 5 年里高于多少比例的日子，取平均；越高越便宜。表格是 2012 年底以来每一档之后红利低波100 全收益指数的平均表现（涨的概率 = 一年后上涨的比例；再跌 = 一年内平均最多再跌多少），随数据自动更新。<b>只作参考，不改买卖：评分说不买（空仓）时照样不买</b>；它只回答「规则让买的时候，该坚定还是该收着」。两者看的东西不同：评分一半看技术面（最近涨多了没有），位置只看股息和利差，所以有时会不一致（2018 年以来约 14% 的周是评分空仓、位置偏便宜）。历史数据里段数不多、相邻日子高度重叠，表格只看大致方向。</p>
 </section>
-
-
+<section class="panel" id="dfPanel" hidden>
+  <h2>红利 ETF 资金：有没有人在买 <span class="exptag">实验</span></h2>
+  <p class="concl" id="dfNow"></p>
+  <div class="ranges" role="group" aria-label="按周还是按天" data-for="dfG"><button type="button" data-g="w" aria-pressed="true">每周</button><button type="button" data-g="d">每天</button></div>
+  <div class="ranges" role="group" aria-label="时间范围" data-for="dfChart"><button type="button" data-r="60">3个月</button><button type="button" data-r="250">近1年</button><button type="button" data-r="0" aria-pressed="true">全部</button><button type="button" class="bigbtn" data-big="dfChart" data-title="红利 ETF 每周净流入与红利低波100">⤢ 横屏看大图</button></div>
+  <div class="chartwrap"><svg class="chart" id="dfChart" viewBox="0 0 720 260" role="img" style="touch-action:pan-y" aria-label="红利ETF每周净流入和红利低波100"></svg><div class="tip" hidden></div></div>
+  <div class="legend"><span><i style="border-color:var(--grow)"></i><b id="dfLg" style="font-weight:400">每周净流入（亿元，左轴）</b></span><span><i style="border-color:var(--mark)"></i>净流出</span><span><i style="border-color:var(--div)"></i>红利低波100（右轴）</span></div>
+  <p class="note">A 股红利类 ETF（名字带"红利"，不含港股、海外）每天份额变化 × 当天净值，按周加总。<b>只作参考，不改买卖</b>：2023 年起看是越跌越买、越涨越卖（2026-06 红利见底、科创见顶时一个月净流入约 140 亿，7~8 月反弹时流出），所以流入不是买点，只说明"跌的时候有人在接"。<span id="dfCover"></span></p>
+</section>
+<section class="panel">
+  <h2>四维体检</h2>
+  <p class="note" style="margin:-6px 0 12px">每项 0~100，分越高越便宜。条越长越便宜。</p>
+  <div class="dims" id="dims"></div>
+</section>
 <details class="panel fold"><summary>规则：每天记多少、什么时候买卖</summary><div class="pbody">
   <h3 class="h3">规则速查</h3>
   <div class="rule"><span class="k">每天记钱</span><span>按前一天收盘的评分记下该买多少（下表），换档要连续 2 天才算</span></div>
@@ -434,7 +424,6 @@
   </table></div>
   <p class="note">每天 200 元为 1 倍。记下的钱先攒着，红利低波100 连跌 2 天后下一个交易日一起买。评分跌破 6 / 4 / 2 时，下一个交易日分批卖出 25% / 33% / 50%（每条线一段行情只卖一次），卖出的钱等评分回到 12 分以上再买回。</p>
 </div></details>
-
 <details class="panel fold"><summary>回测和性格对比</summary><div class="pbody">
   <h3 class="h3">回测：每天 200 元</h3>
   <div class="scroll"><table>
