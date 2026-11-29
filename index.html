@@ -1081,14 +1081,14 @@ function ntf3(S,G,E,TT,V,GX){
     const lq=mv[n-1];if(lq!=null)s+=`<text x="${x(n-1)}" y="${yx(lq,lo2,hi2,T2)-6}" text-anchor="end" style="fill:${c2};font-weight:700">${unit2(lq)}</text>`;
     };
     mid("buy",P[1],"②");if(E){mid("pos",P[2],"③");mid("rank",P[3],"④")}
-    // ④ 见底灯（往上，绿）/ 见顶灯（往下，红）：每天亮几个；见底灯 ≥4 = 底部，见顶灯 ≥2 偏热、≥3 顶部
-    if(TT){const T4=P[4],lo4=-7,hi4=6,yb=v=>yx(v,lo4,hi4,T4);
-      s+=`<text class="t" x="4" y="${T4[0]-10}">⑤ 见底灯（上，绿，6 个）/ 见顶灯（下，红，7 个）亮几个</text>`;
-      [[4,"var(--grow)","≥4 底部"],[-2,"var(--mark)","≥2 偏热"]].forEach(([v,c,t])=>{s+=`<line x1="${L}" x2="${W-Rr}" y1="${yb(v)}" y2="${yb(v)}" stroke="${c}" stroke-width="1" stroke-dasharray="5 4"/><text x="${W-Rr}" y="${yb(v)-3}" text-anchor="end" style="fill:${c}">${t}</text>`});
-      s+=`<line x1="${L}" x2="${W-Rr}" y1="${yb(0)}" y2="${yb(0)}" stroke="var(--muted)" stroke-width=".8"/>`;[[6,"6"],[0,"0"],[-7,"7"]].forEach(([v,t])=>{s+=`<text x="${L-4}" y="${yb(v)+4}" text-anchor="end">${t}</text>`});
+    // ⑤ 见顶灯（往上，红）/ 见底灯（往下，绿）：每天亮几个；见底灯 ≥4 = 底部，见顶灯 ≥2 偏热、≥3 顶部
+    if(TT){const T4=P[4],lo4=-6,hi4=7,yb=v=>yx(v,lo4,hi4,T4);
+      s+=`<text class="t" x="4" y="${T4[0]-10}">⑤ 见顶灯（上，红，7 个）/ 见底灯（下，绿，6 个）亮几个</text>`;
+      [[-4,"var(--grow)","≥4 底部"],[2,"var(--mark)","≥2 偏热"]].forEach(([v,c,t])=>{s+=`<line x1="${L}" x2="${W-Rr}" y1="${yb(v)}" y2="${yb(v)}" stroke="${c}" stroke-width="1" stroke-dasharray="5 4"/><text x="${W-Rr}" y="${v<0?yb(v)+fs:yb(v)-3}" text-anchor="end" style="fill:${c}">${t}</text>`});
+      s+=`<line x1="${L}" x2="${W-Rr}" y1="${yb(0)}" y2="${yb(0)}" stroke="var(--muted)" stroke-width=".8"/>`;[[7,"7"],[0,"0"],[-6,"6"]].forEach(([v,t])=>{s+=`<text x="${L-4}" y="${yb(v)+4}" text-anchor="end">${t}</text>`});
       R.forEach((r,i)=>{const l=TM[r[0]];if(!l)return;const [bt,tp]=l;
-        if(bt)s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${yb(bt)}" height="${yb(0)-yb(bt)}" fill="var(--grow)" opacity=".75"/>`;
-        if(tp)s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${yb(0)}" height="${yb(-tp)-yb(0)}" fill="var(--mark)" opacity=".75"/>`})}
+        if(tp)s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${yb(tp)}" height="${yb(0)-yb(tp)}" fill="var(--mark)" opacity=".75"/>`;
+        if(bt)s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${yb(0)}" height="${yb(-bt)-yb(0)}" fill="var(--grow)" opacity=".75"/>`})}
     // ④ 每天净买入
     const stack=gm==="all"&&G&&R.every(r=>gi[r[0]]!=null);
     const GV=stack?R.map(r=>GGRP.map(([,,ms])=>ms.reduce((p,g)=>p+(G.v[g]?G.v[g][gi[r[0]]]||0:0),0))):null;
@@ -1528,7 +1528,7 @@ function loadNtf(){
     const a60=st["集中大买第一天"]&&st["集中大买第一天"]["60"],b60=st["全部交易日"]&&st["全部交易日"]["60"];
     box.innerHTML=`<p class="concl" id="ntfJ" hidden style="margin-top:4px"></p>
       <div id="n3wrap"><h3 style="font-size:14px;margin:16px 0 4px">国家队每天买了多少（一图看懂）<button type="button" class="bigbtn" id="n3big">⤢ 横屏看大图</button></h3>
-      <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 沪深300 走势；② 买得多不多（近 20 天净买入占沪深300 市值，过了 2‰ 就是"集中大买"，宽基加仓）；③ 手里有多少（沪深300 ETF 占沪深300 市值）；④ 和一年比（手里的量在近一年排第几，≤20 偏少）；⑤ 见底灯 / 见顶灯亮几个；⑥ 每天净买入多少亿（默认只看上面选的指数，也可以换成 7 个指数合计、按大盘 / 成长 / 中小盘分颜色；柱子上是当天合计）。点图看当天数字。选中证1000 等其他指数时，①是国家队那几只 ETF 的净值走势，②跟它自己的 ETF 规模比（没有指数市值数据），只作参考，加仓和卖出规则还是只看沪深300。</p></details>
+      <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 沪深300 走势；② 买得多不多（近 20 天净买入占沪深300 市值，过了 2‰ 就是"集中大买"，宽基加仓）；③ 手里有多少（沪深300 ETF 占沪深300 市值）；④ 和一年比（手里的量在近一年排第几，≤20 偏少）；⑤ 见顶灯（上）/ 见底灯（下）亮几个；⑥ 每天净买入多少亿（默认只看上面选的指数，也可以换成 7 个指数合计、按大盘 / 成长 / 中小盘分颜色；柱子上是当天合计）。点图看当天数字。选中证1000 等其他指数时，①是国家队那几只 ETF 的净值走势，②跟它自己的 ETF 规模比（没有指数市值数据），只作参考，加仓和卖出规则还是只看沪深300。</p></details>
       <div class="ranges" id="n3r" style="margin-bottom:4px"><button type="button" data-n="66" aria-pressed="true">3个月</button><button type="button" data-n="130">半年</button><button type="button" data-n="ytd">今年</button><button type="button" data-n="250">1年</button><button type="button" data-n="all">全部</button></div>
       <div class="ranges" id="n3x" style="margin-bottom:4px;flex-wrap:wrap" aria-label="看哪个指数"><button type="button" data-x="沪深300" aria-pressed="true">沪深300</button><button type="button" data-x="中证1000">中证1000</button><button type="button" data-x="中证500">中证500</button><button type="button" data-x="上证50">上证50</button><button type="button" data-x="A500">A500</button><button type="button" data-x="创业板">创业板</button><button type="button" data-x="科创50">科创50</button></div>
       <div style="display:flex;gap:4px 14px;flex-wrap:wrap;margin-bottom:4px">
