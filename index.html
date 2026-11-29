@@ -1671,6 +1671,9 @@ function foldHist(id){
   d.addEventListener("toggle",()=>dispatchEvent(new Event("resize")));
 }
 ["viewRot","viewKc","viewDiv","viewA","viewH","viewN","viewG","viewB"].forEach(foldHist);
+// 每次打开网站默认总览（2026-11-29）：网址里留着上次的页签（#dividend 等）也回到总览；只有从"我的基金"等本站页面点链接过来时才直接去对应页签
+try{const nv=(performance.getEntriesByType("navigation")[0]||{}).type,fromSite=document.referrer&&new URL(document.referrer).origin===location.origin&&!/\/(index\.html)?$/.test(new URL(document.referrer).pathname);
+  if(location.hash&&!(nv==="navigate"&&fromSite))history.replaceState(null,"",location.pathname+location.search)}catch(e){}
 showView();
 
 // ---------------- 红利打分
