@@ -282,13 +282,13 @@
 <section class="panel"><h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>钱流到哪个板块 <span class="exptag">实验</span></span><button type="button" class="bigbtn" id="secBig">⤢ 横屏看大图</button></h2>
   <p class="concl" id="secNow"></p>
   <div class="ranges" role="group" aria-label="看多久" data-for="secW"><button type="button" data-w="w1">近1周</button><button type="button" data-w="w4" aria-pressed="true">近4周</button><button type="button" data-w="w13">近3个月</button></div>
-  <div class="ranges" role="group" aria-label="看哪类" data-for="secK"><button type="button" data-k="" aria-pressed="true">全部</button><button type="button" data-k="宽基">宽基</button><button type="button" data-k="行业">行业</button></div>
+  <div class="ranges" role="group" aria-label="看哪类" data-for="secK"><button type="button" data-k="" aria-pressed="true">全部</button><button type="button" data-k="宽基">宽基</button><button type="button" data-k="行业">行业</button><button type="button" data-k="港股">港股</button></div>
   <div id="secBars"></div>
   <details class="sub"><summary>怎么算的 ▾</summary><p class="note">上交所、深交所 ETF 每天份额 × 净值 = 净流入。按名字分成宽基 8 类、红利、行业 20 类（港股、海外、债券、货币不算），每类取最大的 5 只；条的长短是净流入占这一类 ETF 规模的比例（相对值，大小板块能直接比），后面是金额。只作参考，不改任何买卖。</p></details>
 </section>
 <section class="panel" id="sfSec" hidden><h2>板块每天进出多少 <span class="exptag">实验</span></h2>
   <p class="note" style="margin:0 0 6px">柱子 = 净流入（亿元，绿进红出），线 = 这个板块 ETF 的走势（右轴，起点 100）。点图看当天数字。</p>
-  <div class="ranges" role="group" aria-label="看哪个" data-for="sfK"><button type="button" data-k="宽基" aria-pressed="true">宽基合计</button><button type="button" data-k="行业">行业合计</button><button type="button" data-k="红利">红利</button><button type="button" data-k="黄金">黄金</button></div>
+  <div class="ranges" role="group" aria-label="看哪个" data-for="sfK"><button type="button" data-k="宽基" aria-pressed="true">宽基合计</button><button type="button" data-k="行业">行业合计</button><button type="button" data-k="红利">红利</button><button type="button" data-k="黄金">黄金</button><button type="button" data-k="恒生科技">恒生科技</button></div>
   <div style="margin:0 0 8px"><select id="sfSel" style="font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)"><option value="">或者选一个板块…</option></select></div>
   <div class="ranges" role="group" aria-label="按周还是按天" data-for="sfG"><button type="button" data-g="w" aria-pressed="true">每周</button><button type="button" data-g="d">每天</button></div>
   <div class="ranges" role="group" aria-label="时间范围" data-for="sfChart"><button type="button" data-r="60">3个月</button><button type="button" data-r="125">半年</button><button type="button" data-r="0" aria-pressed="true">全部</button></div>
@@ -1151,7 +1151,7 @@ function loadOverall(){
 // 板块每天进出（实验，data/secflow.json 的 series）：和国家队那张图一样，横轴日期、柱子净流入，线是板块走势
 function sfChart(Q){const X=Q.series;if(!X||!X.dates)return;$("sfSec").hidden=false;
   const D=X.dates,N=D.length,G=X.g,names=Object.keys(G);let pick="宽基",gm="w",rg=0;
-  const sel=$("sfSel");if(!sel.__on){sel.innerHTML+=["宽基","红利","黄金","行业"].map(k=>`<optgroup label="${k}">`+names.filter(n=>G[n].kind===k).map(n=>`<option>${n}</option>`).join("")+"</optgroup>").join("")}
+  const sel=$("sfSel");if(!sel.__on){sel.innerHTML+=["宽基","红利","黄金","港股","行业"].map(k=>`<optgroup label="${k}">`+names.filter(n=>G[n].kind===k).map(n=>`<option>${n}</option>`).join("")+"</optgroup>").join("")}
   // 合计：几类加起来；走势按规模加权
   const agg=k=>{const ms=names.filter(n=>G[n].kind===k);const f=D.map((_,i)=>ms.reduce((p,n)=>p+(G[n].f[i]||0),0)),sz=D.map((_,i)=>ms.reduce((p,n)=>p+(G[n].s[i]||0),0));
     const p=[100];for(let i=1;i<N;i++){let a=0,w=0;ms.forEach(n=>{const g=G[n];if(g.p[i]&&g.p[i-1]&&g.s[i-1]){a+=g.s[i-1]*(g.p[i]/g.p[i-1]-1);w+=g.s[i-1]}});p.push(p[i-1]*(1+(w?a/w:0)))}
