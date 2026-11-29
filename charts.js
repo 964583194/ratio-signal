@@ -132,7 +132,7 @@ function DualChart(svg, o) {
   svg.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") { clearTimeout(svg.__ht); svg.__ht = setTimeout(hide, 2000) } });
   svg.addEventListener("pointercancel", () => { clearTimeout(svg.__ht); svg.__ht = setTimeout(hide, 2000) });
   if (svg.__docHide) document.removeEventListener("pointerdown", svg.__docHide);
-  svg.__docHide = e => { if (!svg.contains(e.target)) hide() };
+  svg.__docHide = e => { if (!svg.isConnected) return document.removeEventListener("pointerdown", svg.__docHide); if (!svg.contains(e.target)) hide() };   // 大图切换范围会换新 svg，旧的不能再去关提示框
   document.addEventListener("pointerdown", svg.__docHide);
 }
 
@@ -195,7 +195,13 @@ function openBig(id, title) {
     if (m) { const last = new Date(o.dates[o.dates.length - 1] + "T00:00:00Z"); last.setUTCMonth(last.getUTCMonth() - m);
       const f = last.toISOString().slice(0, 10); i0 = Math.max(0, o.dates.findIndex(d => d >= f)) }
     const cut = v => v && v.slice(i0);
-    DualChart(sv, { ...o, W, H, big: true, rot: port, dates: o.dates.slice(i0),
+    let lr = {};
+    if (o.bars && !o.left.length) {   // 柱状图：按截出来的这一段重新定左轴，免得柱子太矮
+      const mx = Math.max(...cut(o.bars.v).filter(v => v != null).map(Math.abs), 1e-9), st = niceStep(mx * 1.6), lt = [];
+      for (let v = -Math.ceil(mx / st) * st; v <= mx + st / 2; v += st) lt.push(+v.toFixed(6));
+      lr = { leftRange: [lt[0], lt[lt.length - 1]], leftTicks: lt };
+    }
+    DualChart(sv, { ...o, ...lr, W, H, big: true, rot: port, dates: o.dates.slice(i0),
       left: o.left.map(l => ({ ...l, v: cut(l.v) })), right: { ...o.right, v: cut(o.right.v) }, bg: cut(o.bg),
       bars: o.bars && { ...o.bars, v: cut(o.bars.v) }, tip: i => o.tip(i + i0) });
   };
