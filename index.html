@@ -1090,7 +1090,7 @@ function ntf3(S,G,E,TT,V,GX){
         if(bt)s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${yb(bt)}" height="${yb(0)-yb(bt)}" fill="var(--grow)" opacity=".75"/>`;
         if(tp)s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${yb(0)}" height="${yb(-tp)-yb(0)}" fill="var(--mark)" opacity=".75"/>`})}
     // ④ 每天净买入
-    const stack=gm==="all"&&G&&R.every(r=>gi[r[0]]!=null);{const lg=$("n3lg");if(lg)lg.hidden=!stack}
+    const stack=gm==="all"&&G&&R.every(r=>gi[r[0]]!=null);
     const GV=stack?R.map(r=>GGRP.map(([,,ms])=>ms.reduce((p,g)=>p+(G.v[g]?G.v[g][gi[r[0]]]||0:0),0))):null;
     const fv=stack?GV.map(a=>a.reduce((p,q)=>p+q,0)):HS?R.map(r=>r[5]):R.map(r=>G.v[IX][GK(r)]||0);
     const pos=stack?GV.map(a=>a.filter(x=>x>0).reduce((p,q)=>p+q,0)):fv.map(v=>Math.max(0,v)),neg=stack?GV.map(a=>a.filter(x=>x<0).reduce((p,q)=>p+q,0)):fv.map(v=>Math.min(0,v));
@@ -1533,7 +1533,7 @@ function loadNtf(){
       <div class="ranges" id="n3x" style="margin-bottom:4px;flex-wrap:wrap" aria-label="看哪个指数"><button type="button" data-x="沪深300" aria-pressed="true">沪深300</button><button type="button" data-x="中证1000">中证1000</button><button type="button" data-x="中证500">中证500</button><button type="button" data-x="上证50">上证50</button><button type="button" data-x="A500">A500</button><button type="button" data-x="创业板">创业板</button><button type="button" data-x="科创50">科创50</button></div>
       <div style="display:flex;gap:4px 14px;flex-wrap:wrap;margin-bottom:4px"><div class="ranges" id="n3m" style="margin:0" aria-label="③ 看哪个"><span class="note" style="align-self:center">③</span><button type="button" data-m="pos" aria-pressed="true">手里有多少</button><button type="button" data-m="rank">和一年比</button></div>
       <div class="ranges" id="n3g" style="margin:0" aria-label="⑤ 看哪个"><span class="note" style="align-self:center">⑤</span><button type="button" data-g="hs" aria-pressed="true">只看这个指数</button><button type="button" data-g="all">7个指数合计</button></div></div>
-      <div class="legend" id="n3lg" hidden style="margin:0 0 4px">${GGRP.map(([g,c,ms])=>`<span><i style="border-color:${c};border-top-width:8px"></i>${g}（${ms.join("、")}）</span>`).join("")}</div>
+      <div class="legend" id="n3lg" style="margin:0 0 4px">${GGRP.map(([g,c,ms])=>`<span><i style="border-color:${c};border-top-width:8px"></i>${g}（${ms.join("、")}）</span>`).join("")}</div>
       <svg class="chart n3" id="ntf3" viewBox="0 0 720 800" role="img" style="touch-action:pan-y;width:100%;height:auto"></svg>
       <p class="note" id="ntf3t" style="min-height:2.6em;margin:4px 0 0">点图上任意一天，看当天的数字。</p>
       <details class="sub" style="margin-top:6px"><summary>合起来看 · 7 个指数综合判断 ▾</summary>
