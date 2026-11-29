@@ -111,8 +111,35 @@ def run():
         its = [("信号值偏高", x >= line, f"{x:.4f}，要 ≥{line:.4f}"), ("见顶灯 ≥3", top >= 3, f"现在 {top} 个"),
                ("国家队手里少", npos is not None and npos <= 20, f"排位 {npos}，要 ≤20")]
         top3[k] = {"name": nm, "items": [{"name": a, "on": b, "text": c} for a, b, c in its], "all": all(b for _, b, _ in its)}
+    # 一段行情只提醒一次：见顶灯常在 2、3 个之间来回跳，不能每跳回来就再发。齐过之后，等国家队排位回到 ≥40
+    # 或两个板块的信号值都回到中位数以下，才重新计数（2026 年回放：只在 06-03 发一次）
+    TS = {r[0]: r[4] for r in T["series"]}
+    SG = {}
+    for k, f in (("cyb", "ratio.json"), ("kc", "kc.json")):
+        Rj = _load(f) or {}
+        SG[k] = ({r[0]: r[1] for r in Rj.get("series") or []}, Rj.get("th_hist") or [])
+
+    def _th(k, d):
+        cur = None
+        for t_ in SG[k][1]:
+            if t_[0] <= d:
+                cur = t_[1]
+        return cur
+    ep_since = None
+    for d, p in pos:
+        on = []
+        for k in SG:
+            x_, th_ = SG[k][0].get(d), _th(k, d)
+            if x_ and th_ and x_ >= th_["mid"] + (th_["s1"] - th_["mid"]) * 0.5 and TS.get(d, 0) >= 3 and p <= 20:
+                on.append(k)
+        if on and ep_since is None:
+            ep_since = d
+        elif ep_since and (p >= 40 or all((SG[k][0].get(d) or 1e9) < ((_th(k, d) or {}).get("mid", 0)) for k in SG)):
+            ep_since = None
     t3 = [v["name"] for v in top3.values() if v["all"]]
-    top3_key = ("大顶信号齐：" + "、".join(t3)) if t3 else "无"
+    top3_key = f"大顶信号齐（{ep_since} 起）" if ep_since else "无"
+    for v in top3.values():
+        v["since"] = ep_since
     # 国家队 vs 红利 资金：近一年按周加总（亿元）
     N = _load("ntf.json") or {}
     G = N.get("gflow") or {}
