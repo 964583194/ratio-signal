@@ -279,7 +279,7 @@
 <div id="viewN" hidden></div>
 
 <div id="viewF" hidden>
-<section class="panel"><h2>钱流到哪个板块 <span class="exptag">实验</span></h2>
+<section class="panel"><h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>钱流到哪个板块 <span class="exptag">实验</span></span><button type="button" class="bigbtn" id="secBig">⤢ 横屏看大图</button></h2>
   <p class="concl" id="secNow"></p>
   <div class="ranges" role="group" aria-label="看多久" data-for="secW"><button type="button" data-w="w1">近1周</button><button type="button" data-w="w4" aria-pressed="true">近4周</button><button type="button" data-w="w13">近3个月</button></div>
   <div class="ranges" role="group" aria-label="看哪类" data-for="secK"><button type="button" data-k="" aria-pressed="true">全部</button><button type="button" data-k="宽基">宽基</button><button type="button" data-k="行业">行业</button></div>
@@ -458,7 +458,7 @@
 </footer>
 </div>
 
-<script src="charts.js?v=7"></script>
+<script src="charts.js?v=8"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -1197,6 +1197,16 @@ function loadFlow(){
         $("secAll").onclick=()=>{all=!all;paint()};
         box.querySelectorAll("[data-sf]").forEach(el=>el.onclick=()=>{const sel=$("sfSel");sel.value=el.dataset.sf;sel.dispatchEvent(new Event("change"));$("sfSec").scrollIntoView({behavior:"smooth",block:"start"})})};
       paint();sfChart(Q);
+      // 横屏大图：所有板块一次列全，近 1 周 / 4 周 / 3 个月三列一起看，按现在选的那一列排；点一行就关掉大图、下面的图切到这个板块
+      $("secBig").onclick=()=>{const R=Q.rows.filter(r=>!kd||r.kind===kd||(kd==="行业"&&(r.kind==="红利"||r.kind==="黄金"))).slice().sort((a,b)=>b[w+"p"]-a[w+"p"]),mx=Math.max(...R.map(r=>Math.abs(r[w+"p"])),1);
+        const c=v=>`<span class="num" style="text-align:right;color:${v>=0?"var(--grow)":"var(--mark)"}">${v>0?"+":""}${v.toFixed(1)}%</span>`,L={w1:"近1周",w4:"近4周",w13:"近3个月"};
+        const hd=`<div style="display:grid;grid-template-columns:7em 1fr 5em 5em 5.5em 6em;gap:8px;font-size:12px;color:var(--muted);padding:2px 0 4px;border-bottom:1px solid var(--line)"><span>板块</span><span>${L[w]}（条）</span>${["w1","w4","w13"].map(k=>`<span style="text-align:right;${k===w?"font-weight:700;color:var(--ink)":""}">${L[k]}</span>`).join("")}<span style="text-align:right">规模</span></div>`;
+        const body=R.map(r=>{const v=r[w+"p"],wd=Math.max(1,Math.abs(v)/mx*50);return `<div data-sf="${r.name}" style="display:grid;grid-template-columns:7em 1fr 5em 5em 5.5em 6em;gap:8px;align-items:center;font-size:13px;padding:3px 0;cursor:pointer;border-bottom:1px solid var(--line)">
+          <span style="${r.kind==="宽基"?"font-weight:600":""}">${r.name}</span>
+          <span style="position:relative;height:12px;background:var(--mid);border-radius:3px"><i style="position:absolute;top:0;bottom:0;${v>=0?"left:50%":"right:50%"};width:${wd}%;background:${v>=0?"var(--grow)":"var(--mark)"};border-radius:3px"></i><i style="position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid var(--muted)"></i></span>
+          ${c(r.w1p)}${c(r.w4p)}${c(r.w13p)}<span class="num" style="text-align:right;color:var(--muted)">${Math.round(r.size).toLocaleString()} 亿</span></div>`}).join("");
+        const ov=openBigHtml(`钱流到哪个板块 · 按${L[w]}排（占规模 %）`,hd+body+`<p class="note">${Q.date} · 粗体是宽基 · 点一行看它每天的进出</p>`);
+        ov.querySelectorAll("[data-sf]").forEach(el=>el.onclick=()=>{ov.querySelector(".bigx").click();const sel=$("sfSel");sel.value=el.dataset.sf;sel.dispatchEvent(new Event("change"));$("sfSec").scrollIntoView({block:"start"})})};
       [[wb,"w",x=>w=x],[kb,"k",x=>kd=x]].forEach(([bar,attr,set])=>bar.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));set(b.dataset[attr]);paint()})))});
     draw();if(!bar.__on){bar.__on=1;bar.querySelectorAll("button[data-n]").forEach(b=>b.addEventListener("click",()=>{bar.querySelectorAll("button[data-n]").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));nn=+b.dataset.n;draw()}));addEventListener("resize",draw)}
   });

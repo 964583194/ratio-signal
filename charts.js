@@ -209,6 +209,18 @@ function openBig(id, title) {
     ov.querySelectorAll(".bigr button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(+b.dataset.m) }));
   requestAnimationFrame(() => draw(cur));
 }
+// 不是图的东西（排行、表格）也能横屏看：传一段 HTML，竖着拿时整块转 90 度铺满屏幕，内容太长可以上下滑
+function openBigHtml(title, html) {
+  const port = innerHeight > innerWidth, Wv = port ? innerHeight : innerWidth, Hv = port ? innerWidth : innerHeight;
+  const ov = document.createElement("div"); ov.className = "bigov";
+  ov.innerHTML = `<div class="bigin" style="width:${Wv}px;height:${Hv}px;${port ? `transform:translateX(${innerWidth}px) rotate(90deg);transform-origin:top left;` : ""}">
+    <div class="bighd"><b>${title}</b><button type="button" class="bigx">✕ 关闭</button></div>
+    <div style="height:${Hv - 64}px;overflow:auto;-webkit-overflow-scrolling:touch">${html}</div></div>`;
+  document.body.appendChild(ov); const ofl = document.body.style.overflow; document.body.style.overflow = "hidden";
+  const close = () => { ov.remove(); document.body.style.overflow = ofl; removeEventListener("resize", close) };
+  ov.querySelector(".bigx").addEventListener("click", close); addEventListener("resize", close);
+  return ov;
+}
 // 规矩：每张图都要能横屏看大图。没有按钮的图自动在它上面最近的标题里补一个（以后新加的图也自动有）
 function autoBig() {
   document.querySelectorAll("svg.chart[id]").forEach(sv => {
