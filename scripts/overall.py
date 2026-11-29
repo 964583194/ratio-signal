@@ -10,6 +10,7 @@
   慢慢加：便宜指数 ≥60 + 见底灯 ≥4，但国家队没在买 → 之后 4 个周五各多买 1 周（常常还要跌一段，所以慢）
   暂停：国家队在卖 / 高位护盘、见顶灯 ≥2、便宜指数 <40，同时 2 个以上 → 宽基这周不买，钱留在红利池
   一段行情只加一次；现行"集中大买额外 4 周"照旧。
+三、国家队手里的量（2026-11-29，实验，只提醒）：宽基排位 ≤20 提醒卖 1/3、回到 ≥40 提醒买回；轮动"大顶三项"都达标时提醒。
 """
 import datetime as dt
 import json
@@ -73,6 +74,45 @@ def run():
     else:
         left = [n for n, v in ups if not v]
         kact, kkey, klv = "照常：按便宜指数倍数每周五买" + ("（国家队在买，再亮 1 个灯就快速加大）" if nt_buy and nu == 1 else ""), "照常", None
+    # 国家队手里的量（4 只沪深300 ETF 占沪深300 市值）在 2023 年以来（到当天为止）最少~最多里排第几，0 最少、100 最多
+    # 宽基卖出提醒（实验，2026-11-29）：排位 ≤20 = 国家队的货快卖光了 → 提醒宽基卖 1/3；回到 ≥40 → 提醒买回。
+    #   回测只有一轮：2026-06-04 沪深300 4905 卖（顶 06-22 5060）、11-23 3958 买回；2023 起沪深300 4.2% → 8.2%、A500 4.4% → 9.2%
+    ES = (_load("etf300.json") or {}).get("series") or []
+    lo = hi = None; pos = []; st_ = "无"; since = None
+    for r in ES:
+        if r[0] < "2023-01-01":
+            continue
+        lo = r[1] if lo is None else min(lo, r[1]); hi = r[1] if hi is None else max(hi, r[1])
+        if hi - lo <= 0.5:
+            continue
+        p = (r[1] - lo) / (hi - lo) * 100; pos.append((r[0], round(p)))
+        if st_ in ("无", "买回") and p <= 20:
+            st_, since = "卖出", r[0]
+        elif st_ in ("卖出", "卖出中") and p >= 40:
+            st_, since = "买回", r[0]
+        elif st_ == "卖出" and r[0] != since:
+            st_ = "卖出中"
+    if st_ == "买回" and pos and since != pos[-1][0]:
+        st_ = "无"
+    npos = pos[-1][1] if pos else None
+    nact = {"卖出": f"⚠ 国家队手里的量排位 {npos}（≤20），货快卖光了：宽基可以卖 1/3，钱放红利；排位回到 40 以上再买回",
+            "卖出中": f"国家队排位 {npos}，还没回到 40：卖出的那 1/3 先别买回（{since} 起）",
+            "买回": f"⚠ 国家队排位回到 {npos}（≥40），又在往回买：之前卖的宽基可以买回",
+            "无": f"国家队排位 {npos}：不在卖点（≤20 才提醒卖 1/3）"}[st_] if npos is not None else "没有数据"
+    ntsell = {"key": st_, "pos": npos, "since": since, "act": nact}
+    # 大顶三项（轮动，只提醒）：信号值过中位数到第一档卖出线的一半 + 见顶灯 ≥3 + 国家队排位 ≤20，三项都达标
+    top3 = {}
+    for k, f, nm in (("cyb", "ratio.json", "创业板"), ("kc", "kc.json", "科创")):
+        Rj = _load(f) or {}
+        x, th = (Rj.get("latest") or {}).get("ratio"), (Rj.get("params") or {}).get("th")
+        if x is None or not th:
+            continue
+        line = th["mid"] + (th["s1"] - th["mid"]) * 0.5
+        its = [("信号值偏高", x >= line, f"{x:.4f}，要 ≥{line:.4f}"), ("见顶灯 ≥3", top >= 3, f"现在 {top} 个"),
+               ("国家队手里少", npos is not None and npos <= 20, f"排位 {npos}，要 ≤20")]
+        top3[k] = {"name": nm, "items": [{"name": a, "on": b, "text": c} for a, b, c in its], "all": all(b for _, b, _ in its)}
+    t3 = [v["name"] for v in top3.values() if v["all"]]
+    top3_key = ("大顶信号齐：" + "、".join(t3)) if t3 else "无"
     # 国家队 vs 红利 资金：近一年按周加总（亿元）
     N = _load("ntf.json") or {}
     G = N.get("gflow") or {}
@@ -104,11 +144,11 @@ def run():
         "dir": direction, "dcls": dcls, "dtext": dtext, "score": sc,
         "items": [{"name": a, "v": b, "text": c} for a, b, c in items],
         "kuanji": {"key": kkey, "act": kact, "level": klv, "ups": [{"name": a, "on": b} for a, b in ups], "downs": [{"name": a, "on": b} for a, b in dns]},
-        "flows": flows, "ftext": ftext,
+        "flows": flows, "ftext": ftext, "ntsell": ntsell, "top3": top3, "top3_key": top3_key,
     }
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
-    print(f"写入 {OUT}：{t[0]} 大方向 {direction}（{sc:+d}）；宽基 {kkey}（加码灯 {nu}/4，减速灯 {nd}/3）；{ftext}")
+    print(f"写入 {OUT}：{t[0]} 大方向 {direction}（{sc:+d}）；宽基 {kkey}（加码灯 {nu}/4，减速灯 {nd}/3）；国家队排位 {npos} 宽基卖出提醒 {st_}；大顶三项 {top3_key}；{ftext}")
     return data
 
 

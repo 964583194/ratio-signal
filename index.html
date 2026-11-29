@@ -562,20 +562,20 @@ function render(d){
     ["见底确认",`全A破净率在近 10 年 85% 分位以上才算见底：才加码、才转仓（现在${PL.hot?"已见底":"未见底"}）`],
     ["跌破年线",`${G_}在 250 日均线下方、又还没见底时，暂停买${G_}，定投款先买红利`],
     [`≥ ${T.s1} / ${T.s2} / ${T.s3}`,`过线后，等信号值跌破 20 日均线（现在 ${PL.ma20}）再卖：1/3、剩下的一半、全部，转红利`],
-    ["止盈",`${G_}持仓盈利 ≥50% 卖 1/3，≥100% 再卖一半（信号值在中位数以上时）<br><span class="note" data-ntref style="margin:0"></span>`],
+    ["大顶参考",`<span class="exptag">实验</span> 只提醒、不自动卖：信号值偏高 + 见顶灯 ≥3 + 国家队手里少，三项都达标就发邮件，到卖出线别犹豫<br><span class="note" data-top3="${p==="k_"?"kc":"cyb"}" style="margin:0"></span>`],
     ["红利打分",`信号值在中位数以上、红利打分 ≥14 时，卖 1/4 ${G_}转红利（现在 ${PL.score??"—"} 分）`],
     ["重新计数",`以上卖出每段行情各一次，信号值回到中位数以下后重新计数`]]
     .map(([k,v])=>`<div class="rule"><span class="k">${k}</span><span>${v}</span></div>`).join("");
-  ntRef(rsec.querySelector("[data-ntref]"));
+  top3Ref(rsec.querySelector("[data-top3]"));
 }
 
 }
-// 止盈参考（实验，不改规则）：国家队手里的量（4 只沪深300 ETF 占沪深300 市值）在 2023 年以来最少~最多里排第几
-// 回测（只有 2024-09 满仓 → 2026-06 卖光这一轮）：等排位 ≤20 才止盈，创业板 23.2% → 27.0%、科创 17.0% → 20.6%；规则不改，只作参考
-function ntRef(el){if(!el)return;getJ("etf300.json").then(E=>{if(!E||!E.series)return;let lo=null,hi=null,v=null;
-  E.series.forEach(r=>{if(r[0]<"2023-01-01")return;v=r[1];lo=lo==null?v:Math.min(lo,v);hi=hi==null?v:Math.max(hi,v)});if(hi-lo<.5)return;
-  const p=Math.round((v-lo)/(hi-lo)*100),low=p<=20;
-  el.innerHTML=`<span class="exptag">参考</span> 国家队手里的量排位 <b>${p}</b>（2023 年以来 0 = 最少、100 = 最多）：${low?"<b>已经很少，他们的货卖得差不多了，到止盈线就按规则卖，别犹豫</b>":p>=80?"还很多，离大顶远，到了止盈线可以等一等":"不算少，离大顶还有距离"}。上一轮卖到 20 以下时（2026-06）就是大顶；只有一轮，只作参考。`})}
+// 大顶参考（实验，2026-11-29，data/overall.json）：轮动"三项都达标"、宽基"看国家队手里的量卖 1/3"，只提醒不改清单
+// 国家队排位 = 4 只沪深300 ETF 占沪深300 市值，在 2023 年以来最少~最多里排第几（0 最少、100 最多）；上一轮卖到 20 以下（2026-06）就是大顶
+function top3Ref(el){if(!el)return;getJ("overall.json").then(O=>{const T=O&&O.top3&&O.top3[el.dataset.top3];if(!T)return;
+  el.innerHTML=`现在：`+T.items.map(i=>`${i.on?"✅":"⬜"} ${i.name}（${i.text}）`).join("　")+(T.all?`<br><b style="color:var(--mark)">⚠ 三项都达标：大顶信号齐了</b>`:"")})}
+function ntSellRef(el){if(!el)return;getJ("overall.json").then(O=>{const N=O&&O.ntsell;if(!N)return;
+  el.innerHTML=(/^⚠/.test(N.act)?`<b style="color:var(--mark)">${N.act}</b>`:N.act)+`。回测只有一轮：2026-06-04 沪深300 4905 卖 1/3（顶 06-22 5060），11-23 3958 买回。`})}
 const rotView=Rot("","data/ratio.json",{g:"创业板50",min:.10,max:.50,tick:.10,cmin:.10,cmax:.45,grid:.05});
 const kcView=Rot("k_","data/kc.json",{g:"科创50",min:.05,max:.25,tick:.05,cmin:.05,cmax:.22,grid:.02});
 
@@ -719,11 +719,12 @@ function Val(view,file,kind){
     if(q("ma"))q("ma").innerHTML=d.ma_events.slice().reverse().map(([a,b,n])=>`<tr><td class="num">${a}</td><td class="num">${b||"至今未站回"}</td><td class="r num">${n}</td></tr>`).join("");
     q("rules").innerHTML=(isV
       ?[["≥ 80","很便宜，3 倍定投"],["60–80","偏便宜，2 倍定投"],["40–60","正常定投"],["20–40","偏贵，0.6 倍定投"],["< 20","很贵，0.3 倍定投，其余进现金池"],["年线","跌破不卖，仅作参考"]]
-      .concat([["没买完的钱","放红利低波100"],["止盈","偏贵区间（<40）持仓盈利 ≥50% 卖 1/3，≥100% 再卖一半，钱回红利"]])
+      .concat([["没买完的钱","放红利低波100"],["止盈","偏贵区间（<40）持仓盈利 ≥50% 卖 1/3，≥100% 再卖一半，钱回红利"],["看国家队卖",`<span class="exptag">实验</span> 只提醒、下单清单不变：国家队手里的量排位 ≤20 卖 1/3，回到 ≥40 买回<br><span class="note" data-ntsell style="margin:0"></span>`]])
       :isB?[["每周 / 每月","照常定投，不择时"],["便宜（≥75）","利率比近一年均值高 ≥15bp，有余钱可以多加"],["正常（25–75）","照常定投"],["偏贵（<25）","利率比近一年均值低 ≥15bp，照常定投，不加仓"],["适合","一两年以上不用的钱，降低整体波动"]]
       :isG?[["每周","正常定投"],["回撤 ≥15%","2 倍定投"],["比年线高 >25%","过热，暂停买入，定投款买红利低波100"],["年线","跌破不卖，仅作参考"]]
       :[["每周","照常定投，不择时"],["回撤档位","只作参考，不改金额"],["溢价 > 5%","停买场内 ETF，改买场外联接基金"],["年线","跌破不卖，仅作风险提示"]])
       .map(([k,v])=>`<div class="rule"><span class="k">${k}</span><span>${v}</span></div>`).join("");
+    ntSellRef(q("rules").querySelector("[data-ntsell]"));
   }
   return {load};
 }

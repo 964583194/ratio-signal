@@ -186,6 +186,19 @@ def kuanji_x(d):
     return K["key"], now, K["act"].replace("；", "，") + "【实验：要不要多买由你定，下单清单不变】", "broad"
 
 
+def kj_ntsell(d):
+    """宽基卖出 / 买回（实验）：看国家队手里的量排位，只在"卖出""买回"那天发"""
+    N = d.get("ntsell") or {}
+    return N.get("key", "无"), f"国家队手里的量排位 {N.get('pos')}（2023 年以来 0 最少、100 最多）", N.get("act", "") + "【实验：卖不卖由你定，下单清单不变】", "broad"
+
+
+def top3_x(d):
+    """轮动大顶三项（实验）：信号值偏高 + 见顶灯 ≥3 + 国家队手里少，都达标才发"""
+    T = d.get("top3") or {}
+    now = "；".join(f"{v['name']}：" + "、".join(f"{i['name']}{'✓' if i['on'] else '✗'}" for i in v["items"]) for v in T.values())
+    return d.get("top3_key", "无"), now, "大顶信号齐了：轮动到三档卖出线别犹豫，想先卖一部分也可以【实验，只提醒】", "rotation"
+
+
 def ntf_pull(d):
     """国家队大买后回落（实验）：连续 2 天以上才提醒；只作参考，不改倍数"""
     p = d["latest"].get("pull") or {}
@@ -262,6 +275,8 @@ def collect(prev):
              ("短线（实验）", "ntfstage.json", ntfshort),
              ("红利综合判断（实验）", "divjudge.json", divjudge),
              ("宽基加大 / 暂停（实验）", "overall.json", kuanji_x),
+             ("宽基卖出 · 看国家队（实验）", "overall.json", kj_ntsell),
+             ("轮动大顶三项（实验）", "overall.json", top3_x),
              ("见顶信号灯", "topsig.json", topsig)]
     for name, f, fn in pairs:
         d = load(f)
@@ -552,6 +567,8 @@ def main():
                    and not (n == "国家队场景（实验）" and not SCN_LV.get(b))
                    and not (n == "短线（实验）" and not b.startswith(("加仓", "卖回")))
                    and not (n == "宽基加大 / 暂停（实验）" and b == "照常")
+                   and not (n == "宽基卖出 · 看国家队（实验）" and b not in ("卖出", "买回"))
+                   and not (n == "轮动大顶三项（实验）" and b == "无")
                    and not (n == "红利综合判断（实验）" and not (b in ("跌透转头", "很便宜", "偏弱") or b.startswith(("突发大额 + 国家队", "大额流出", "红利流出 + 国家队买大盘", "大盘资金躲进红利"))))]
     G = change_lines(changes, cur, prev, report) if changes else {}
     chg = "\n\n".join(f"**{k}**\n\n" + "\n".join(v) for k, v in G.items() if v)
@@ -583,7 +600,9 @@ def main():
                 + ("" if G.get("今天就做") else "\n\n今天没有要马上做的事，定投照常等下一封周报（周四收盘后发）。")).lstrip()
         warn = "⚠ " if any((n == "国家队场景（实验）" and SCN_LV.get(b) == "重点")
                            or (n == "红利综合判断（实验）" and str(b).startswith(("突发大额", "红利流出 + 国家队", "大盘资金躲进红利", "跌透转头", "很便宜")))
-                           or (n == "宽基加大 / 暂停（实验）" and str(b).startswith(("快速加大", "暂停"))) for n, _, b in changes) else ""
+                           or (n == "宽基加大 / 暂停（实验）" and str(b).startswith(("快速加大", "暂停")))
+                           or (n == "宽基卖出 · 看国家队（实验）" and b in ("卖出", "买回"))
+                           or (n == "轮动大顶三项（实验）" and b != "无") for n, _, b in changes) else ""
         post(f"【{'要操作' if G.get('今天就做') else '提醒'}】{TODAY} {warn}" + "；".join(tt), body, ("【提醒】", "【要操作】", "【信号提醒】"))
     else:
         print("信号没有变化，不发提醒")
