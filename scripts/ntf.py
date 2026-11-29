@@ -92,6 +92,28 @@ def refresh(C):
             print("国家队流向：成交额", c, e)
 
 
+def _gidx(days, sh, nav, shk, nk, at):
+    out = {}
+    for g, cs in GROUPS.items():
+        size, px, lvl = [], [], 100.0
+        for k, d in enumerate(days):
+            tot = 0.0; num = den = 0.0
+            for c in cs:
+                s_ = at(sh.get(c, {}), shk[c], d) if shk.get(c) else None
+                n_ = at(nav.get(c, {}), nk[c], d) if nk.get(c) else None
+                if s_ and n_:
+                    tot += s_ * n_ / 1e8
+                if k and n_ and s_:
+                    n0 = at(nav.get(c, {}), nk[c], days[k - 1])
+                    if n0 and 0.85 < n_ / n0 < 1.15:      # 份额折算那天净值跳一大截，不算涨跌
+                        num += s_ * n0 * (n_ / n0 - 1); den += s_ * n0
+            if den:
+                lvl *= 1 + num / den
+            size.append(round(tot, 1)); px.append(round(lvl, 2))
+        out[g] = {"s": size, "p": px}
+    return out
+
+
 def run():
     C = _load(CACHE, {})
     if not os.environ.get("NO_FETCH"):
@@ -248,6 +270,8 @@ def run():
         # 各指数每天净申购（亿元），2023 年起全部，给"国家队每天买了多少"图分指数堆叠用
         "gflow": {"from": days[0], "names": list(GROUPS),
                   "v": {g: [round(sum(flow[c][k] for c in cs), 1) for k in range(n)] for g, cs in GROUPS.items()}},
+        # 各指数国家队 ETF 每天的规模（亿元）和走势（这几只 ETF 净值按规模加权连起来，起点 100），给"选一个指数看"用（2026-11-29）
+        "gidx": _gidx(days, sh, nav, shk, nk, at),
         "episodes": eps, "vols": vols, "stats": stats,
         "series": [[days[k], None if acc[k] is None else round(acc[k], 1), None if pct[k] is None else round(pct[k] * 100),
                     round(sum(f4[max(0, k - 19):k + 1])), hs[hk[max(0, bisect.bisect_right(hk, days[k]) - 1)]], round(f4[k], 1), None if cap[k] is None else round(cap[k])] for k in range(n)],
