@@ -1028,7 +1028,7 @@ function ntf3(S,G,E){
     const L=58,Rr=14,w=W-L-Rr,x=i=>L+w*(i+.5)/n,bw=Math.max(1.5,w/n*.72);
     const k=H/560,P=[[34*k,110*k],[186*k,100*k],[330*k,190*k]];      // 三层：[顶, 高]，大图按高度等比放大
     const cw=svg.clientWidth||W,fs=Math.min(W>720?24:17,Math.max(10,8.6*W/cw));
-    let s=`<style>#ntf3 text{font-size:${fs}px;fill:var(--muted)}#ntf3 .t{fill:var(--ink);font-weight:700}</style>`;
+    let s=`<style>svg.n3 text{font-size:${fs}px;fill:var(--muted)}svg.n3 .t{fill:var(--ink);font-weight:700}</style>`;
     const yx=(v,lo,hi,[t,h])=>t+h-(v-lo)/(hi-lo)*h;
     // ① 沪深300
     const px=R.map(r=>r[4]),plo=Math.min(...px),phi=Math.max(...px),pp=(phi-plo)*.1||1;
@@ -1075,16 +1075,18 @@ function ntf3(S,G,E){
     s+=`<line id="n3c" x1="0" x2="0" y1="${P[0][0]}" y2="${T3[0]+T3[1]}" stroke="var(--ink)" stroke-width=".8" stroke-dasharray="3 3" visibility="hidden"/>`;
     svg.innerHTML=s;
     const tot=fv.reduce((p,q)=>p+q,0);tipEl.innerHTML=`这段时间${stack?"7 个指数":"沪深300"}合计净买入 <b>${tot>0?"+":""}${Math.round(tot).toLocaleString()} 亿元</b>。点图上任意一天，看当天的数字。`;
-    svg.onclick=e=>{const bx=svg.getBoundingClientRect(),X=(e.clientX-bx.left)/bx.width*W,i=Math.max(0,Math.min(n-1,Math.round((X-L)/w*n-.5))),r=R[i],c=svg.querySelector("#n3c");
+    const rot=!!(svg.closest(".bigin")&&/rotate/.test(svg.closest(".bigin").style.transform));   // 大图竖着拿时转了 90°，横轴是屏幕的竖方向
+    const pick=e=>{const bx=svg.getBoundingClientRect(),X=(rot?(e.clientY-bx.top)/bx.height:(e.clientX-bx.left)/bx.width)*W,i=Math.max(0,Math.min(n-1,Math.round((X-L)/w*n-.5))),r=R[i],c=svg.querySelector("#n3c");
       c.setAttribute("x1",x(i));c.setAttribute("x2",x(i));c.setAttribute("visibility","visible");
       const sgn=v=>`${v>0?"+":""}${Math.round(v)}`,tv=fv[i],br=stack?"<br>"+GGRP.map(([nm,col,ms],j)=>`<b style="color:${col}">${nm} ${sgn(GV[i][j])}</b><small>（${ms.map(g=>g+" "+sgn(G.v[g][gi[r[0]]]||0)).join("、")}）</small>`).join("<br>"):"";
       tipEl.innerHTML=`<b>${r[0]}</b>：${stack?"7 个指数合计":"沪深300"}净买入 <b style="color:${tv>=0?"var(--grow)":"var(--mark)"}">${tv>0?"+":""}${Math.round(tv)} 亿元</b>${br}<br>沪深300 近 20 日 ${r[3]>0?"+":""}${r[3].toLocaleString()} 亿，占市值 ${r[6]?(r[3]/r[6]*1000).toFixed(1)+"‰":"—"}，沪深300 ${Math.round(r[4])}`};
+    svg.onclick=null;svg.onpointerdown=pick;svg.onpointermove=e=>{if(e.buttons||e.pointerType==="mouse"&&0)pick(e)};
   };
   const draw=()=>drawTo($("ntf3"),720,560,$("ntf3t"));
   // 横屏看大图：和其他图的大图一样，手机竖着拿时整张转 90°；按钮、时间范围跟着页面上选的
   const bigb=$("n3big");if(bigb)bigb.onclick=()=>{const port=innerHeight>innerWidth,Wv=port?innerHeight:innerWidth,Hv=port?innerWidth:innerHeight;
     const ov=document.createElement("div");ov.className="bigov";
-    ov.innerHTML=`<div class="bigin" style="width:${Wv}px;height:${Hv}px;${port?`transform:translateX(${innerWidth}px) rotate(90deg);transform-origin:top left;`:""}"><div class="bighd"><b>国家队每天买了多少</b><span><button type="button" class="bigx">✕ 关闭</button></span></div><div class="n3opt" style="display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 8px"></div><svg class="chart" style="width:100%;height:${Hv-96}px"></svg><p class="note" style="margin:2px 8px;font-size:13px"></p></div>`;
+    ov.innerHTML=`<div class="bigin" style="width:${Wv}px;height:${Hv}px;${port?`transform:translateX(${innerWidth}px) rotate(90deg);transform-origin:top left;`:""}"><div class="bighd"><b>国家队每天买了多少</b><span><button type="button" class="bigx">✕ 关闭</button></span></div><div class="n3opt" style="display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 8px"></div><svg class="chart n3" style="width:100%;height:${Hv-96}px;touch-action:none"></svg><p class="note" style="margin:2px 8px;font-size:13px"></p></div>`;
     document.body.appendChild(ov);const ofl=document.body.style.overflow;document.body.style.overflow="hidden";
     const close=()=>{ov.remove();document.body.style.overflow=ofl;removeEventListener("resize",close)};ov.querySelector(".bigx").onclick=close;addEventListener("resize",close);
     // 页面上的三组选项（时间范围 / ② 看哪个 / ③ 分三类）复制一份放进大图，点了同时改页面和大图
@@ -1447,7 +1449,7 @@ function loadNtf(){
       <div class="ranges" id="n3m" style="margin-bottom:4px"><button type="button" data-m="buy" aria-pressed="true">买得多不多</button><button type="button" data-m="pos">手里有多少</button><button type="button" data-m="rank">和一年比</button></div>
       <div class="ranges" id="n3g" style="margin-bottom:4px"><button type="button" data-g="all" aria-pressed="true">分三类看</button><button type="button" data-g="hs">只看沪深300</button></div>
       <div class="legend" id="n3lg" style="margin:0 0 4px">${GGRP.map(([g,c,ms])=>`<span><i style="border-color:${c};border-top-width:8px"></i>${g}（${ms.join("、")}）</span>`).join("")}</div>
-      <svg class="chart" id="ntf3" viewBox="0 0 720 560" role="img" style="touch-action:pan-y;width:100%;height:auto"></svg>
+      <svg class="chart n3" id="ntf3" viewBox="0 0 720 560" role="img" style="touch-action:pan-y;width:100%;height:auto"></svg>
       <p class="note" id="ntf3t" style="min-height:2.6em;margin:4px 0 0">点图上任意一天，看当天的数字。</p>
       <p class="concl" id="ntf3c" hidden></p>
       <h3 class="h3" style="margin-top:16px">国家队在集中大买吗（加仓规则）</h3>
