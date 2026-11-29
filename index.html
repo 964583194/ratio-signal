@@ -292,7 +292,7 @@
   <div style="margin:0 0 8px"><select id="sfSel" style="font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)"><option value="">或者选一个板块…</option></select></div>
   <div class="ranges" role="group" aria-label="按周还是按天" data-for="sfG"><button type="button" data-g="w" aria-pressed="true">每周</button><button type="button" data-g="d">每天</button></div>
   <div class="ranges" role="group" aria-label="时间范围" data-for="sfChart"><button type="button" data-r="60">3个月</button><button type="button" data-r="125">半年</button><button type="button" data-r="0" aria-pressed="true">全部</button></div>
-  <h3 class="h3" id="sfT"></h3>
+  <h3 class="h3" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span id="sfT"></span><button type="button" class="bigbtn" data-big="sfChart">⤢ 横屏看大图</button></h3>
   <div class="chartwrap"><svg class="chart" id="sfChart" viewBox="0 0 720 240" role="img" style="touch-action:pan-y"></svg><div class="tip" hidden></div></div>
   <p class="note" id="sfNote" style="margin:4px 0 0"></p>
 </section>
@@ -1161,7 +1161,7 @@ function sfChart(Q){const X=Q.series;if(!X||!X.dates)return;$("sfSec").hidden=fa
     const F=gm==="w"?(()=>{const W=Array(N).fill(null);let a=0;for(let i=0;i<N;i++){a+=g.f[i]||0;if(i===N-1||wk(D[i+1])!==wk(D[i])){W[i]=Math.round(a*10)/10;a=0}}return W})():g.f.map(v=>v?v:null);
     const k=rg?Math.max(0,N-rg):0,ds=D.slice(k),fv=F.slice(k),pv=g.p.slice(k).map(v=>v==null?null:Math.round(v/g.p[k]*1000)/10),sv=g.s.slice(k);
     const mx=Math.max(...fv.filter(v=>v!=null).map(Math.abs),1),st=niceStep(mx*1.6),lt=[];for(let v=-Math.ceil(mx/st)*st;v<=mx+st/2;v+=st)lt.push(+v.toFixed(6));
-    $("sfT").firstChild?$("sfT").firstChild.textContent=`${g.name} · ${gm==="w"?"每周":"每天"}净流入`:$("sfT").textContent=`${g.name} · ${gm==="w"?"每周":"每天"}净流入`;
+    $("sfT").textContent=`${g.name} · ${gm==="w"?"每周":"每天"}净流入`;
     DualChart($("sfChart"),{W:720,H:240,dates:ds,leftRange:[lt[0],lt[lt.length-1]],leftTicks:lt,leftFmt:v=>Math.round(v).toLocaleString(),left:[],
       bars:{v:fv,pos:"var(--grow)",neg:"var(--mark)",w:gm==="w"?4:1},right:{v:pv,c:"var(--ink)",fmt:v=>Math.round(v)},
       tip:i=>{let j=i;if(gm==="w")while(j<ds.length-1&&fv[j]==null)j++;const v=fv[j];
