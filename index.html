@@ -1738,7 +1738,7 @@ function divAll(d){
       // ① 红利低波100：黑线 + 点位，纵轴贴着这段的高低收紧；下单 / 减仓标在底边，不挡走势
       const px=R.map(r=>r[2]),plo=Math.min(...px),phi=Math.max(...px),pp=(phi-plo)*.05||1,a=plo-pp,b=phi+pp,T1=P[0],yB=T1[0]+T1[1];
       s+=`<text class="t" x="4" y="${T1[0]-10}">① 红利低波100（底边红 = 下单，绿 = 减仓）</text>`;
-      {let st=niceStep(b-a);if((b-a)/st>4)st*=2;for(let v=Math.ceil(a/st)*st;v<=b;v+=st){const y=yx(v,a,b,T1);s+=ln(y,"var(--div)",.5)+tx(L-4,y+4,Math.round(v).toLocaleString())}}
+      {let st=niceStep(b-a);if((b-a)/st>4)st*=2;for(let v=Math.ceil(a/st)*st;v<=b;v+=st){const y=yx(v,a,b,T1);s+=ln(y,"var(--div)",.5)+tx(L-4,y+4,Math.round(v))}}
       s+=pl(px,a,b,T1,"var(--ink)",1.8);
       R.forEach((r,i)=>{if(r[4]>0)s+=`<rect x="${x(i)-Math.max(.6,bw/2)}" width="${Math.max(1.2,bw)}" y="${yB-4*k}" height="${4*k}" fill="var(--mark)"/>`;if(r[6]>0)s+=`<path d="M${x(i)} ${yB-9*k}l${-4*k} ${8*k}h${8*k}z" fill="var(--grow)"/>`});
       s+=`<text x="${x(n-1)}" y="${yx(px[n-1],a,b,T1)-6}" text-anchor="end" class="t">${Math.round(px[n-1]).toLocaleString()}</text>`;
