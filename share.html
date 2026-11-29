@@ -53,7 +53,7 @@ pre{white-space:pre-wrap;font-family:var(--f-body);font-size:14px;padding:12px;m
 </head>
 <body>
 <div class="card" id="card"></div>
-<script src="charts.js?v=8"></script>
+<script src="charts.js?v=9"></script>
 <script>
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search),K=Q.get("card")||"div";
 const J=f=>fetch("data/"+f+"?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null);

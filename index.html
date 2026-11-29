@@ -454,7 +454,7 @@
 </footer>
 </div>
 
-<script src="charts.js?v=8"></script>
+<script src="charts.js?v=9"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -1056,11 +1056,14 @@ function ntf3(S,G,E,TT,V,GX){
     // ① 沪深300
     const HS=IX==="沪深300",gx=HS?null:GX[IX],GK=r=>gi[r[0]];
     const px=R.map(r=>HS?r[4]:(gx.p[GK(r)]??null)),pv=px.filter(v=>v!=null),plo=Math.min(...pv),phi=Math.max(...pv),pp=(phi-plo)*.1||1;
-    const a=plo-pp,b=phi+pp;
-    s+=`<text class="t" x="4" y="${P[0][0]-10}">① ${HS?"沪深300":IX+"（国家队那几只 ETF 的净值走势，2023 年初 = 100）"}</text>`;
-    [a+(b-a)*.15,a+(b-a)*.85].forEach(v=>{const y=yx(v,a,b,P[0]);s+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="var(--div)" stroke-width=".5"/><text x="${L-4}" y="${y+4}" text-anchor="end">${Math.round(v)}</text>`});
-    s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="1.8" points="${px.map((v,i)=>v==null?null:x(i)+","+yx(v,a,b,P[0])).filter(Boolean).join(" ")}"/>`;
-    s+=`<text x="${x(n-1)}" y="${yx(px[n-1],a,b,P[0])-6}" text-anchor="end" class="t">${Math.round(px[n-1])}</text>`;
+    // ① 走势：像支付宝 / 天天基金的业绩走势，纵轴是这段时间涨跌了百分之几，涨红跌绿、下面渐变填充（2026-11-29）
+    const f0=px.find(v=>v!=null),pc=px.map(v=>v==null?null:(v/f0-1)*100),pcv=pc.filter(v=>v!=null),clo=Math.min(0,...pcv),chi=Math.max(0,...pcv),cp=(chi-clo)*.08||1,a=clo-cp,b=chi+cp,T1=P[0],lastPc=pcv[pcv.length-1],up=lastPc>=0,C1=up?"var(--mark)":"var(--grow)",gid="n3g"+W;
+    s+=`<text class="t" x="4" y="${T1[0]-10}">① ${HS?"沪深300":IX+"（国家队那几只 ETF 的净值）"}：这段 <tspan style="fill:${C1}">${up?"+":""}${lastPc.toFixed(2)}%</tspan></text>`;
+    s+=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C1}" stop-opacity=".28"/><stop offset="1" stop-color="${C1}" stop-opacity="0"/></linearGradient></defs>`;
+    {let st=niceStep(b-a);if((b-a)/st>4)st*=2;for(let v=Math.ceil(a/st)*st;v<=b;v+=st){const y=yx(v,a,b,T1),z=Math.abs(v)<1e-9;s+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="${z?"var(--muted)":"var(--div)"}" stroke-width="${z?.8:.5}" ${z?'stroke-dasharray="4 3"':""}/><text x="${L-4}" y="${y+4}" text-anchor="end">${v>0?"+":""}${+v.toFixed(1)}%</text>`}}
+    {const pts=pc.map((v,i)=>v==null?null:x(i)+","+yx(v,a,b,T1)).filter(Boolean),i0=pc.findIndex(v=>v!=null),yB=T1[0]+T1[1];
+      s+=`<polygon fill="url(#${gid})" points="${x(i0)},${yB} ${pts.join(" ")} ${x(n-1)},${yB}"/><polyline fill="none" stroke="${C1}" stroke-width="1.8" points="${pts.join(" ")}"/>`}
+    s+=`<text x="${x(n-1)}" y="${yx(pc[n-1]??lastPc,a,b,T1)-6}" text-anchor="end" class="t">${Math.round(px[n-1]??0).toLocaleString()}</text>`;
     // ② 买得快不快
     // ② 买得多不多：近 20 日净买入 ÷ 沪深300 市值（‰），就是加仓规则"集中大买"用的那个数；短时间集中买入时这条线会冲上去
     // ② 三选一：买得多不多（近 20 天占市值 ‰，加仓规则用这个）/ 手里有多少（ETF 占沪深300 市值 %）/ 和一年比（占比在近一年排第几）
@@ -1192,7 +1195,7 @@ function sfChart(Q){const X=Q.series;if(!X||!X.dates)return;$("sfSec").hidden=fa
     const mx=Math.max(...fv.filter(v=>v!=null).map(Math.abs),1),st=niceStep(mx*1.6),lt=[];for(let v=-Math.ceil(mx/st)*st;v<=mx+st/2;v+=st)lt.push(+v.toFixed(6));
     $("sfT").textContent=`${g.name} · ${gm==="w"?"每周":"每天"}净流入`;
     DualChart($("sfChart"),{W:720,H:240,dates:ds,leftRange:[lt[0],lt[lt.length-1]],leftTicks:lt,leftFmt:v=>Math.round(v).toLocaleString(),left:[],
-      bars:{v:fv,pos:"var(--mark)",neg:"var(--grow)",w:gm==="w"?4:1},right:{v:pv,c:"var(--ink)",fmt:v=>Math.round(v)},
+      bars:{v:fv,pos:"var(--mark)",neg:"var(--grow)",w:gm==="w"?4:1},right:{v:pv,c:"var(--ink)",fmt:v=>Math.round(v),pct:1},
       tip:i=>{let j=i;if(gm==="w")while(j<ds.length-1&&fv[j]==null)j++;const v=fv[j];
         return `${ds[i]}${gm==="w"?" 这一周":""}<br>${g.name}净流入 <b style="color:${(v||0)>=0?"var(--mark)":"var(--grow)"}">${v==null?"0 或没数":(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v).toLocaleString())+" 亿"}</b>${v!=null&&sv[i]?`（占规模 ${(v/sv[i]*100).toFixed(1)}%）`:""}<br>规模 ${Math.round(sv[i]).toLocaleString()} 亿 · 走势 ${pv[i]??"—"}`}});
     const tot=fv.reduce((p,q)=>p+(q||0),0);$("sfNote").textContent=`这段时间合计 ${tot>0?"+":""}${Math.round(tot).toLocaleString()} 亿，走势 ${pv[pv.length-1]>100?"+":""}${(pv[pv.length-1]-100).toFixed(1)}%。`+(Q.cover<.95?` 上交所历史还在补（${Math.round(Q.cover*100)}%），没补的那几天的进出算在下一个有数的日子里。`:"")};
@@ -1208,7 +1211,7 @@ function loadFlow(){
     const one=(id,v,line,nm,ln)=>{const k=nn?Math.max(0,Fw.weeks.length-nn):0,ds=Fw.weeks.slice(k),bv=v.slice(k),lv=line.slice(k),mx=Math.max(...bv.map(Math.abs),1);
       const st=niceStep(mx*3.5),lt=[];for(let x=-Math.ceil(mx/st)*st;x<=mx+st/2;x+=st)lt.push(x);
       DualChart($(id),{W:720,H:170,dates:ds,leftRange:[lt[0],lt[lt.length-1]],leftTicks:lt,leftFmt:x=>Math.round(x).toLocaleString(),left:[],
-        bars:{v:bv,pos:"var(--mark)",neg:"var(--grow)",w:.8},right:{v:lv,c:"var(--ink)"},
+        bars:{v:bv,pos:"var(--mark)",neg:"var(--grow)",w:.8},right:{v:lv,c:"var(--ink)",pct:1},
         tip:i=>`${ds[i]} 这一周<br>${nm} <b>${bv[i]>0?"+":""}${Math.round(bv[i]).toLocaleString()} 亿</b><br>${ln} ${lv[i]!=null?Math.round(lv[i]).toLocaleString():"—"}`})};
     const draw=()=>{one("ovC1",Fw.nt,Fw.hs,"国家队净买入","沪深300");one("ovC2",Fw.div,Fw.hl,"红利 ETF 净流入","红利低波100")};
     // 资金流到哪：横条（相对值），流入前 8、流出前 5，点"全部"展开
@@ -1535,7 +1538,7 @@ function loadNtf(){
     const a60=st["集中大买第一天"]&&st["集中大买第一天"]["60"],b60=st["全部交易日"]&&st["全部交易日"]["60"];
     box.innerHTML=`<p class="concl" id="ntfJ" hidden style="margin-top:4px"></p>
       <div id="n3wrap"><h3 style="font-size:14px;margin:16px 0 4px">国家队每天买了多少（一图看懂）<button type="button" class="bigbtn" id="n3big">⤢ 横屏看大图</button></h3>
-      <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 沪深300 走势；② 买得多不多（近 20 天净买入占沪深300 市值，过了 2‰ 就是"集中大买"，宽基加仓）；③ 手里有多少（沪深300 ETF 占沪深300 市值）；④ 和一年比（手里的量在近一年排第几，≤20 偏少）；⑤ 见顶灯（上）/ 见底灯（下）亮几个；⑥ 每天净买入多少亿（默认只看上面选的指数，也可以换成 7 个指数合计、按大盘 / 成长 / 中小盘分颜色；柱子上是当天合计）。点图看当天数字。选中证1000 等其他指数时，①是国家队那几只 ETF 的净值走势，②跟它自己的 ETF 规模比（没有指数市值数据），只作参考，加仓和卖出规则还是只看沪深300。</p></details>
+      <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 沪深300 走势（这段时间涨跌了百分之几，涨红跌绿）；② 买得多不多（近 20 天净买入占沪深300 市值，过了 2‰ 就是"集中大买"，宽基加仓）；③ 手里有多少（沪深300 ETF 占沪深300 市值）；④ 和一年比（手里的量在近一年排第几，≤20 偏少）；⑤ 见顶灯（上）/ 见底灯（下）亮几个；⑥ 每天净买入多少亿（默认只看上面选的指数，也可以换成 7 个指数合计、按大盘 / 成长 / 中小盘分颜色；柱子上是当天合计）。点图看当天数字。选中证1000 等其他指数时，①是国家队那几只 ETF 的净值走势，②跟它自己的 ETF 规模比（没有指数市值数据），只作参考，加仓和卖出规则还是只看沪深300。</p></details>
       <div class="ranges" id="n3r" style="margin-bottom:4px"><button type="button" data-n="66" aria-pressed="true">3个月</button><button type="button" data-n="130">半年</button><button type="button" data-n="ytd">今年</button><button type="button" data-n="250">1年</button><button type="button" data-n="all">全部</button></div>
       <div class="ranges" id="n3x" style="margin-bottom:4px;flex-wrap:wrap" aria-label="看哪个指数"><button type="button" data-x="沪深300" aria-pressed="true">沪深300</button><button type="button" data-x="中证1000">中证1000</button><button type="button" data-x="中证500">中证500</button><button type="button" data-x="上证50">上证50</button><button type="button" data-x="A500">A500</button><button type="button" data-x="创业板">创业板</button><button type="button" data-x="科创50">科创50</button></div>
       <div style="display:flex;gap:4px 14px;flex-wrap:wrap;margin-bottom:4px">
@@ -1913,7 +1916,7 @@ function renderDiv(d){
       const draw=()=>{const k=rg?Math.max(0,N-rg):0,ds=F.dates.slice(k),wv=(gm==="d"?DY:W).slice(k),hv=F.hl.slice(k),mx=Math.max(...wv.filter(v=>v!=null).map(Math.abs),10);
         const st=niceStep(mx*2*.8),lt=[];for(let v=-Math.ceil(mx/st)*st;v<=mx+st/2;v+=st)lt.push(v);
         DualChart($("dfChart"),{W:720,H:260,dates:ds,leftRange:[lt[0],lt[lt.length-1]],leftTicks:lt,leftFmt:v=>Math.round(v),left:[],
-          bars:{v:wv,pos:"var(--mark)",neg:"var(--grow)",w:gm==="d"?1:5},right:{v:hv,c:"var(--div)"},
+          bars:{v:wv,pos:"var(--mark)",neg:"var(--grow)",w:gm==="d"?1:5},right:{v:hv,c:"var(--div)",pct:1},
           tip:i=>{if(gm==="d")return `${ds[i]}<br>红利低波100 ${Math.round(hv[i]).toLocaleString()}<br>当天净流入 <b>${wv[i]!=null?yi(wv[i]):"0 或没数"}</b>`;
             let j=i;while(j<ds.length-1&&wv[j]==null)j++;return `${ds[i]}<br>红利低波100 ${Math.round(hv[i]).toLocaleString()}<br>这一周净流入 <b>${wv[j]!=null?yi(wv[j]):"—"}</b>`}});
         $("dfLg").textContent=gm==="d"?"每天净流入（亿元，左轴）":"每周净流入（亿元，左轴）"};
