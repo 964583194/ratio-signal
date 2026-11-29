@@ -78,7 +78,6 @@
 <section class="panel" id="t_m"><h2>见底信号灯</h2><div id="t_bot"><div class="note">加载中</div></div></section>
 <section class="panel" id="tl"><h2>见顶信号灯</h2><p class="note">加载中</p></section>
 <section class="panel" id="t_dir"><h2>方向：底部在不在确认</h2><div id="t_dirBody"><div class="note">加载中</div></div></section>
-<section class="panel" id="etfh"><h2>国家队资金</h2><p class="note">加载中</p></section>
 </div>
 
 <div id="viewRot" hidden>
@@ -1195,6 +1194,7 @@ function sfChart(Q){const X=Q.series;if(!X||!X.dates)return;$("sfSec").hidden=fa
     sel.addEventListener("change",()=>{if(!sel.value)return;pick=sel.value;document.querySelectorAll('.ranges[data-for="sfK"] button').forEach(b=>b.setAttribute("aria-pressed","false"));draw()});addEventListener("resize",draw)}
   draw()}
 function loadFlow(){
+  if(!$("etfh"))getJ("hs300.json").then(d=>loadEtf300($("viewF"),d&&d.latest));   // 国家队资金（集中大买、分指数等）放在资金页最下面
   getJ("overall.json").then(O=>{if(!O)return;
     const Fw=O.flows;if(!Fw||!Fw.weeks.length)return;$("ovFt").textContent=O.ftext;$("f_date").textContent=O.date;
     const bar=document.querySelector('.ranges[data-for="ovFlow"]');let nn=26;
@@ -1311,7 +1311,7 @@ function tickClock(){
 tickClock();setInterval(tickClock,20000);
 function loadOverview(){
   $("o_next").textContent=nextUpdate();
-  if($("ovNtfBox")&&!$("ntf3"))getJ("hs300.json").then(d=>loadEtf300($("viewT"),d&&d.latest));   // 国家队图在总览：借市场温度页的国家队区块渲染，再搬过来
+  if($("ovNtfBox")&&!$("ntf3"))getJ("hs300.json").then(d=>loadEtf300($("viewF"),d&&d.latest));   // 国家队图在总览：借市场温度页的国家队区块渲染，再搬过来
   fetch("data/state.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);if(r.headers.get("X-From-Cache"))offlineNote();return r.json()}).then(st=>{
     const W={"创业板轮动":1,"科创板轮动":1,"红利打分":1,"A500 / 沪深300":1,"黄金":1,"纳指100":0,"债基":0};   // 只用来排顺序；纳指、债基不占比例
     const dates=new Set();
@@ -1381,7 +1381,7 @@ function renderTemp(el,compact){
 }
 function loadTemp(){
   renderTemp($("t_temp"),false);loadTop();
-  getJ("hs300.json").then(d=>loadEtf300($("viewT"),d&&d.latest));
+  if(!$("ntf3"))getJ("hs300.json").then(d=>loadEtf300($("viewF"),d&&d.latest));   // 国家队资金 2026-11-29 挪到资金页
   Promise.all([getJ("temp.json"),getJ("market.json")]).then(([T,m])=>{
     if(!T){["t_zoneBody","t_dirBody","t_bot"].forEach(id=>$(id).innerHTML=`<div class="note">还没有生成数据</div>`);return}
     renderZone(T);renderDir(T);renderBot(T,m);
@@ -1528,7 +1528,7 @@ function loadNtf(){
     const a60=st["集中大买第一天"]&&st["集中大买第一天"]["60"],b60=st["全部交易日"]&&st["全部交易日"]["60"];
     box.innerHTML=`<p class="concl" id="ntfJ" hidden style="margin-top:4px"></p>
       <div id="n3wrap"><h3 style="font-size:14px;margin:16px 0 4px">国家队每天买了多少（一图看懂）<button type="button" class="bigbtn" id="n3big">⤢ 横屏看大图</button></h3>
-      <p class="note" style="margin:0 0 6px">从上到下：① 沪深300 走势；② 买得多不多（近 20 天净买入占沪深300 市值，过了 2‰ 就是"集中大买"，宽基加仓）；③ 手里有多少（沪深300 ETF 占沪深300 市值，或换成"和一年比"）；④ 见底灯 / 见顶灯亮几个；⑤ 每天净买入多少亿（分大盘 / 成长 / 中小盘三类叠起来，或只看沪深300；柱子上是当天合计）。点图看当天数字。选中证1000 等其他指数时，①是国家队那几只 ETF 的净值走势，②跟它自己的 ETF 规模比（没有指数市值数据），只作参考，加仓和卖出规则还是只看沪深300。</p>
+      <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 沪深300 走势；② 买得多不多（近 20 天净买入占沪深300 市值，过了 2‰ 就是"集中大买"，宽基加仓）；③ 手里有多少（沪深300 ETF 占沪深300 市值，或换成"和一年比"）；④ 见底灯 / 见顶灯亮几个；⑤ 每天净买入多少亿（分大盘 / 成长 / 中小盘三类叠起来，或只看沪深300；柱子上是当天合计）。点图看当天数字。选中证1000 等其他指数时，①是国家队那几只 ETF 的净值走势，②跟它自己的 ETF 规模比（没有指数市值数据），只作参考，加仓和卖出规则还是只看沪深300。</p></details>
       <div class="ranges" id="n3r" style="margin-bottom:4px"><button type="button" data-n="66" aria-pressed="true">3个月</button><button type="button" data-n="130">半年</button><button type="button" data-n="ytd">今年</button><button type="button" data-n="250">1年</button><button type="button" data-n="all">全部</button></div>
       <div class="ranges" id="n3x" style="margin-bottom:4px;flex-wrap:wrap" aria-label="看哪个指数"><button type="button" data-x="沪深300" aria-pressed="true">沪深300</button><button type="button" data-x="中证1000">中证1000</button><button type="button" data-x="中证500">中证500</button><button type="button" data-x="上证50">上证50</button><button type="button" data-x="A500">A500</button><button type="button" data-x="创业板">创业板</button><button type="button" data-x="科创50">科创50</button></div>
       <div class="ranges" id="n3m" style="margin-bottom:4px" aria-label="③ 看哪个"><button type="button" data-m="pos" aria-pressed="true">手里有多少</button><button type="button" data-m="rank">和一年比</button></div>
@@ -1536,8 +1536,9 @@ function loadNtf(){
       <div class="legend" id="n3lg" style="margin:0 0 4px">${GGRP.map(([g,c,ms])=>`<span><i style="border-color:${c};border-top-width:8px"></i>${g}（${ms.join("、")}）</span>`).join("")}</div>
       <svg class="chart n3" id="ntf3" viewBox="0 0 720 800" role="img" style="touch-action:pan-y;width:100%;height:auto"></svg>
       <p class="note" id="ntf3t" style="min-height:2.6em;margin:4px 0 0">点图上任意一天，看当天的数字。</p>
+      <details class="sub" style="margin-top:6px"><summary>合起来看 · 7 个指数综合判断 ▾</summary>
       <p class="concl" id="ntf3all" hidden></p>
-      <p class="concl" id="ntf3c" hidden></p></div>
+      <p class="concl" id="ntf3c" hidden></p></details></div>
       <h3 class="h3" style="margin-top:16px">国家队在集中大买吗（加仓规则）</h3>
       <div><span class="lv ${L.cls}">${L.state}</span> <span style="margin-left:6px">${L.action}</span></div>
       <div class="kv"><div><div class="label">近 20 日占沪深300 市值</div><div class="v">${L.r20==null?"—":(L.r20>0?"+":"")+(L.r20*1000).toFixed(1)+"‰"}</div><div class="s">≥+2‰ 集中大买 · ≤−2‰ 集中大卖</div></div>
