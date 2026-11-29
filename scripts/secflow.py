@@ -185,7 +185,23 @@ def run():
                     j += 1
                 if ks[0] <= d and (v := nav(d)):
                     size[i] += SH[c][ks[j]] * v / 1e8
-        G[g] = {"flow": flow, "size": size, "etfs": [Z["names"][c] for c in cs]}
+        # 板块走势：这几只 ETF 每天净值涨跌按规模加权，连起来（起点 = 100）；份额折算那天净值跳一大截，不算涨跌
+        px, lvl = [None] * n, 100.0
+        for i in range(1, n):
+            num = den = 0.0
+            for c in cs:
+                nk = sorted(NV.get(c, {}))
+                if not nk:
+                    continue
+                a0, a1 = NV[c].get(days[i - 1]), NV[c].get(days[i])
+                if a0 and a1 and 0.85 < a1 / a0 < 1.15:
+                    w = SH[c].get(days[i - 1]) or SH[c][max(k for k in SH[c] if k <= days[i - 1])] if any(k <= days[i - 1] for k in SH[c]) else 0
+                    num += w * a0 * (a1 / a0 - 1); den += w * a0
+            if den:
+                lvl *= 1 + num / den
+            px[i] = round(lvl, 2)
+        px[0] = 100.0
+        G[g] = {"flow": flow, "size": size, "px": px, "etfs": [Z["names"][c] for c in cs]}
     i = n - 1
     while i > 0 and all(not G[g]["flow"][i] for g in G):
         i -= 1
@@ -205,7 +221,11 @@ def run():
     rows.sort(key=lambda r: -r["w4p"])
     cover = len([d for d in days if d in set(Z.get("sse_days", []))]) / max(1, len(S._wdays(SINCE)))
     data = {"updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
-            "date": days[i] if days else None, "rows": rows, "cover": round(cover, 2), "since": SINCE}
+            "date": days[i] if days else None, "rows": rows, "cover": round(cover, 2), "since": SINCE,
+            # 每天的明细（资金页图用）：f = 净流入（亿元），s = 规模（亿元），p = 板块走势（起点 100）
+            "series": {"dates": days[:i + 1], "g": {g: {"kind": "宽基" if g in BROAD else "红利" if g == "红利" else "行业",
+                                                       "f": [round(x, 1) for x in G[g]["flow"][:i + 1]], "s": [round(x) for x in G[g]["size"][:i + 1]],
+                                                       "p": G[g]["px"][:i + 1]} for g in G if G[g]["size"][i]}}}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
     top3 = "、".join(f"{r['name']} {r['w4p']:+.1f}%" for r in rows[:3])
