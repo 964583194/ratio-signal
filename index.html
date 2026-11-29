@@ -345,9 +345,9 @@
 </section>
 <section class="panel" id="dvAll">
   <h2>红利一图看懂<button type="button" class="bigbtn" id="dvSvgbig">⤢ 横屏看大图</button></h2>
-  <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 红利低波100 这段时间涨跌了百分之几（涨红跌绿），底边红色小刻度是实际下单的日子、绿色小三角是减仓；② 执行用的评分，背景是档位（≤6 减仓、6~8 少买 0.3、8~12 少买 / 正常、≥12 多买 / 加码）；③ 每天下单多少钱、攒着还没买的钱（连跌 2 天后一起买）；④ 红利位置（股息率、股债利差在近 5 年的位置，≥60% 便宜，每周一个点）；⑤ 便宜灯亮几个（评分 ≥12、位置便宜、估值不贵、利差高、技术超卖、风格偏弱，亮 3 个以上回测一年后 98% 上涨）；⑥ 60 多只红利 ETF 每天合计进出（2023 年起）。点图看当天数字。</p></details>
+  <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 红利低波100 走势，底边红色小刻度是实际下单的日子、绿色小三角是减仓；② 执行用的评分，背景是档位（≤6 减仓、6~8 少买 0.3、8~12 少买 / 正常、≥12 多买 / 加码）；③ 每天下单多少钱、攒着还没买的钱（连跌 2 天后一起买）；④ 红利位置（股息率、股债利差在近 5 年的位置，≥60% 便宜，每周一个点）；⑤ 便宜灯亮几个（评分 ≥12、位置便宜、估值不贵、利差高、技术超卖、风格偏弱，亮 3 个以上回测一年后 98% 上涨）；⑥ 60 多只红利 ETF 每天合计进出（2023 年起）。点图看当天数字。</p></details>
   <div class="ranges" id="dvR" style="margin-bottom:4px;flex-wrap:wrap"><button type="button" data-n="66">3个月</button><button type="button" data-n="130">半年</button><button type="button" data-n="ytd">今年</button><button type="button" data-n="250" aria-pressed="true">1年</button><button type="button" data-n="750">3年</button><button type="button" data-n="all">全部</button></div>
-  <svg class="chart dv" id="dvSvg" viewBox="0 0 720 860" role="img" style="touch-action:pan-y;width:100%;height:auto"></svg>
+  <svg class="chart dv" id="dvSvg" viewBox="0 0 720 920" role="img" style="touch-action:pan-y;width:100%;height:auto"></svg>
   <p class="note" id="dvTip" style="min-height:2.6em;margin:4px 0 0">加载中</p>
 </section>
 <section class="panel">
@@ -454,7 +454,7 @@
 </footer>
 </div>
 
-<script src="charts.js?v=9"></script>
+<script src="charts.js?v=8"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -1049,21 +1049,18 @@ function ntf3(S,G,E,TT,V,GX){
     let R=mode==="ytd"?S.filter(r=>r[0]>=S[S.length-1][0].slice(0,4)+"-01-01"):mode==="all"?S.slice():S.slice(-(+mode));
     R=R.filter(r=>r[5]!=null);const n=R.length;if(n<2){svg.innerHTML="";tipEl.textContent="每天净买入的数据还没生成，下一次数据更新后显示。";return}
     const L=58,Rr=14,w=W-L-Rr,x=i=>L+w*(i+.5)/n,bw=Math.max(1.5,w/n*.72);
-    const k=H/900,P=[[34*k,100*k],[176*k,84*k],[302*k,84*k],[428*k,84*k],[554*k,96*k],[692*k,180*k]];      // 六层：[顶, 高]，大图按高度等比放大
+    const k=H/970,P=[[34*k,170*k],[246*k,84*k],[372*k,84*k],[498*k,84*k],[624*k,96*k],[762*k,180*k]];      // 六层：[顶, 高]，大图按高度等比放大
     const cw=svg.clientWidth||W,fs=Math.min(W>720?24:17,Math.max(10,8.6*W/cw));
     let s=`<style>svg.n3 text{font-size:${fs}px;fill:var(--muted)}svg.n3 .t{fill:var(--ink);font-weight:700}</style>`;
     const yx=(v,lo,hi,[t,h])=>t+h-(v-lo)/(hi-lo)*h;
     // ① 沪深300
     const HS=IX==="沪深300",gx=HS?null:GX[IX],GK=r=>gi[r[0]];
-    const px=R.map(r=>HS?r[4]:(gx.p[GK(r)]??null)),pv=px.filter(v=>v!=null),plo=Math.min(...pv),phi=Math.max(...pv),pp=(phi-plo)*.1||1;
-    // ① 走势：像支付宝 / 天天基金的业绩走势，纵轴是这段时间涨跌了百分之几，涨红跌绿、下面渐变填充（2026-11-29）
-    const f0=px.find(v=>v!=null),pc=px.map(v=>v==null?null:(v/f0-1)*100),pcv=pc.filter(v=>v!=null),clo=Math.min(0,...pcv),chi=Math.max(0,...pcv),cp=(chi-clo)*.08||1,a=clo-cp,b=chi+cp,T1=P[0],lastPc=pcv[pcv.length-1],up=lastPc>=0,C1=up?"var(--mark)":"var(--grow)",gid="n3g"+W;
-    s+=`<text class="t" x="4" y="${T1[0]-10}">① ${HS?"沪深300":IX+"（国家队那几只 ETF 的净值）"}：这段 <tspan style="fill:${C1}">${up?"+":""}${lastPc.toFixed(2)}%</tspan></text>`;
-    s+=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C1}" stop-opacity=".28"/><stop offset="1" stop-color="${C1}" stop-opacity="0"/></linearGradient></defs>`;
-    {let st=niceStep(b-a);if((b-a)/st>4)st*=2;for(let v=Math.ceil(a/st)*st;v<=b;v+=st){const y=yx(v,a,b,T1),z=Math.abs(v)<1e-9;s+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="${z?"var(--muted)":"var(--div)"}" stroke-width="${z?.8:.5}" ${z?'stroke-dasharray="4 3"':""}/><text x="${L-4}" y="${y+4}" text-anchor="end">${v>0?"+":""}${+v.toFixed(1)}%</text>`}}
-    {const pts=pc.map((v,i)=>v==null?null:x(i)+","+yx(v,a,b,T1)).filter(Boolean),i0=pc.findIndex(v=>v!=null),yB=T1[0]+T1[1];
-      s+=`<polygon fill="url(#${gid})" points="${x(i0)},${yB} ${pts.join(" ")} ${x(n-1)},${yB}"/><polyline fill="none" stroke="${C1}" stroke-width="1.8" points="${pts.join(" ")}"/>`}
-    s+=`<text x="${x(n-1)}" y="${yx(pc[n-1]??lastPc,a,b,T1)-6}" text-anchor="end" class="t">${Math.round(px[n-1]??0).toLocaleString()}</text>`;
+    const px=R.map(r=>HS?r[4]:(gx.p[GK(r)]??null)),pv=px.filter(v=>v!=null),plo=Math.min(...pv),phi=Math.max(...pv),pp=(phi-plo)*.05||1;
+    const a=plo-pp,b=phi+pp;
+    s+=`<text class="t" x="4" y="${P[0][0]-10}">① ${HS?"沪深300":IX+"（国家队那几只 ETF 的净值走势，2023 年初 = 100）"}</text>`;
+    [a+(b-a)*.1,a+(b-a)*.5,a+(b-a)*.9].forEach(v=>{const y=yx(v,a,b,P[0]);s+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="var(--div)" stroke-width=".5"/><text x="${L-4}" y="${y+4}" text-anchor="end">${Math.round(v)}</text>`});
+    s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="1.8" points="${px.map((v,i)=>v==null?null:x(i)+","+yx(v,a,b,P[0])).filter(Boolean).join(" ")}"/>`;
+    s+=`<text x="${x(n-1)}" y="${yx(px[n-1],a,b,P[0])-6}" text-anchor="end" class="t">${Math.round(px[n-1])}</text>`;
     // ② 买得快不快
     // ② 买得多不多：近 20 日净买入 ÷ 沪深300 市值（‰），就是加仓规则"集中大买"用的那个数；短时间集中买入时这条线会冲上去
     // ② 三选一：买得多不多（近 20 天占市值 ‰，加仓规则用这个）/ 手里有多少（ETF 占沪深300 市值 %）/ 和一年比（占比在近一年排第几）
@@ -1129,7 +1126,7 @@ function ntf3(S,G,E,TT,V,GX){
       tipEl.innerHTML=`<b>${r[0]}</b>：${stack?"7 个指数合计":IX}净买入 <b style="color:${tv>=0?"var(--mark)":"var(--grow)"}">${tv>0?"+":""}${Math.round(tv)} 亿元</b>${br}<br>沪深300 近 20 日 ${r[3]>0?"+":""}${r[3].toLocaleString()} 亿，占市值 ${r[6]?(r[3]/r[6]*1000).toFixed(1)+"‰":"—"}，沪深300 ${Math.round(r[4])}${EM[r[0]]?`<br>手里 ${EM[r[0]][0].toFixed(2)}%（近一年排 ${Math.round(EM[r[0]][1])}）`:""}${TM[r[0]]?` · 见底灯 ${TM[r[0]][0]} / 6，见顶灯 ${TM[r[0]][1]} / 7（${ZN[TM[r[0]][2]]}）`:""}`};
     svg.onclick=null;svg.onpointerdown=pick;svg.onpointermove=e=>{if(e.buttons||e.pointerType==="mouse"&&0)pick(e)};
   };
-  const draw=()=>drawTo($("ntf3"),720,900,$("ntf3t"));
+  const draw=()=>drawTo($("ntf3"),720,970,$("ntf3t"));
   if(V&&V.latest&&$("ntf3all")){const Lv=V.latest,sg=(V.signals||[]).find(x=>x.key===Lv.head),st=sg&&sg.stats&&sg.stats["60"],r=S[S.length-1],e=EM[r[0]],t=TM[r[0]];
     const bm=r[6]?r[3]/r[6]*1000:null;
     $("ntf3all").innerHTML=`<b>合起来看：${Lv.title||"没有特别的组合"}</b>${Lv.act?" — "+Lv.act:""}<br><span class="note" style="margin:0">② 买得多不多 ${bm==null?"—":(bm>0?"+":"")+bm.toFixed(1)+"‰"}${bm!=null&&bm>=2?"（集中大买）":bm!=null&&bm<=-2?"（集中大卖）":""} · ③ 手里 ${e?e[0].toFixed(2)+"%，近一年排 "+Math.round(e[1]):"—"} · ⑤ 见底灯 ${t?t[0]:"—"} / 6、见顶灯 ${t?t[1]:"—"} / 7（${t?ZN[t[2]]:"—"}）${st?` · 历史上同样组合之后 60 天平均 ${st.avg>0?"+":""}${(st.avg*100).toFixed(1)}%，${Math.round(st.up*100)}% 上涨（${sg.eps.length} 段）`:""}。和总览的组合信号是同一个判断。</span>`;$("ntf3all").hidden=false}
@@ -1195,7 +1192,7 @@ function sfChart(Q){const X=Q.series;if(!X||!X.dates)return;$("sfSec").hidden=fa
     const mx=Math.max(...fv.filter(v=>v!=null).map(Math.abs),1),st=niceStep(mx*1.6),lt=[];for(let v=-Math.ceil(mx/st)*st;v<=mx+st/2;v+=st)lt.push(+v.toFixed(6));
     $("sfT").textContent=`${g.name} · ${gm==="w"?"每周":"每天"}净流入`;
     DualChart($("sfChart"),{W:720,H:240,dates:ds,leftRange:[lt[0],lt[lt.length-1]],leftTicks:lt,leftFmt:v=>Math.round(v).toLocaleString(),left:[],
-      bars:{v:fv,pos:"var(--mark)",neg:"var(--grow)",w:gm==="w"?4:1},right:{v:pv,c:"var(--ink)",fmt:v=>Math.round(v),pct:1},
+      bars:{v:fv,pos:"var(--mark)",neg:"var(--grow)",w:gm==="w"?4:1},right:{v:pv,c:"var(--ink)",fmt:v=>Math.round(v)},
       tip:i=>{let j=i;if(gm==="w")while(j<ds.length-1&&fv[j]==null)j++;const v=fv[j];
         return `${ds[i]}${gm==="w"?" 这一周":""}<br>${g.name}净流入 <b style="color:${(v||0)>=0?"var(--mark)":"var(--grow)"}">${v==null?"0 或没数":(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v).toLocaleString())+" 亿"}</b>${v!=null&&sv[i]?`（占规模 ${(v/sv[i]*100).toFixed(1)}%）`:""}<br>规模 ${Math.round(sv[i]).toLocaleString()} 亿 · 走势 ${pv[i]??"—"}`}});
     const tot=fv.reduce((p,q)=>p+(q||0),0);$("sfNote").textContent=`这段时间合计 ${tot>0?"+":""}${Math.round(tot).toLocaleString()} 亿，走势 ${pv[pv.length-1]>100?"+":""}${(pv[pv.length-1]-100).toFixed(1)}%。`+(Q.cover<.95?` 上交所历史还在补（${Math.round(Q.cover*100)}%），没补的那几天的进出算在下一个有数的日子里。`:"")};
@@ -1211,7 +1208,7 @@ function loadFlow(){
     const one=(id,v,line,nm,ln)=>{const k=nn?Math.max(0,Fw.weeks.length-nn):0,ds=Fw.weeks.slice(k),bv=v.slice(k),lv=line.slice(k),mx=Math.max(...bv.map(Math.abs),1);
       const st=niceStep(mx*3.5),lt=[];for(let x=-Math.ceil(mx/st)*st;x<=mx+st/2;x+=st)lt.push(x);
       DualChart($(id),{W:720,H:170,dates:ds,leftRange:[lt[0],lt[lt.length-1]],leftTicks:lt,leftFmt:x=>Math.round(x).toLocaleString(),left:[],
-        bars:{v:bv,pos:"var(--mark)",neg:"var(--grow)",w:.8},right:{v:lv,c:"var(--ink)",pct:1},
+        bars:{v:bv,pos:"var(--mark)",neg:"var(--grow)",w:.8},right:{v:lv,c:"var(--ink)"},
         tip:i=>`${ds[i]} 这一周<br>${nm} <b>${bv[i]>0?"+":""}${Math.round(bv[i]).toLocaleString()} 亿</b><br>${ln} ${lv[i]!=null?Math.round(lv[i]).toLocaleString():"—"}`})};
     const draw=()=>{one("ovC1",Fw.nt,Fw.hs,"国家队净买入","沪深300");one("ovC2",Fw.div,Fw.hl,"红利 ETF 净流入","红利低波100")};
     // 资金流到哪：横条（相对值），流入前 8、流出前 5，点"全部"展开
@@ -1538,13 +1535,13 @@ function loadNtf(){
     const a60=st["集中大买第一天"]&&st["集中大买第一天"]["60"],b60=st["全部交易日"]&&st["全部交易日"]["60"];
     box.innerHTML=`<p class="concl" id="ntfJ" hidden style="margin-top:4px"></p>
       <div id="n3wrap"><h3 style="font-size:14px;margin:16px 0 4px">国家队每天买了多少（一图看懂）<button type="button" class="bigbtn" id="n3big">⤢ 横屏看大图</button></h3>
-      <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 沪深300 走势（这段时间涨跌了百分之几，涨红跌绿）；② 买得多不多（近 20 天净买入占沪深300 市值，过了 2‰ 就是"集中大买"，宽基加仓）；③ 手里有多少（沪深300 ETF 占沪深300 市值）；④ 和一年比（手里的量在近一年排第几，≤20 偏少）；⑤ 见顶灯（上）/ 见底灯（下）亮几个；⑥ 每天净买入多少亿（默认只看上面选的指数，也可以换成 7 个指数合计、按大盘 / 成长 / 中小盘分颜色；柱子上是当天合计）。点图看当天数字。选中证1000 等其他指数时，①是国家队那几只 ETF 的净值走势，②跟它自己的 ETF 规模比（没有指数市值数据），只作参考，加仓和卖出规则还是只看沪深300。</p></details>
+      <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 沪深300 走势；② 买得多不多（近 20 天净买入占沪深300 市值，过了 2‰ 就是"集中大买"，宽基加仓）；③ 手里有多少（沪深300 ETF 占沪深300 市值）；④ 和一年比（手里的量在近一年排第几，≤20 偏少）；⑤ 见顶灯（上）/ 见底灯（下）亮几个；⑥ 每天净买入多少亿（默认只看上面选的指数，也可以换成 7 个指数合计、按大盘 / 成长 / 中小盘分颜色；柱子上是当天合计）。点图看当天数字。选中证1000 等其他指数时，①是国家队那几只 ETF 的净值走势，②跟它自己的 ETF 规模比（没有指数市值数据），只作参考，加仓和卖出规则还是只看沪深300。</p></details>
       <div class="ranges" id="n3r" style="margin-bottom:4px"><button type="button" data-n="66" aria-pressed="true">3个月</button><button type="button" data-n="130">半年</button><button type="button" data-n="ytd">今年</button><button type="button" data-n="250">1年</button><button type="button" data-n="all">全部</button></div>
       <div class="ranges" id="n3x" style="margin-bottom:4px;flex-wrap:wrap" aria-label="看哪个指数"><button type="button" data-x="沪深300" aria-pressed="true">沪深300</button><button type="button" data-x="中证1000">中证1000</button><button type="button" data-x="中证500">中证500</button><button type="button" data-x="上证50">上证50</button><button type="button" data-x="A500">A500</button><button type="button" data-x="创业板">创业板</button><button type="button" data-x="科创50">科创50</button></div>
       <div style="display:flex;gap:4px 14px;flex-wrap:wrap;margin-bottom:4px">
       <div class="ranges" id="n3g" style="margin:0" aria-label="⑥ 看哪个"><span class="note" style="align-self:center">⑥</span><button type="button" data-g="hs" aria-pressed="true">只看这个指数</button><button type="button" data-g="all">7个指数合计</button></div></div>
       <div class="legend" id="n3lg" style="margin:0 0 4px">${GGRP.map(([g,c,ms])=>`<span><i style="border-color:${c};border-top-width:8px"></i>${g}（${ms.join("、")}）</span>`).join("")}</div>
-      <svg class="chart n3" id="ntf3" viewBox="0 0 720 900" role="img" style="touch-action:pan-y;width:100%;height:auto"></svg>
+      <svg class="chart n3" id="ntf3" viewBox="0 0 720 970" role="img" style="touch-action:pan-y;width:100%;height:auto"></svg>
       <p class="note" id="ntf3t" style="min-height:2.6em;margin:4px 0 0">点图上任意一天，看当天的数字。</p>
       <details class="sub" style="margin-top:6px"><summary>合起来看 · 7 个指数综合判断 ▾</summary>
       <p class="concl" id="ntf3all" hidden></p>
@@ -1732,21 +1729,19 @@ function divAll(d){
     const drawTo=(svg,W,H,tipEl)=>{
       const k0=mode==="ytd"?S.findIndex(r=>r[0]>=S[S.length-1][0].slice(0,4)+"-01-01"):mode==="all"?0:Math.max(0,S.length-(+mode));
       const R=S.slice(k0),PO=POS.slice(k0),n=R.length;if(n<2){svg.innerHTML="";return}
-      const L=58,Rr=14,w=W-L-Rr,x=i=>L+w*(i+.5)/n,bw=Math.max(1.2,w/n*.72),k=H/860;
-      const P=[[34*k,110*k],[180*k,110*k],[326*k,90*k],[452*k,84*k],[572*k,80*k],[688*k,140*k]];
+      const L=58,Rr=14,w=W-L-Rr,x=i=>L+w*(i+.5)/n,bw=Math.max(1.2,w/n*.72),k=H/920;
+      const P=[[34*k,170*k],[240*k,110*k],[386*k,90*k],[512*k,84*k],[632*k,80*k],[748*k,140*k]];
       const cw=svg.clientWidth||W,fs=Math.min(W>720?24:17,Math.max(10,8.6*W/cw));
       const yx=(v,lo,hi,[t,h])=>t+h-(v-lo)/(hi-lo)*h,ln=(y,c,wd,da)=>`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="${wd}" ${da?`stroke-dasharray="${da}"`:""}/>`,
         tx=(X,Y,t,a,st)=>`<text x="${X}" y="${Y}" text-anchor="${a||"end"}" ${st?`style="${st}"`:""}>${t}</text>`,pl=(v,lo,hi,T,c,wd)=>`<polyline fill="none" stroke="${c}" stroke-width="${wd||2}" points="${v.map((y,i)=>y==null?null:x(i)+","+yx(y,lo,hi,T)).filter(Boolean).join(" ")}"/>`;
       let s=`<style>svg.dv text{font-size:${fs}px;fill:var(--muted)}svg.dv .t{fill:var(--ink);font-weight:700}</style>`;
-      // ① 红利低波100：像支付宝 / 天天基金那样，纵轴是这段时间涨跌了百分之几，涨红跌绿、下面渐变填充；下单 / 减仓标在底边
-      const px=R.map(r=>r[2]),p0=px[0],pc=px.map(v=>(v/p0-1)*100),clo=Math.min(0,...pc),chi=Math.max(0,...pc),cp=(chi-clo)*.08||1,a=clo-cp,b=chi+cp,T1=P[0],up=pc[n-1]>=0,C1=up?"var(--mark)":"var(--grow)",gid="dvg"+W;
-      s+=`<text class="t" x="4" y="${T1[0]-10}">① 红利低波100：这段 <tspan style="fill:${C1}">${up?"+":""}${pc[n-1].toFixed(2)}%</tspan>（底边红 = 下单，绿 = 减仓）</text>`;
-      s+=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C1}" stop-opacity=".28"/><stop offset="1" stop-color="${C1}" stop-opacity="0"/></linearGradient></defs>`;
-      {let st=niceStep(b-a);if((b-a)/st>4)st*=2;for(let v=Math.ceil(a/st)*st;v<=b;v+=st){const y=yx(v,a,b,T1),z=Math.abs(v)<1e-9;s+=ln(y,z?"var(--muted)":"var(--div)",z?.8:.5,z?"4 3":"")+tx(L-4,y+4,(v>0?"+":"")+(+v.toFixed(1))+"%")}}
-      const yB=T1[0]+T1[1],pts=pc.map((v,i)=>x(i)+","+yx(v,a,b,T1));
-      s+=`<polygon fill="url(#${gid})" points="${x(0)},${yB} ${pts.join(" ")} ${x(n-1)},${yB}"/><polyline fill="none" stroke="${C1}" stroke-width="1.8" points="${pts.join(" ")}"/>`;
+      // ① 红利低波100：黑线 + 点位，纵轴贴着这段的高低收紧；下单 / 减仓标在底边，不挡走势
+      const px=R.map(r=>r[2]),plo=Math.min(...px),phi=Math.max(...px),pp=(phi-plo)*.05||1,a=plo-pp,b=phi+pp,T1=P[0],yB=T1[0]+T1[1];
+      s+=`<text class="t" x="4" y="${T1[0]-10}">① 红利低波100（底边红 = 下单，绿 = 减仓）</text>`;
+      {let st=niceStep(b-a);if((b-a)/st>4)st*=2;for(let v=Math.ceil(a/st)*st;v<=b;v+=st){const y=yx(v,a,b,T1);s+=ln(y,"var(--div)",.5)+tx(L-4,y+4,Math.round(v).toLocaleString())}}
+      s+=pl(px,a,b,T1,"var(--ink)",1.8);
       R.forEach((r,i)=>{if(r[4]>0)s+=`<rect x="${x(i)-Math.max(.6,bw/2)}" width="${Math.max(1.2,bw)}" y="${yB-4*k}" height="${4*k}" fill="var(--mark)"/>`;if(r[6]>0)s+=`<path d="M${x(i)} ${yB-9*k}l${-4*k} ${8*k}h${8*k}z" fill="var(--grow)"/>`});
-      s+=`<text x="${x(n-1)}" y="${yx(pc[n-1],a,b,T1)-6}" text-anchor="end" class="t">${Math.round(px[n-1]).toLocaleString()}</text>`;
+      s+=`<text x="${x(n-1)}" y="${yx(px[n-1],a,b,T1)-6}" text-anchor="end" class="t">${Math.round(px[n-1]).toLocaleString()}</text>`;
       // ② 评分（执行用）：背景按档位
       const T2=P[1],sv=R.map(r=>r[3]),slo=Math.min(4,...sv)-1,shi=Math.max(14,...sv)+1;
       s+=`<text class="t" x="4" y="${T2[0]-10}">② 评分（背景是档位）</text>`;
@@ -1790,7 +1785,7 @@ function divAll(d){
         tipEl.innerHTML=`<b>${r[0]}</b>：红利低波100 ${Math.round(r[2]).toLocaleString()} · 评分 <b>${r[3].toFixed(2)}</b>（${divTierName(r[3])}）<br>${r[4]>0?`<b style="color:var(--mark)">下单 ${Math.round(r[4])} 元</b>`:"没下单"} · 攒着 ${Math.round(r[5]||0)} 元${r[6]>0?` · <b style="color:var(--grow)">减仓 ${Math.round(r[6]*100)}%</b>`:""}<br>红利位置 ${PO[i]==null?"—":Math.round(PO[i]*100)+"%"}${LA?` · 便宜灯 ${LA[i]} / 6`:""} · 红利 ETF ${f==null?"—":`<b style="color:${f>=0?"var(--mark)":"var(--grow)"}">${f>0?"+":""}${Math.abs(f)<10?f.toFixed(1):Math.round(f)} 亿</b>`}`};
       svg.onpointerdown=pick;svg.onpointermove=e=>{if(e.buttons)pick(e)};
     };
-    const draw=()=>drawTo($("dvSvg"),720,860,$("dvTip"));
+    const draw=()=>drawTo($("dvSvg"),720,920,$("dvTip"));
     bar.onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.n;bar.querySelectorAll("button").forEach(z=>z.setAttribute("aria-pressed",z===b));draw()};
     draw();
     $("dvSvgbig").onclick=()=>{const port=innerHeight>innerWidth,Wv=port?innerHeight:innerWidth,Hv=port?innerWidth:innerHeight;
@@ -1916,7 +1911,7 @@ function renderDiv(d){
       const draw=()=>{const k=rg?Math.max(0,N-rg):0,ds=F.dates.slice(k),wv=(gm==="d"?DY:W).slice(k),hv=F.hl.slice(k),mx=Math.max(...wv.filter(v=>v!=null).map(Math.abs),10);
         const st=niceStep(mx*2*.8),lt=[];for(let v=-Math.ceil(mx/st)*st;v<=mx+st/2;v+=st)lt.push(v);
         DualChart($("dfChart"),{W:720,H:260,dates:ds,leftRange:[lt[0],lt[lt.length-1]],leftTicks:lt,leftFmt:v=>Math.round(v),left:[],
-          bars:{v:wv,pos:"var(--mark)",neg:"var(--grow)",w:gm==="d"?1:5},right:{v:hv,c:"var(--div)",pct:1},
+          bars:{v:wv,pos:"var(--mark)",neg:"var(--grow)",w:gm==="d"?1:5},right:{v:hv,c:"var(--div)"},
           tip:i=>{if(gm==="d")return `${ds[i]}<br>红利低波100 ${Math.round(hv[i]).toLocaleString()}<br>当天净流入 <b>${wv[i]!=null?yi(wv[i]):"0 或没数"}</b>`;
             let j=i;while(j<ds.length-1&&wv[j]==null)j++;return `${ds[i]}<br>红利低波100 ${Math.round(hv[i]).toLocaleString()}<br>这一周净流入 <b>${wv[j]!=null?yi(wv[j]):"—"}</b>`}});
         $("dfLg").textContent=gm==="d"?"每天净流入（亿元，左轴）":"每周净流入（亿元，左轴）"};
