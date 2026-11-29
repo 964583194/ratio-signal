@@ -449,6 +449,9 @@ def run(cyb_raw):
         "forward": fwd_stats,
         "pos_week": pos_week,       # [日期, 全收益, 股息率%, 利差(百分点), 位置 0~1]（实验，每周一条）
         "pos_stats": pos_stats,     # 各档位置之后半年 / 一年的表现
+        # 便宜灯每天亮几个（0~6，和 divjudge.py 同一套条件；2026-11-29 加，给红利一图看懂用），和 series 一一对应
+        "lamps": [sum([e >= 12, pos[r["i"]] is not None and pos[r["i"]] >= 0.6, r["pe_dear"] < 0.5, r["sp"] >= 3, r["rsi"] < 40, r["sty_pct"] < 0.3])
+                  for r, e in zip(rows, eff)],
         "series": [[r["date"], round(r["score"], 2), round(close[r["i"]], 2), round(e, 2), b, o, sl] for r, e, (b, o), sl in zip(rows, eff, ledger, sells)],   # 日期、评分、红利低波100、执行用分数、当天买、攒着、当天减仓比例
     }
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
