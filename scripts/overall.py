@@ -190,6 +190,9 @@ def run():
         "items": [{"name": a, "v": b, "text": c} for a, b, c in items],
         "kuanji": {"key": kkey, "act": kact, "level": klv, "ups": [{"name": a, "on": b} for a, b in ups], "downs": [{"name": a, "on": b} for a, b in dns]},
         "flows": flows, "ftext": ftext, "ntsell": ntsell, "top3": top3, "top3_key": top3_key,
+        # 宽基停买（规则，2026-11-29）：过热预警 = 见顶灯 ≥3 + 宽基贵（便宜指数 <40）时，宽基这周不买、钱买红利
+        #   回测（宽基现行规则 + 国家队卖出提醒照做为基准）：2016 起沪深300 7.32% → 7.40%、A500 9.89% → 9.94%；2023 起 8.55% → 8.88%、9.62% → 10.00%
+        "kj_pause": bool(top >= 3 and cheap < 40),
     }
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))

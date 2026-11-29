@@ -380,7 +380,7 @@
     <div class="pin lo" id="sLo"><span id="sLoD"></span><b id="sLoV"></b></div>
     <div class="track">
       <div class="seg l" style="width:30%">减仓<br>≤6</div>
-      <div class="seg m" style="width:10%">空仓</div>
+      <div class="seg m" style="width:10%">少买0.3</div>
       <div class="seg y1" style="width:10%">少买</div>
       <div class="seg y2" style="width:10%">正常</div>
       <div class="seg y3" style="width:10%">多买</div>
@@ -939,7 +939,7 @@ function todayCard(P,k,tot,b){
   const when=wd===5&&h<15?"今天（周五）15:00 前下单，按周四收盘":wd===4&&h>=17?"明天（周五）15:00 前下单，按今天收盘":"下周参考：周四收盘后才定稿，周中变化不算数";
   Promise.all([getJ("state.json"),getJ("verdict.json")]).then(([st,vd])=>{
     const sell=st?Object.entries(st).filter(([nm,v])=>isSellState(nm,v)).map(([nm])=>nm):[];
-    const dv=st&&st["红利打分"],dvTxt=dv?(dv.state==="下单"?dv.act:dv.state==="暂停"?"红利评分空仓，暂不攒新钱":"红利评分 "+dv.act.split("（")[0]):"";
+    const dv=st&&st["红利打分"],dvTxt=dv?(dv.state==="下单"?dv.act:dv.state==="暂停"?"红利评分暂停，暂不攒新钱":"红利评分 "+dv.act.split("（")[0]):"";
     const C={g2:"var(--grow)",g1:"var(--grow)",c0:"var(--ink)",h1:"var(--div)",r1:"var(--mark)"},L=vd&&vd.latest;
     box.innerHTML=`<h2 style="margin-bottom:4px">这周买多少</h2><div class="label">${when} · 每周 ${b.toLocaleString()} 元</div>
       <div class="tc-main">买 ${tot.toLocaleString()} 元</div>
@@ -1665,7 +1665,7 @@ showView();
 // ---------------- 红利打分
 const TIERS=[[18,5,"加码","极便宜，全力加码","t-max"],[16,4,"加码","很便宜","t-max"],[14,3,"加码","便宜","t-max"],
   [12,2,"多买 · 买回","偏便宜，卖出池买回","t-more"],[10,1,"正常","正常定投","t-norm"],[8,.5,"少买","偏贵，少买","t-low"],
-  [6,0,"空仓","暂停定投，钱进现金池","t-hold"]];
+  [6,.3,"少买 0.3","很贵，只少买一点（0.3 倍）","t-hold"]];
 function tierOf(s){
   for(const t of TIERS){if(s>=t[0]&&t[0]>=8)return t}
   if(s>6)return TIERS[6];
@@ -1750,7 +1750,7 @@ function renderDiv(d){
 
   // 金额表
   const rows=[["≥ 18",5,"极便宜，全力加码",18,99],["16 ~ 18",4,"很便宜",16,18],["14 ~ 16",3,"便宜",14,16],["12 ~ 14",2,"偏便宜 + 买回",12,14],
-    ["10 ~ 12",1,"正常定投",10,12],["8 ~ 10",.5,"偏贵，少买",8,10],["6 ~ 8",0,"空仓，不攒新钱",6.0001,8],["≤ 6 / 4 / 2",0,"减仓 25% / 33% / 50%",-1,6.0001]];
+    ["10 ~ 12",1,"正常定投",10,12],["8 ~ 10",.5,"偏贵，少买",8,10],["6 ~ 8",.3,"很贵，少买 0.3 倍",6.0001,8],["≤ 6 / 4 / 2",0,"减仓 25% / 33% / 50%",-1,6.0001]];
   $("tierTbl").tBodies[0].innerHTML=rows.map(([lab,m,txt,lo,hi])=>{const cur=L.score>=lo&&L.score<hi;
     return `<tr class="${cur?"cur":""}"><td class="num">${lab}</td><td class="r num">${m?m+" 倍":"—"}</td><td class="r num">${m?P.base*m+" 元":(lo<0?"卖出":"0 元")}</td><td>${txt}${cur?" ← 现在":""}</td></tr>`}).join("");
 
@@ -1828,7 +1828,7 @@ function renderDiv(d){
   const nm={plain:"纯定投（每天 200 元）",score:"打分系统"};
   $("dBt").innerHTML=["plain","score"].map(k=>{const b=B[k];
     return `<tr class="${k==="score"?"hl":""}"><td>${nm[k]}</td><td class="r num">${b.xirr==null?"—":pc(b.xirr,2)}</td><td class="r num">${pc(b.mdd)}</td><td class="r num">${b.calmar??"—"}</td><td class="r num">${b.pool.toLocaleString()}</td></tr>`}).join("");
-  $("dBtNote").textContent=`${S.start} 至 ${L.date}，共 ${S.days} 个交易日，按红利低波100全收益指数计算（股息自动复投）。预算中性：两种方案外部投入相同，打分系统少投的钱留在现金池按年化 ${pc(P.cash)} 计息。买卖费率 ${pc(P.fee,2)}。净值回撤按剔除申购的账户净值计算，包含现金池。`;
+  $("dBtNote").textContent=`${S.start} 至 ${L.date}，共 ${S.days} 个交易日，按红利低波100全收益指数计算（股息自动复投）。预算中性：两种方案外部投入相同，打分系统少投的钱（攒着的钱、卖出池）放债基，收益按十年国债推算（票息 − 久期 4 × 利率变化 − 费 0.4%/年），没有国债数据的日子按年化 ${pc(P.cash)}。买卖费率 ${pc(P.fee,2)}。净值回撤按剔除申购的账户净值计算，包含现金池。`;
 
   // 性格
   const Q=d.personality;

@@ -22,7 +22,8 @@ OUT = os.path.join(ROOT, "data", "dividend.json")
 
 BASE = 200            # 每个交易日基数（元）
 FEE = 0.0005          # 买卖费率
-CASH = 0.017          # 现金池 / 卖出池年化
+CASH = 0.017          # 现金池 / 卖出池年化（没有债基数据时用）
+BOND = None           # 2026-11-29 起攒着的钱、卖出池放债基：每天收益（十年国债推算，久期 4、扣费 0.4%/年），run() 里按日期算好
 W = {"val": .15, "tech": .50, "spread": .25, "style": .10}
 TIERS = [(18, 5, "加码"), (16, 4, "加码"), (14, 3, "加码"), (12, 2, "多买 · 买回"),
          (10, 1, "正常"), (8, .5, "少买")]
@@ -94,7 +95,7 @@ def tier(score):
         return 0, "减仓 33%"
     if score <= 6:
         return 0, "减仓 25%"
-    return 0, "空仓"
+    return .3, "少买 0.3"     # 6~8：2026-11-29 起由"空仓、不攒新钱"改成少买 0.3 倍（回测 2011 起和"闲钱放债基"一起 6.93% → 8.03%）
 
 
 def confirm(scores, days=2):
@@ -147,8 +148,9 @@ def simulate(dates, tr, scores, mode, gate=None):
     for i, d in enumerate(dates):
         if i > 0:
             hold *= tr[i] / tr[i - 1]
-            pool *= 1 + CASH / 252
-            sell_pool *= 1 + CASH / 252
+            g = BOND[d] if BOND and d in BOND else CASH / 252
+            pool *= 1 + g
+            sell_pool *= 1 + g
         cur = hold + pool + sell_pool
         if prev > 0:
             nav *= cur / prev
@@ -361,7 +363,7 @@ def run(cyb_raw):
     def fwd(cond, h):
         xs = [tri[r["i"] + h] / tri[r["i"]] - 1 for r in rows if cond(r["score"]) and r["i"] + h < len(tri)]
         return (round(sum(xs) / len(xs), 4), len(xs)) if xs else (None, 0)
-    zones = [("≤6 减仓区", lambda x: x <= 6), ("6~8 空仓", lambda x: 6 < x < 8), ("8~12 少买/正常", lambda x: 8 <= x < 12),
+    zones = [("≤6 减仓区", lambda x: x <= 6), ("6~8 少买 0.3", lambda x: 6 < x < 8), ("8~12 少买/正常", lambda x: 8 <= x < 12),
              ("≥12 多买/加码", lambda x: x >= 12), ("全部交易日", lambda x: True)]
     fwd_stats = [{"zone": z, "f60": fwd(c, 60)[0], "f120": fwd(c, 120)[0], "n": fwd(c, 60)[1]} for z, c in zones]
     print("分区后续收益：", fwd_stats)
@@ -372,6 +374,11 @@ def run(cyb_raw):
     eff = confirm(bt_sc)
     bt_px = [close[r["i"]] for r in rows]
     gate = gates(bt_px)
+    # 债基收益：十年国债收益率推算（票息 − 久期 4 × 利率变化 − 管理费 0.4%/年）
+    global BOND
+    yv = [y_on[r["i"]] for r in rows]
+    BOND = {bt_dates[k]: (yv[k - 1] / 100 / 252 - 4 * (yv[k] - yv[k - 1]) / 100 - 0.004 / 252)
+            for k in range(1, len(bt_dates)) if yv[k] is not None and yv[k - 1] is not None}
     plain = simulate(bt_dates, bt_tr, eff, "plain")
     daily = simulate(bt_dates, bt_tr, eff, "score")            # 对照：每天买
     scored = simulate(bt_dates, bt_tr, eff, "score", gate)     # 现行：攒着一起买

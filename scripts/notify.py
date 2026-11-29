@@ -82,6 +82,8 @@ def dividend(d):
 def a500(d):
     L = d["latest"]
     ma = "，已有效跌破年线" if L["below"] else ""
+    if (load("overall.json") or {}).get("kj_pause"):     # 过热预警：见顶灯 ≥3 + 宽基贵 → 这周不买（2026-11-29 规则）
+        return "暂停（过热预警）", f"便宜指数 {L['cheap']:.1f}（{L['zone']}）", "暂停：过热预警（见顶灯 ≥3 + 宽基贵），宽基这周不买，钱买红利", "a500"
     return L["zone"], f"便宜指数 {L['cheap']:.1f}（{L['zone']}）", f"{L['action']}{ma}", "a500"
 
 
@@ -400,14 +402,20 @@ def build_plan(cur):
         if L.get("eff", L["score"]) <= 6:
             rows.append({"name": "红利打分", "what": "红利低波100", "amt": 0, "fixed": 0, "note": "评分很低，按页签分批卖出；这部分存着"})
         elif m == 0:
-            rows.append({"name": "红利打分", "what": "红利低波100", "amt": 0, "fixed": 0, "note": f"{L['tier']}，暂停，这部分存着（现金池）"})
+            rows.append({"name": "红利打分", "what": "债基", "amt": share, "fixed": 0, "note": f"{L['tier']}，暂停，这部分放债基存着"})
         else:
-            rows.append({"name": "红利打分", "what": "红利低波100", "amt": share * m, "fixed": 0, "note": f"{L['tier']} {m:g} 倍，先攒着，红利低波100 连跌 2 天后一起买", "daily": True})
+            rows.append({"name": "红利打分", "what": "红利低波100", "amt": share * m, "fixed": 0, "note": f"{L['tier']}{'' if '倍' in L['tier'] or '0.3' in L['tier'] else f' {m:g} 倍'}，先攒着（攒着的钱放债基），红利低波100 连跌 2 天后一起买", "daily": True})
+            if m < 1:
+                rows.append({"name": "红利打分", "what": "债基", "amt": share * (1 - m), "fixed": 0, "note": "没用到的部分放债基，评分高了再拿出来买红利"})
     for name, f, what, w in (("A500 / 沪深300", "a500.json", "A500（或沪深300）", "A500 / 沪深300"), ("黄金", "gold.json", "黄金", "黄金")):
         d = load(f)
         if not d:
             continue
         share, mm = base * WEIGHTS[w] / 100, d["latest"]["mult"]
+        OV = load("overall.json") or {}
+        if name.startswith("A500") and OV.get("kj_pause"):   # 2026-11-29：过热预警（见顶灯 ≥3 + 宽基贵）时宽基停买，钱买红利
+            rows.append({"name": name, "what": "红利低波100", "amt": share, "fixed": 0, "note": "过热预警（见顶灯 ≥3 + 宽基贵）：宽基这周不买，这部分买红利"})
+            continue
         rows.append({"name": name, "what": what, "amt": share * mm, "fixed": 0,
                      "note": (d["latest"]["zone"] + "：" if name == "黄金" else "") + d["latest"]["action"]})
         if mm < 1:
