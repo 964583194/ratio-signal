@@ -47,11 +47,37 @@ def _load(path, default):
         return default
 
 
+def _loan_need(loan, a, roll12, mback):
+    """提前看（实验，2026-11-30）：下个月新增贷款至少要多少（亿），信贷脉冲才比 3 个月前高（= 回升）"""
+    nx = mback(a, -1)
+    def imp_with(x):
+        L2 = dict(loan); L2[nx] = x
+        r = lambda mo: (None if None in [L2.get(mback(mo, k)) for k in range(12)] else sum(L2[mback(mo, k)] for k in range(12)))
+        p, q = r(nx), r(mback(nx, 12))
+        return None if not p or not q else p / q - 1
+    ref_m = mback(nx, 3)
+    ra, rb = roll12(ref_m), roll12(mback(ref_m, 12))
+    if not ra or not rb or imp_with(0) is None:
+        return {}
+    ref = ra / rb - 1
+    lo, hi = -100000.0, 200000.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if imp_with(mid) > ref:
+            hi = mid
+        else:
+            lo = mid
+    return {"need_m": nx, "need": round(hi), "need_ly": loan.get(mback(nx, 12))}
+
+
 def mback(mo, k):
     y, m = int(mo[:4]), int(mo[5:7]) - k
     while m <= 0:
         m += 12
         y -= 1
+    while m > 12:
+        m -= 12
+        y += 1
     return f"{y}-{m:02d}"
 
 
@@ -178,7 +204,7 @@ def run():
     if ik:
         a = ik[-1]
         dnow.append({"name": "信贷脉冲", "up": up(imp, a), "now": round(imp[a], 4), "prev": round(imp.get(mback(a, 3)), 4) if imp.get(mback(a, 3)) is not None else None,
-                     "now_m": a, "prev_m": mback(a, 3), "fmt": "pct"})
+                     "now_m": a, "prev_m": mback(a, 3), "fmt": "pct", **_loan_need(loan, a, roll12, mback)})
     known = [x for x in dnow if x["up"] is not None]
     nup = sum(x["up"] for x in known)
     dlab = "转暖" if known and nup == len(known) else "还在走弱" if nup == 0 else "走平"

@@ -39,4 +39,5 @@ try:
         except Exception as e: print("ak", fn, "err", repr(e)[:200])
 except Exception as e:
     print("ak err", e)
+import os; os.makedirs("probe", exist_ok=True)
 json.dump(out, open("probe/pmi.json", "w"), ensure_ascii=False)
