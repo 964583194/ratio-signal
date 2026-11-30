@@ -1875,6 +1875,7 @@ function broadAll(root,key){return Promise.all([getJ("a500.json"),getJ("hs300.js
 setInterval(()=>Object.keys(ALLS).forEach(v=>{const V=$(v);if(V&&V.offsetParent&&!V.__all){V.__all=1;try{ALLS[v]()}catch(e){console.error(e)}}}),500);
 
 const TIDY={
+  viewO:{first:["现在的关键信息","@ovNtfBox","本周这么做"],fold:[]},   // 总览：关键信息 → 国家队图 → 本周这么做 → 规则指标（2026-11-30）
   viewDiv:{first:["红利一图看懂","@dScore","近半个月"],fold:[["更多图","评分区间尺、评分走势",["评分区间尺","评分走势"]],["更多分析","便宜灯 + 资金、红利位置、红利 ETF 资金、四维体检",["红利综合判断","红利位置","红利 ETF 资金","四维体检"]]]},
   viewB:{first:["债基一图看懂","@b_kv"],before:[["银行一图看懂","@bk_kv"]],
     fold:[["债基：更多图和指标","指标体检、十年国债、便宜指数走势",["@b_dims","十年国债收益率","债券便宜指数走势"]],
