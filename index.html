@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="几个指数的定投信号，每个交易日自动更新">
 <link rel="stylesheet" href="style.css?v=5">
+<style>section.panel.infold{box-shadow:none;border:1px solid var(--line);margin:10px 0}</style>
 </head>
 <body>
 <div class="wrap">
@@ -1792,6 +1793,41 @@ function setBroad(b){
   if(!BLOADED[b]){BLOADED[b]=true;(a?aView:hView).load()}
 }
 document.querySelectorAll("#broadSw button").forEach(x=>x.addEventListener("click",()=>setBroad(x.dataset.b)));
+
+// 页面整理（2026-11-30）：每个页签按统一顺序排——现在怎么做 → 一图看懂 → 关键卡 → 其他图 → 分析 → 规则 / 回测；
+// 和一图看懂重复的单张图、不常看的分析收进折叠（只挪位置，不删内容；折叠打开时重画图）。按每块标题开头认，"@id" = 含这个 id 的那块。
+const TIDY={
+  viewDiv:{first:["红利一图看懂","@dScore","近半个月"],fold:[["更多图","评分区间尺、评分走势",["评分区间尺","评分走势"]],["更多分析","便宜灯 + 资金、红利位置、红利 ETF 资金、四维体检",["红利综合判断","红利位置","红利 ETF 资金","四维体检"]]]},
+  viewB:{first:["债基一图看懂","@b_kv"],before:[["银行一图看懂","@bk_kv"]],
+    fold:[["债基：更多图和指标","指标体检、十年国债、便宜指数走势",["@b_dims","十年国债收益率","债券便宜指数走势"]],
+          ["债基：规则速查","",["规则速查"]],
+          ["银行：更多图、指标和回测","指标体检、便宜指数走势、利差、历史检验、回测、规则",["@bk_dims","银行便宜指数走势","股息率","@bk_fwd","@bk_bt","规则速查（实验）"]]]},
+  viewT:{first:["现在在哪个区间","区间走势"],fold:[["每个灯现在怎样","见底灯 6 个、见顶灯 7 个的明细",["见底信号灯","见顶信号灯"]]]},
+  viewF:{first:["钱流到哪个板块","板块每天进出多少","今天盘中","国家队 vs 红利"],fold:[["国家队资金明细","集中大买、仓位、场景、分指数（国家队每天买多少的图在总览）",["国家队资金"]]]},
+  viewRot:{ready:"规则速查",fold:[["规则速查","平衡版规则",["规则速查"]]]},
+  viewKc:{ready:"规则速查",fold:[["规则速查","平衡版规则",["规则速查"]]]},
+  viewA:{ready:"指标体检",fold:[["更多图和指标","指标体检、偏离年线",["指标体检","偏离年线"]],["规则速查","",["规则速查"]]]},
+  viewH:{ready:"指标体检",fold:[["更多图和指标","指标体检、偏离年线",["指标体检","偏离年线"]],["规则速查","",["规则速查"]]]},
+  viewN:{ready:"指标体检",fold:[["更多图和指标","指标体检、离最高点的回撤、偏离年线",["指标体检","离最高点的回撤","偏离年线"]],["规则速查","",["规则速查"]]]},
+  viewG:{ready:"波动率",fold:[["更多：ETF 资金、波动率","SPDR 持仓有没有恐慌撤出、波动稳没稳",["ETF 资金","波动率"]]]},
+};
+function tidyView(vid){const T=TIDY[vid],V=$(vid);if(!T||!V||V.__tidy)return;
+  const secs=()=>[...V.querySelectorAll("section.panel,details.panel")].filter(e=>e.parentElement===V||e.parentElement.parentElement===V&&!e.parentElement.classList.contains("pbody"));
+  const ttl=e=>((e.querySelector(":scope > h2, :scope > summary")||{}).textContent||"").replace(/\s+/g,"");
+  const find=k=>{if(k[0]==="@"){const x=$(k.slice(1));return x?x.closest("section.panel,details.panel"):null}const kk=k.replace(/\s+/g,"");return secs().find(e=>ttl(e).startsWith(kk))};
+  if(!find(T.ready||T.first[0]))return;      // 还没画出来，等下次
+  V.__tidy=1;
+  const items=(T.first||[]).map(find).filter(Boolean),host=items.length?items[0].parentElement:V;
+  let ref=[...host.children].find(e=>e.matches("section.panel,details.panel")&&!e.matches("#dErr,#dStale,.err"));
+  if(ref)items.forEach(e=>{if(e.parentElement!==host)return;if(e===ref)ref=e.nextElementSibling;else ref.before(e)});
+  (T.before||[]).forEach(([a,b])=>{const A=find(a),B=find(b);if(A&&B)B.before(A)});
+  T.fold.forEach(([name,sub,keys])=>{const items=keys.map(find).filter(Boolean);if(!items.length)return;
+    const d=document.createElement("details");d.className="panel fold";d.innerHTML=`<summary>${name}<small>${sub}</small></summary><div class="pbody"></div>`;
+    items[items.length-1].before(d);const b=d.querySelector(".pbody");items.forEach(e=>{e.classList.add("infold");b.appendChild(e)});
+    // 折叠放在最后一项原来的位置（前面的图保持在上面）
+    d.addEventListener("toggle",()=>{if(d.open)requestAnimationFrame(()=>dispatchEvent(new Event("resize")))})});
+}
+setInterval(()=>Object.keys(TIDY).forEach(v=>{const V=$(v);if(V&&V.offsetParent)tidyView(v)}),600);
 function showView(){
   let hk=location.hash.slice(1);
   if(hk==="overseas"){location.replace("funds.html#os");return}   // 海外小仓位已并入“我的基金”
