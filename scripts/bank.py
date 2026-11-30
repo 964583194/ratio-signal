@@ -1,7 +1,8 @@
 """
 银行（实验，放在“债基 · 银行”页签）：中证银行 399986 的“便宜还是贵”，写入 data/bank.json。
 
-- 股息率：近 12 个月 全收益涨幅 ÷ 价格涨幅 − 1（和红利打分同一算法）
+- 股息率：近 12 个月 全收益涨幅 ÷ 价格涨幅 − 1（和红利打分同一算法）；全收益用华宝银行ETF 512800 复权净值代替（2026-11-30 改，原来取到的不是中证银行）
+- 便宜灯 4 个（实验，2026-11-30）：股息率分位 ≥70%、利差分位 ≥70%、市盈率分位 ≤30%、跌多了（RSI14 <40 或比一年高点跌 ≥15%）
 - 利差 = 股息率 − 十年国债（百分点），看近 10 年分位，越高越便宜
 - 市盈率分位（近 10 年），越低越便宜
 - 银行便宜指数 = (利差分位 + (1 − 市盈率分位)) / 2 × 100，0~100，越高越便宜
@@ -16,7 +17,7 @@ import sources as S
 from value import backtest, dump, forward, ma, now_str
 
 WIN = 2500      # 近 10 年（交易日）
-MIN = 750       # 至少 3 年才算分位
+MIN = 500       # 至少 2 年才算分位（全收益替身 512800 2017-07 才有，股息率 2018-07 起）
 
 # 分档：(下限, 回测用的倍数, 状态, 操作)
 # 2026-11-16 回测：按档调金额都不如普通定投，所以操作一律“照常”，档位只说位置
@@ -60,7 +61,7 @@ def ffill(table, dates):
 def run():
     px_raw, src_px = S.get_series("bank", 2500)
     pe_raw, src_pe = S.get_series("bank_pe", 2000)
-    tr_raw, src_tr = S.get_series("bank_tr", 2000)
+    tr_raw, src_tr = S.get_series("bank_tr2", 1500)
     y10_raw, _ = S.get_series("cn10y", 2500)
     print(f"银行：价格 {len(px_raw)} 天（{src_px}），市盈率 {len(pe_raw)} 天（{src_pe}），全收益 {len(tr_raw)} 天（{src_tr}）")
 
@@ -87,6 +88,20 @@ def run():
     pe_pct = rolling_pct([v if v and v > 0 else None for v in pe])
     cheap = [None if a is None or b is None else (a + 1 - b) / 2 * 100 for a, b in zip(sp_pct, pe_pct)]
     m250 = ma(px, 250)
+    dy_pct = rolling_pct([None if v is None else v for v in dy])
+    rsi = [None] * len(px)
+    for k in range(14, len(px)):
+        up = sum(max(0, px[t] - px[t - 1]) for t in range(k - 13, k + 1)) / 14
+        dn = sum(max(0, px[t - 1] - px[t]) for t in range(k - 13, k + 1)) / 14
+        rsi[k] = 100 - 100 / (1 + up / dn) if dn else 100
+    lamps, parts = [], []
+    for k in range(len(px)):
+        if dy_pct[k] is None or sp_pct[k] is None:
+            lamps.append(None); parts.append(None); continue
+        hi = max(px[max(0, k - 249):k + 1])
+        pp = [dy_pct[k] >= 0.7, sp_pct[k] >= 0.7, pe_pct[k] is not None and pe_pct[k] <= 0.3,
+              (rsi[k] is not None and rsi[k] < 40) or px[k] / hi - 1 <= -0.15]
+        lamps.append(sum(pp)); parts.append(pp)
 
     i0 = next(k for k, c in enumerate(cheap) if c is not None)
     Dd, P = D[i0:], tri[i0:]
@@ -153,13 +168,15 @@ def run():
                    "dev": round(px[i] / m250[i] - 1, 4) if m250[i] else None,
                    "pe": round(pe[i], 2) if pe[i] else None, "pe_pct": round(pe_pct[i], 3) if pe_pct[i] is not None else None,
                    "dy": round(dy[i], 4), "y10": y10[i], "spread": round(sp[i], 2), "sp_pct": round(sp_pct[i], 3),
-                   "cheap": round(cheap[i], 1), "zone": zn, "mult": m, "action": act},
+                   "cheap": round(cheap[i], 1), "zone": zn, "mult": m, "action": act,
+                   "lamps": lamps[i], "lamp_on": [n for n, on in zip(("股息率高", "利差高", "市盈率低", "跌多了"), parts[i] or []) if on]},
         "zones": [[lo, mm, z, a] for lo, mm, z, a in ZONES],
         "backtest": bts, "grid": grid, "bt_start": dates[i0], "forward": fwd, "corr_bond": corr,
         "series": [[dates[k], round(cheap[k], 1)] for k in range(i0, len(dates))],
         "px_series": [[dates[k], round(px[k], 2)] for k in range(i0, len(dates))],
         "ma_series": [[dates[k], round(m250[k], 2)] for k in range(i0, len(dates)) if m250[k]],
         "sp_series": [[dates[k], round(sp[k], 2)] for k in range(i0, len(dates)) if sp[k] is not None],
+        "lamp_series": [[dates[k], lamps[k]] for k in range(i0, len(dates)) if lamps[k] is not None],
     }
     dump("bank.json", data)
     for r in bts:

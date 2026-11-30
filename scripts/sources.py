@@ -629,6 +629,18 @@ def em_pzd_acc(code):
     return {_ms(r[0]): float(r[1]) for r in rows if r and r[1] is not None}
 
 
+def em_pzd_adj(code):
+    """天天基金 pingzhongdata：日增长率（含分红）连乘成复权净值，起点 1"""
+    js = http(f"https://fund.eastmoney.com/pingzhongdata/{code}.js", "https://fund.eastmoney.com/")
+    m = re.search(r"Data_netWorthTrend\s*=\s*(\[.*?\]);", js, re.S)
+    v, out = 1.0, {}
+    for r in json.loads(m.group(1)) if m else []:
+        er = r.get("equityReturn")
+        v *= 1 + (float(er) / 100 if er not in (None, "") else 0)
+        out[_ms(r["x"])] = round(v, 6)
+    return out
+
+
 def sina_nav(code, n=200, field="jjjz"):
     url = ("https://stock.finance.sina.com.cn/fundInfo/api/openapi.php/CaihuiFundInfoService.getNav"
            f"?symbol={code}&datefrom=&dateto=&page=1&num={n}")
@@ -778,14 +790,13 @@ CATALOG = {
         ("中证指数官网", lambda s: cs_perf("399986", "peg", _ymd(s, "20100101"))),
         ("中证日度指标", csi_value("399986")),
     ]),
-    # 全收益指数代码没在官网确认过，几个候选都试；都不行就用银行指数基金的累计净值（分红留在基金里，接近全收益）
-    "bank_tr": ("中证银行 全收益", 2000, [
-        ("中证指数官网 H00986", lambda s: cs_perf("H00986", "close", _ymd(s, "20100101"))),
-        ("中证指数官网 H20986", lambda s: cs_perf("H20986", "close", _ymd(s, "20100101"))),
-        ("中证指数官网 H09986", lambda s: cs_perf("H09986", "close", _ymd(s, "20100101"))),
-        ("东方财富 H00986", lambda s: em_kline("2.H00986", _ymd(s, "19900101"))),
-        ("东方财富 H20986", lambda s: em_kline("2.H20986", _ymd(s, "19900101"))),
-    ] + [("招商中证银行指数 161723 " + a, f) for a, f in fund_acc("161723")]),
+    # 中证银行全收益：官网 H00986 / H20986 等其实是别的指数（2026-11-30 核对：和中证银行价格对不上，股息率被算成 9%），
+    # 改用银行指数基金的复权净值（日增长率连乘、分红加回）当全收益：华宝银行ETF 512800 每天和指数只差约 0.1%；
+    # 备用天弘中证银行联接 001594，按重叠几天的比例折算接上。股息率会比官网低约 0.5~0.7 个百分点（基金费用），看位置不影响。
+    "bank_tr2": ("中证银行 全收益（银行ETF 复权净值）", 1500, [
+        ("天天基金 512800", lambda s: em_pzd_adj("512800")),
+        ("天天基金 001594（折算）", calibrated("bank_tr2", lambda s: em_pzd_adj("001594"))),
+    ]),
     # ---- 海外小仓位（只作提醒，失败不算异常）
     "nav006555": ("浦银全球智能科技 累计净值", 200, fund_acc("006555")),
     "nav539002": ("建信新兴市场混合 累计净值", 200, fund_acc("539002")),
@@ -808,7 +819,7 @@ OVERSEAS_KEYS = {"nav006555", "nav539002", "nav007280", "nav021189", "etf159687"
 ETF300_KEYS = {"buffett", "sh510300", "sh510310", "sh510330", "sz159919", "unav510300", "unav510310", "unav510330", "unav159919", "cap300"}
 MONTHLY_KEYS = {"m1", "loan"}     # 月度数据：最新一条本来就是一个多月前的
 GOLD_KEYS = {"real10", "spdr", "ag0"}
-BANK_KEYS = {"bank", "bank_pe", "bank_tr"}
+BANK_KEYS = {"bank", "bank_pe", "bank_tr2"}
 REF_KEYS = {"margin", "margin_ratio", "mkt_amt", "pe_cyb", "pe_kc"} | OVERSEAS_KEYS | ETF300_KEYS | MONTHLY_KEYS | GOLD_KEYS | BANK_KEYS
 TOL = {"cn10y": ("abs", 0.15), "us10y": ("abs", 0.15), "m1": ("abs", 0.5), "loan": ("rel", 0.05), "real10": ("abs", 0.15), "pb_below": ("abs", 0.01), "ag0": ("rel", 0.02)}
 INCR_DAYS = 60          # 增量更新时回看的天数（同时用于和缓存比对）

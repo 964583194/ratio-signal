@@ -660,14 +660,15 @@ function bondAll(d){
 }
 function bankAll(d,b){
   const D=d.px_series.map(r=>r[0]),P=d.px_series.map(r=>r[1]),M=d.ma_series.map(r=>r[1]),C=d.series.map(r=>r[1]),SP=d.sp_series.map(r=>r[1]);
-  const BY={};if(b&&b.series)b.series.forEach(r=>BY[r[0]]=r[1]);let ly=null;const Y=D.map(t=>(ly=BY[t]??ly));
+  const BY={};if(b&&b.series)b.series.forEach(r=>BY[r[0]]=r[1]);let ly=null;const Y=D.map(t=>(ly=BY[t]??ly));const LM={};(d.lamp_series||[]).forEach(r=>LM[r[0]]=r[1]);const LA=D.map(t=>LM[t]??null);
   const zn=c=>c>=80?"很便宜":c>=60?"偏便宜":c>=20?"正常":"偏贵";
   stackChart({id:"bk_allc",title:"银行一图看懂",dates:D,layers:[
     {t:"中证银行（虚线是年线）",h:150,vs:[{v:P,c:"var(--ink)",w:2},{v:M,c:"var(--muted)",w:1.4,dash:"5 4"}],fmt:v=>Math.round(v)},
     {t:"银行便宜指数（0~100，≥80 很便宜、<20 偏贵）",h:100,v:C,c:"var(--div)",lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[60,"60"],[80,"80"],[100,"100"]],bands:[[80,100,"var(--grow)","很便宜"],[0,20,"var(--mark)","偏贵"]],fmt:v=>Math.round(v)},
     {t:"股息率 − 十年国债（百分点，越高越便宜）",h:90,v:SP,c:"var(--grow)",lines:[[0,"var(--muted)"]],fmt:v=>v.toFixed(1)},
-    {t:"十年国债收益率（%，和债基一起看）",h:80,v:Y,c:"var(--ink)",fmt:v=>v.toFixed(2)}],
-    tip:i=>`<b>${D[i]}</b>：中证银行 <b>${Math.round(P[i]).toLocaleString()}</b>${M[i]?`（${P[i]>=M[i]?"年线上方":"年线下方"} ${((P[i]/M[i]-1)*100).toFixed(1)}%）`:""} · 便宜指数 <b>${Math.round(C[i])}</b>（${zn(C[i])}）<br>利差 ${SP[i]!=null?SP[i].toFixed(2)+"pp":"—"} · 十年国债 ${Y[i]!=null?Y[i].toFixed(3)+"%":"—"}`});
+    {t:"十年国债收益率（%，和债基一起看）",h:80,v:Y,c:"var(--ink)",fmt:v=>v.toFixed(2)},
+    {t:"便宜灯亮几个（4 个：股息率高、利差高、市盈率低、跌多了；≥3 便宜）",h:70,kind:"bar",v:LA,lo:0,hi:4,ticks:[[0,"0"],[2,"2"],[4,"4"]],lines:[[3,"var(--grow)"]],col:v=>v>=3?"var(--grow)":"color-mix(in srgb,var(--grow) 35%,transparent)",fmt:v=>String(v)}],
+    tip:i=>`<b>${D[i]}</b>：中证银行 <b>${Math.round(P[i]).toLocaleString()}</b>${M[i]?`（${P[i]>=M[i]?"年线上方":"年线下方"} ${((P[i]/M[i]-1)*100).toFixed(1)}%）`:""} · 便宜指数 <b>${Math.round(C[i])}</b>（${zn(C[i])}）<br>利差 ${SP[i]!=null?SP[i].toFixed(2)+"pp":"—"} · 十年国债 ${Y[i]!=null?Y[i].toFixed(3)+"%":"—"}${LA[i]!=null?` · 便宜灯 <b>${LA[i]}/4</b>`:""}`});
 }
 function Val(view,file,kind){
   const root=$(view),P=kind==="a500"?"a_":kind==="hs300"?"h_":kind==="gold"?"g_":kind==="bond"?"b_":"n_",isV=kind==="a500"||kind==="hs300",isG=kind==="gold",isB=kind==="bond";
@@ -885,7 +886,7 @@ function loadBank(){
     $("bk_link").innerHTML=`<b>和债基一起看：</b>${bl?`十年国债比近一年均值${bl.dev>=0?"高":"低"} ${Math.abs(bl.dev).toFixed(0)}bp（债基${bondZone(bl.dev)[0]}）。`:""}利率越低，债基越贵，银行的股息相对国债就越值钱。${d.corr_bond!=null?`${d.bt_start.slice(0,4)} 年起两者每周涨跌的相关系数 ${d.corr_bond.toFixed(2)}，${Math.abs(d.corr_bond)<.2?"几乎不相关，可以互相分散":d.corr_bond<0?"常常一涨一跌":"常常同涨同跌"}。`:""}`;
     const lv=x=>x>=80?["很便宜","g2"]:x>=60?["偏便宜","g1"]:x>=40?["中性","c0"]:x>=20?["偏贵","r1"]:["很贵","r2"];
     const dim=(n,w,x,det)=>{const [t,c]=lv(x);return `<div class="dim"><div class="top"><span class="name">${n}</span><span class="w">${w}</span></div><div class="row"><span class="sv">${x.toFixed(0)}<small> /100</small></span><span class="lv ${c}">${t}</span></div><div class="meter"><i style="width:${Math.max(2,x)}%;background:var(--grow)"></i></div><div class="ends"><span>贵</span><span>便宜</span></div><div class="det">${det}</div></div>`};
-    $("bk_dims").innerHTML=dim("股息率 − 十年国债","权重 50%",L.sp_pct*100,`利差 ${L.spread.toFixed(2)}pp，高于近 10 年 ${pc(L.sp_pct,0)} 的时间。股息率用全收益指数和价格指数近 12 个月的差推算（来源：${d.sources.tr}）。`)+
+    $("bk_dims").innerHTML=dim("股息率 − 十年国债","权重 50%",L.sp_pct*100,`利差 ${L.spread.toFixed(2)}pp，高于近 10 年 ${pc(L.sp_pct,0)} 的时间。股息率用银行 ETF（512800）复权净值和指数价格近 12 个月的差推算，比中证官网公布的低约 0.5~0.7 个百分点（基金费用）。现在便宜灯 ${L.lamps??"—"}/4${L.lamp_on&&L.lamp_on.length?`（${L.lamp_on.join("、")}）`:""}。`)+
       (L.pe_pct!=null?dim("市盈率","权重 50%",(1-L.pe_pct)*100,`PE ${L.pe.toFixed(2)} 倍。银行常年破净，市净率更直观，但拿不到免费的历史市净率，先用市盈率。`):"")+
       (L.dev!=null?`<div class="dim"><div class="top"><span class="name">年线（趋势）</span><span class="w">只作参考</span></div><div class="row"><span class="sv" style="font-size:20px">${L.dev<0?"下方":"上方"}</span><span class="lv ${L.dev<0?"r1":"c0"}">${sign2(L.dev)}</span></div><div class="det">中证银行年线 ${L.ma250.toLocaleString(undefined,{maximumFractionDigits:0})}。</div></div>`:"");
     try{bankAll(d,b)}catch(e){console.error(e)}
