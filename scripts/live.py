@@ -4,6 +4,7 @@ data/live.json：4 只沪深300 ETF 今天已成交（亿元）、近 20 天日�
 只作参考，不改任何买卖。由 .github/workflows/live.yml 在尾盘跑（cron-job.org 触发，GitHub 自带定时兜底）。
 """
 import datetime as dt
+import time
 import json
 import os
 import urllib.parse
@@ -116,11 +117,23 @@ def main():
         if bk:
             raise RuntimeError("测试备用")
         rows = []
-        for pn in range(1, 9):     # 一页最多 100 个，翻页拿全
-            c = _get("/api/qt/clist/get", {"pn": pn, "pz": 100, "po": 1, "np": 1, "fltt": 2, "invt": 2, "fid": "f62",
-                     "fs": "m:90 t:2", "fields": "f12,f14,f3,f62", "ut": "b2884a393a59ad64002292a3e90d46a5"},
-                     ("push2", "82.push2", "push2delay"))
-            x = (c.get("data") or {}).get("diff") or []
+        for pn in range(1, 9):     # 一页最多 100 个，翻页拿全；某页失败就重试两次，再不行用已拿到的
+            x = None
+            for t in range(3):
+                try:
+                    c = _get("/api/qt/clist/get", {"pn": pn, "pz": 100, "po": 1, "np": 1, "fltt": 2, "invt": 2, "fid": "f62",
+                             "fs": "m:90 t:2", "fields": "f12,f14,f3,f62", "ut": "b2884a393a59ad64002292a3e90d46a5"},
+                             ("push2", "82.push2", "push2delay"))
+                    x = (c.get("data") or {}).get("diff") or []
+                    break
+                except Exception as e:  # noqa: BLE001
+                    print("  行业第", pn, "页失败：", e)
+                    time.sleep(2)
+            if x is None:
+                if rows:
+                    break
+                raise RuntimeError("东方财富行业资金第 1 页就取不到")
+            time.sleep(0.5)
             rows += x
             if len(x) < 100:
                 break
