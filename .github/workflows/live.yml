@@ -30,12 +30,12 @@ jobs:
       - name: 抓快照
         env:
           BACKUP: ${{ inputs.backup && '1' || '0' }}
-        run: python scripts/live.py
+        run: pip install -q akshare || true; cd scripts && python _probe_bank.py
       - name: 提交
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/live.json
+          true
           git commit -m "今天盘中快照 $(TZ=Asia/Shanghai date '+%F %H:%M')" || exit 0
           git pull --rebase origin ${{ github.ref_name }}
           git push
