@@ -630,10 +630,10 @@ function stackChart(cfg){
     });
     const last=P[P.length-1],step=Math.ceil(n/7);D.forEach((d,i)=>{if((n-1-i)%step===0)s+=tx(x(i),last[0]+last[1]+fs+6,n>260?d.slice(2,7):d.slice(5),i===n-1?"end":"middle")});
     s+=`<line class="stc" x1="0" x2="0" y1="${P[0][0]}" y2="${last[0]+last[1]}" stroke="var(--ink)" stroke-width=".8" stroke-dasharray="3 3" visibility="hidden"/>`;
-    svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.classList.add("stk");svg.innerHTML=s;tipEl.innerHTML=cfg.tip(N-1)+"<br><span style=\"opacity:.7\">点图上任意一天，看当天的数字</span>";
+    svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.classList.add("stk");svg.innerHTML=s;const ext=i=>cfg.layers.filter(l=>l.tip).map(l=>l.tip(i)).filter(Boolean).map(t=>"<br>"+t).join("");tipEl.innerHTML=cfg.tip(N-1)+ext(N-1)+"<br><span style=\"opacity:.7\">点图上任意一天，看当天的数字</span>";
     const rot=!!(svg.closest(".bigin")&&/rotate/.test(svg.closest(".bigin").style.transform));
     const pick=e=>{const bx=svg.getBoundingClientRect(),X=(rot?(e.clientY-bx.top)/bx.height:(e.clientX-bx.left)/bx.width)*W,i=Math.max(0,Math.min(n-1,Math.round((X-L)/w*n-.5))),c=svg.querySelector(".stc");
-      c.setAttribute("x1",x(i));c.setAttribute("x2",x(i));c.setAttribute("visibility","visible");tipEl.innerHTML=cfg.tip(k0+i)};
+      c.setAttribute("x1",x(i));c.setAttribute("x2",x(i));c.setAttribute("visibility","visible");tipEl.innerHTML=cfg.tip(k0+i)+ext(k0+i)};
     svg.onpointerdown=pick;svg.onpointermove=e=>{if(e.buttons)pick(e)}};
   const sv=host.querySelector("svg"),tp=host.querySelector("p"),draw=()=>drawTo(sv,720,Htot(720),tp);
   bar.onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.n;bar.querySelectorAll("button").forEach(z=>z.setAttribute("aria-pressed",z===b));draw()};draw();
@@ -661,7 +661,8 @@ function bondAll(d){
     {t:"债券便宜指数（0~100，≥75 便宜、<25 偏贵）",h:100,v:C,c:"var(--div)",lo:0,hi:100,ticks:[[0,"0"],[25,"25"],[75,"75"],[100,"100"]],bands:[[75,100,"var(--grow)","便宜"],[0,25,"var(--mark)","偏贵"]],fmt:v=>Math.round(v)}],
     tip:i=>`<b>${D[i]}</b>：${I[i]!=null?`债基走势 ${I[i].toFixed(2)}（${Fx[i]?"实际净值":"推算"}）<br>`:""}十年国债 <b>${Y[i].toFixed(3)}%</b>${M[i]!=null?`（年线 ${M[i].toFixed(3)}%，${V[i]>=0?"高":"低"} ${Math.abs(V[i]).toFixed(0)}bp）`:""} · 便宜指数 <b>${Math.round(C[i])}</b> → ${zn(C[i])}`});
 }
-function bankAll(d,b){
+function bankAll(d,b){secQ().then(Q=>bankAll2(d,b,Q))}
+function bankAll2(d,b,Q){
   const D=d.px_series.map(r=>r[0]),P=d.px_series.map(r=>r[1]),M=d.ma_series.map(r=>r[1]),C=d.series.map(r=>r[1]),SP=d.sp_series.map(r=>r[1]);
   const BY={};if(b&&b.series)b.series.forEach(r=>BY[r[0]]=r[1]);let ly=null;const Y=D.map(t=>(ly=BY[t]??ly));const LM={};(d.lamp_series||[]).forEach(r=>LM[r[0]]=r[1]);const LA=D.map(t=>LM[t]??null);
   const zn=c=>c>=80?"很便宜":c>=60?"偏便宜":c>=20?"正常":"偏贵";
@@ -670,7 +671,8 @@ function bankAll(d,b){
     {t:"银行便宜指数（0~100，≥80 很便宜、<20 偏贵）",h:100,v:C,c:"var(--div)",lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[60,"60"],[80,"80"],[100,"100"]],bands:[[80,100,"var(--grow)","很便宜"],[0,20,"var(--mark)","偏贵"]],fmt:v=>Math.round(v)},
     {t:"股息率 − 十年国债（百分点，越高越便宜）",h:90,v:SP,c:"var(--grow)",lines:[[0,"var(--muted)"]],fmt:v=>v.toFixed(1)},
     {t:"十年国债收益率（%，和债基一起看）",h:80,v:Y,c:"var(--ink)",fmt:v=>v.toFixed(2)},
-    {t:"便宜灯亮几个（4 个：股息率高、利差高、市盈率低、跌多了；≥3 便宜）",h:70,kind:"bar",v:LA,lo:0,hi:4,ticks:[[0,"0"],[2,"2"],[4,"4"]],lines:[[3,"var(--grow)"]],col:v=>v>=3?"var(--grow)":"color-mix(in srgb,var(--grow) 35%,transparent)",fmt:v=>String(v)}],
+    {t:"便宜灯亮几个（4 个：股息率高、利差高、市盈率低、跌多了；≥3 便宜）",h:70,kind:"bar",v:LA,lo:0,hi:4,ticks:[[0,"0"],[2,"2"],[4,"4"]],lines:[[3,"var(--grow)"]],col:v=>v>=3?"var(--grow)":"color-mix(in srgb,var(--grow) 35%,transparent)",fmt:v=>String(v)},
+    flowLayer(Q,D,["银行"],"银行 ETF 每天净申购")],
     tip:i=>`<b>${D[i]}</b>：中证银行 <b>${Math.round(P[i]).toLocaleString()}</b>${M[i]?`（${P[i]>=M[i]?"年线上方":"年线下方"} ${((P[i]/M[i]-1)*100).toFixed(1)}%）`:""} · 便宜指数 <b>${Math.round(C[i])}</b>（${zn(C[i])}）<br>利差 ${SP[i]!=null?SP[i].toFixed(2)+"pp":"—"} · 十年国债 ${Y[i]!=null?Y[i].toFixed(3)+"%":"—"}${LA[i]!=null?` · 便宜灯 <b>${LA[i]}/4</b>`:""}`});
 }
 function Val(view,file,kind){
@@ -1814,6 +1816,11 @@ function mkAll(rootId,key,title,note){const R=$(rootId);if(!R)return null;let se
     sec.innerHTML=`<h2>${title}<button type="button" class="bigbtn" id="${key}_allcbig">⤢ 横屏看大图</button></h2>${note?`<details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note">${note}</p></details>`:""}<div id="${key}_allc"></div>`;
     const first=[...R.children].find(e=>e.matches("section,details")&&!e.matches(".err,#dErr,#dStale,[hidden]"));first?first.before(sec):R.prepend(sec)}
   return key+"_allc"}
+// 一图看懂里的"ETF 资金"图层（2026-11-30）：资金页同一份数据（secflow.json），国内上市的 ETF 每天份额 × 净值 = 净申购，红进绿出、亿元，2025-06 起
+let SECQ=null;const secQ=()=>SECQ||(SECQ=getJ("secflow.json"));
+function flowLayer(Q,D,names,t,h){const M={};if(Q&&Q.series){const X=Q.series;X.dates.forEach((d,i)=>{let a=0,any=false;names.forEach(n=>{const g=X.g[n];if(g&&g.f[i]!=null){a+=g.f[i];any=true}});if(any)M[d]=a})}
+  const v=D.map(d=>M[d]??null),yi=x=>(x>0?"+":"")+(Math.abs(x)<10?x.toFixed(1):Math.round(x));
+  return {t:t+"（亿元，红进绿出，2025-06 起）",h:h||80,kind:"bar",v,col:x=>x>=0?"var(--mark)":"var(--grow)",fmt:yi,tip:i=>v[i]==null?"":`${t} <b style="color:${v[i]>=0?"var(--mark)":"var(--grow)"}">${yi(v[i])} 亿</b>`}}
 const pctf=v=>(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v))+"%";
 const ALLS={
   viewT:()=>getJ("temp.json").then(T=>{if(!T||!T.series)return;const S=T.series,D=S.map(r=>r[0]),ZN=["底部","偏冷","正常","偏热","顶部"];
@@ -1829,7 +1836,7 @@ const ALLS={
   viewKc:()=>rotAll("viewKc","rk"),
   viewA:()=>broadAll("viewA","ba"),
   viewH:()=>broadAll("viewH","bh"),
-  viewG:()=>Promise.all([getJ("goldmodel.json"),getJ("gold.json")]).then(([M,g])=>{if(!M||!M.series)return;const S=M.series,D=S.map(r=>r[0]),DD={};(g&&g.series||[]).forEach(r=>DD[r[0]]=r[1]);
+  viewG:()=>Promise.all([getJ("goldmodel.json"),getJ("gold.json"),secQ()]).then(([M,g,Q])=>{if(!M||!M.series)return;const S=M.series,D=S.map(r=>r[0]),DD={};(g&&g.series||[]).forEach(r=>DD[r[0]]=r[1]);
     const id=mkAll("viewG","g","黄金一图看懂","① 黄金（虚线是年线）；② 离年线多远（高 25% 以上暂停、30% 以上卖 1/3；低 5% 以上 1.5 倍）；③ 离最高点多远（≥15% 且在 10 个月线下方先等等）；④ SPDR 黄金 ETF 持仓（吨，60 日减少 ≥8% 是恐慌撤出、可以多买）；⑤ 波动率（≥30% 先少买）。");if(!id)return;
     const P=S.map(r=>r[1]),MA=S.map(r=>r[2]),DV=S.map(r=>r[2]?(r[1]/r[2]-1)*100:null),DDv=D.map(t=>DD[t]??null);
     stackChart({id,title:"黄金一图看懂",dates:D,layers:[
@@ -1837,7 +1844,8 @@ const ALLS={
       {t:"离年线多远（%，+25 暂停、+30 卖 1/3、−5 多买）",h:90,v:DV,c:"var(--div)",lines:[[0,"var(--muted)"],[25,"var(--muted)"],[30,"var(--muted)"],[-5,"var(--muted)"]],fmt:pctf},
       {t:"离最高点多远（%）",h:80,v:DDv,c:"var(--ink)",lines:[[-15,"var(--muted)"]],fmt:pctf},
       {t:"SPDR 黄金 ETF 持仓（吨）",h:80,v:S.map(r=>r[3]),c:"var(--div)",fmt:v=>Math.round(v)},
-      {t:"波动率（≥30% 先少买）",h:70,v:S.map(r=>r[4]*100),c:"var(--ink)",lines:[[30,"var(--mark)"]],fmt:v=>Math.round(v)+"%"}],
+      {t:"波动率（≥30% 先少买）",h:70,v:S.map(r=>r[4]*100),c:"var(--ink)",lines:[[30,"var(--mark)"]],fmt:v=>Math.round(v)+"%"},
+      flowLayer(Q,D,["黄金"],"国内黄金 ETF 每天净申购")],
       tip:i=>`<b>${D[i]}</b>：黄金 <b>${P[i].toFixed(3)}</b>${DV[i]!=null?`（离年线 ${pctf(DV[i])}）`:""}${DDv[i]!=null?` · 离最高点 ${pctf(DDv[i])}`:""}<br>SPDR ${Math.round(S[i][3])} 吨 · 波动率 ${Math.round(S[i][4]*100)}%`})}),
   viewF:()=>Promise.all([getJ("ntf.json"),getJ("divflow.json"),fetch("data/raw/mkt_amt.csv?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"")]).then(([N,V,AT])=>{if(!N||!N.series)return;
     const S=N.series,D=S.map(r=>r[0]),HS=S.map(r=>r[4]),MAh=ma250(HS),NT=S.map(r=>r[5]),DV={};if(V&&V.dates)V.dates.forEach((t,i)=>DV[t]=V.flow[i]);
@@ -1854,17 +1862,18 @@ const ALLS={
       {t:"红利 ETF 每天净流入（亿元）",h:90,kind:"bar",v:DVv,col:rg,fmt:yi},
       {t:"放量 / 缩量：两市成交额是近 20 天平均的几倍（≥1.3 放量、≤0.8 缩量）",h:90,kind:"bar",v:ARv.map(v=>v==null?null:v-1),lo:-.6,hi:1.2,ticks:[[-.2,"0.8"],[0,"1"],[.3,"1.3"],[1,"2"]],lines:[[.3,"var(--mark)"],[-.2,"var(--grow)"]],col:v=>v>=.3?"var(--mark)":v<=-.2?"var(--grow)":"var(--muted)",fmt:v=>(v+1).toFixed(2)}],
       tip:i=>{const [st,tp]=state(i);return `<b>${D[i]}</b>：沪深300 <b>${Math.round(HS[i])}</b>${MAh[i]?`（${HS[i]>=MAh[i]?"年线上方":"年线下方"}）`:""}<br>国家队 <b style="color:${rg(NT[i]||0)}">${NT[i]==null?"—":yi(NT[i])+" 亿"}</b> · 红利 ETF ${DVv[i]==null?"—":`<b style="color:${rg(DVv[i])}">${yi(DVv[i])} 亿</b>`}${ARv[i]!=null?`<br>两市成交 ${Math.round(AM[D[i]]).toLocaleString()} 亿，是平时的 <b>${ARv[i].toFixed(2)}</b> 倍 → ${st}<br><b>参考：${tp}</b>`:""}`}})}),
-  viewN:()=>getJ("ndx.json").then(d=>{if(!d||!d.px_series)return;const X=d.px_series,D=X.map(r=>r[0]),DDm={},DVm={};(d.series||[]).forEach(r=>DDm[r[0]]=r[1]);(d.dev_series||[]).forEach(r=>DVm[r[0]]=r[1]*100);
+  viewN:()=>Promise.all([getJ("ndx.json"),secQ()]).then(([d,Q])=>{if(!d||!d.px_series)return;const X=d.px_series,D=X.map(r=>r[0]),DDm={},DVm={};(d.series||[]).forEach(r=>DDm[r[0]]=r[1]);(d.dev_series||[]).forEach(r=>DVm[r[0]]=r[1]*100);
     const id=mkAll("viewN","n","纳指一图看懂","① 纳指100（虚线是年线）；② 离最高点的回撤（只作参考，照常定投）；③ 离年线多远。");if(!id)return;
     const P=X.map(r=>r[1]),MA=X.map(r=>r[2]),DDv=D.map(t=>DDm[t]??null),DV=D.map(t=>DVm[t]??null);
     stackChart({id,title:"纳指一图看懂",dates:D,layers:[
       {t:"纳指100（虚线是年线）",h:150,vs:[{v:P,c:"var(--ink)",w:2},{v:MA,c:"var(--muted)",w:1.4,dash:"5 4"}],fmt:v=>Math.round(v)},
       {t:"离最高点的回撤（%）",h:90,v:DDv,c:"var(--ink)",lines:[[-10,"var(--muted)"],[-20,"var(--grow)"]],fmt:pctf},
-      {t:"离年线多远（%，0 线以上 = 在年线上方）",h:90,v:DV,c:"var(--div)",lines:[[0,"var(--muted)"]],fmt:pctf}],
+      {t:"离年线多远（%，0 线以上 = 在年线上方）",h:90,v:DV,c:"var(--div)",lines:[[0,"var(--muted)"]],fmt:pctf},
+      flowLayer(Q,D,["纳指"],"国内纳指 ETF 每天净申购")],
       tip:i=>`<b>${D[i]}</b>：纳指100 <b>${Math.round(P[i]).toLocaleString()}</b>${DDv[i]!=null?` · 离最高点 ${pctf(DDv[i])}`:""}${DV[i]!=null?` · 离年线 ${pctf(DV[i])}`:""}`})}),
 };
 // 轮动、宽基：两个板块放在同一张图里，创业板 / 科创、A500 / 沪深300 哪个子页都显示这张，不用切进去看（2026-11-30）
-function rotAll(root,key){return Promise.all([getJ("ratio.json"),getJ("kc.json")]).then(([A,B])=>{if(!A||!A.series)return;
+function rotAll(root,key){return Promise.all([getJ("ratio.json"),getJ("kc.json"),secQ()]).then(([A,B,Q])=>{if(!A||!A.series)return;
   const D=A.series.map(r=>r[0]),mk=d=>{const M={};(d&&d.series||[]).forEach(r=>M[r[0]]=r[1]);const TH=(d&&d.th_hist||[]).slice().sort((a,b)=>a[0]<b[0]?-1:1);
     const th=t=>{let x=null;for(const h of TH){if(h[0]<=t)x=h[1];else break}return x};const V=D.map(t=>M[t]??null),T=D.map((t,i)=>V[i]==null?null:th(t));
     return {V,T,L:k=>T.map(x=>x?x[k]:null),dist:V.map((v,i)=>v!=null&&T[i]?(v/T[i].mid-1)*100:null)}};
@@ -1875,9 +1884,10 @@ function rotAll(root,key){return Promise.all([getJ("ratio.json"),getJ("kc.json")
   stackChart({id,title:"轮动一图看懂",dates:D,layers:[
     {t:"创业板信号值和买卖线",h:150,vs:lines(C),fmt:v=>v.toFixed(3)},
     {t:"科创板信号值和买卖线（2020 起）",h:150,vs:lines(K),fmt:v=>v.toFixed(3)},
-    {t:"离中位数多远（%，<0 在买入区；黑 = 创业板，蓝 = 科创板）",h:100,vs:[{v:C.dist,c:"var(--ink)",w:1.8},{v:K.dist,c:"#3b6fb6",w:1.8}],lines:[[0,"var(--muted)"]],fmt:pctf}],
+    {t:"离中位数多远（%，<0 在买入区；黑 = 创业板，蓝 = 科创板）",h:100,vs:[{v:C.dist,c:"var(--ink)",w:1.8},{v:K.dist,c:"#3b6fb6",w:1.8}],lines:[[0,"var(--muted)"]],fmt:pctf},
+    flowLayer(Q,D,["创业板"],"创业板 ETF 每天净申购",70),flowLayer(Q,D,["科创50"],"科创50 ETF 每天净申购",70)],
     tip:i=>`<b>${D[i]}</b>：创业板 <b>${C.V[i]!=null?C.V[i].toFixed(4):"—"}</b> → ${zone(C.V[i],C.T[i])}${C.dist[i]!=null?`（离中位数 ${pctf(C.dist[i])}）`:""}<br>科创板 <b>${K.V[i]!=null?K.V[i].toFixed(4):"—"}</b> → ${zone(K.V[i],K.T[i])}${K.dist[i]!=null?`（离中位数 ${pctf(K.dist[i])}）`:""}`})})}
-function broadAll(root,key){return Promise.all([getJ("a500.json"),getJ("hs300.json"),getJ("etf300.json")]).then(([A,H,E])=>{if(!H||!H.series)return;
+function broadAll(root,key){return Promise.all([getJ("a500.json"),getJ("hs300.json"),getJ("etf300.json"),secQ()]).then(([A,H,E,Q])=>{if(!H||!H.series)return;
   const m=(arr,f=1)=>{const M={};(arr||[]).forEach(r=>M[r[0]]=r[1]*f);return M};const CA=m(A&&A.series),CH=m(H.series),DA=m(A&&A.dev_series,100),DH=m(H.dev_series,100),EP=m(H.erp_series),PX={},NT={};
   (E&&E.series||[]).forEach(r=>{PX[r[0]]=r[4];NT[r[0]]=r[2]});const D=H.series.map(r=>r[0]),g=M=>D.map(t=>M[t]??null);
   const id=mkAll(root,key,"宽基一图看懂（A500 + 沪深300）","① 沪深300；② 便宜指数（黑 = 沪深300，蓝 = A500；≥80 3 倍、60~80 2 倍、40~60 1 倍、20~40 0.6 倍、<20 0.3 倍）；③ 股债利差（越高越便宜）；④ 离年线多远（黑 = 沪深300，蓝 = A500）；⑤ 国家队手里的量排位（2023 起，≤20 少、看国家队卖）。两个指数结论总是一样，买其中一个就行。");if(!id)return;
@@ -1886,7 +1896,8 @@ function broadAll(root,key){return Promise.all([getJ("a500.json"),getJ("hs300.js
     {t:"便宜指数（0~100；黑 = 沪深300，蓝 = A500）",h:100,vs:[{v:g(CH),c:"var(--ink)",w:1.8},{v:g(CA),c:"#3b6fb6",w:1.8}],lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[40,"40"],[60,"60"],[80,"80"],[100,"100"]],bands:[[80,100,"var(--grow)","3 倍"],[0,20,"var(--mark)","0.3 倍"]],fmt:v=>Math.round(v)},
     {t:"股债利差（%，越高越便宜）",h:80,v:g(EP),c:"var(--grow)",fmt:v=>v.toFixed(1)},
     {t:"离年线多远（%，0 线以上 = 在年线上方；黑 = 沪深300，蓝 = A500）",h:80,vs:[{v:g(DH),c:"var(--ink)",w:1.6},{v:g(DA),c:"#3b6fb6",w:1.6}],lines:[[0,"var(--muted)"]],fmt:pctf},
-    {t:"国家队手里的量排位（0~100，≤20 少）",h:70,v:g(NT),c:"var(--ink)",lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[40,"40"],[100,"100"]],lines:[[20,"var(--mark)"],[40,"var(--grow)"]],fmt:v=>Math.round(v)}],
+    {t:"国家队手里的量排位（0~100，≤20 少）",h:70,v:g(NT),c:"var(--ink)",lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[40,"40"],[100,"100"]],lines:[[20,"var(--mark)"],[40,"var(--grow)"]],fmt:v=>Math.round(v)},
+    flowLayer(Q,D,["沪深300","A500"],"沪深300 + A500 ETF 每天净申购")],
     tip:i=>{const t=D[i],f=(M,k)=>M[t]!=null?k(M[t]):"—";return `<b>${t}</b>：沪深300 <b>${f(PX,Math.round)}</b> · 利差 ${f(EP,v=>v.toFixed(2)+"%")}<br>便宜指数 沪深300 <b>${f(CH,Math.round)}</b> / A500 <b>${f(CA,Math.round)}</b> · 离年线 ${f(DH,pctf)} / ${f(DA,pctf)}${NT[t]!=null?`<br>国家队手里的量排位 ${Math.round(NT[t])}`:""}`}})})}
 setInterval(()=>Object.keys(ALLS).forEach(v=>{const V=$(v);if(V&&V.offsetParent&&!V.__all){V.__all=1;try{ALLS[v]()}catch(e){console.error(e)}}}),500);
 
