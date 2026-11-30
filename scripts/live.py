@@ -112,7 +112,7 @@ def main():
         etfs.append({"code": sid[2:], "name": nm, "am": round((r.get("f6") or 0) / 1e8, 2),
                      "av": round(av, 2) if av else None})
     hs = by.get("000300", {})
-    sec = []
+    sec, sec_time = [], None
     try:
         if bk:
             raise RuntimeError("测试备用")
@@ -132,7 +132,7 @@ def main():
                         break
                     except Exception as e:  # noqa: BLE001
                         print("  行业", "流入" if po else "流出", "第", pn, "页失败：", e)
-                        time.sleep(2)
+                        time.sleep(3 + 4 * t)     # 东方财富对服务器限流，等久一点再试
                 time.sleep(0.5)
                 if x is None:
                     done[po] = True
@@ -155,13 +155,23 @@ def main():
             raise RuntimeError("东方财富行业资金没有数据")
         src.append("行业 东方财富")
     except Exception as e:  # noqa: BLE001
-        print("  东方财富行业资金取不到，改用新浪：", e)
+        print("  东方财富行业资金取不到：", e)
+        # 先用今天上一次取到的申万一级（新浪的行业分法不一样，看着对不上，只在今天一次都没取到时才用）
         try:
-            sec = sina_sec()
-            src.append("行业 新浪")
-        except Exception as e2:  # noqa: BLE001
-            print("  新浪行业资金也取不到：", e2)
-    out = {"time": now.strftime("%Y-%m-%d %H:%M"), "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "sec": sec}
+            old = json.load(open(OUT, encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            old = {}
+        if old.get("sec") and "行业 东方财富" in (old.get("src") or "") and (old.get("time") or "")[:10] == today:
+            sec = old["sec"]
+            src.append("行业 东方财富（" + (old.get("sec_time") or old["time"])[11:] + " 的）")
+            sec_time = old.get("sec_time") or old["time"]
+        else:
+            try:
+                sec = sina_sec()
+                src.append("行业 新浪")
+            except Exception as e2:  # noqa: BLE001
+                print("  新浪行业资金也取不到：", e2)
+    out = {"time": now.strftime("%Y-%m-%d %H:%M"), "sec_time": sec_time or now.strftime("%Y-%m-%d %H:%M"), "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "sec": sec}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False)
     print("今天盘中快照：", out["time"], out["src"], "ETF", [(e["code"], e["am"], e["av"]) for e in etfs], "行业", len(sec))
