@@ -1814,10 +1814,10 @@ const ALLS={
       {t:"见顶灯亮几个（7 个，≥3 顶部）",h:70,kind:"bar",v:S.map(r=>r[4]),lo:0,hi:7,ticks:[[0,"0"],[3,"3"],[7,"7"]],lines:[[3,"var(--mark)"]],col:v=>v>=3?"var(--mark)":"color-mix(in srgb,var(--mark) 40%,transparent)",fmt:v=>String(v)},
       {t:"方向回升几个（3 个）",h:60,kind:"bar",v:S.map(r=>(r[6]||"").split("").filter(c=>c==="1").length),lo:0,hi:3,ticks:[[0,"0"],[3,"3"]],col:()=>"var(--div)",fmt:v=>String(v)}],
       tip:i=>{const r=S[i];return `<b>${r[0]}</b>：沪深300 <b>${Math.round(r[2])}</b> · 区间 <b>${ZN[r[1]]}</b><br>见底灯 ${r[3]}/6 · 见顶灯 ${r[4]}/7 · 方向回升 ${(r[6]||"").split("").filter(c=>c==="1").length}/3`}})}),
-  viewRot:()=>rotAll("viewRot","ratio.json","rc","创业板50 ÷ 红利低波100"),
-  viewKc:()=>rotAll("viewKc","kc.json","rk","科创50 ÷ 红利低波100"),
-  viewA:()=>broadAll("viewA","a500.json","ba","A500"),
-  viewH:()=>broadAll("viewH","hs300.json","bh","沪深300"),
+  viewRot:()=>rotAll("viewRot","rc"),
+  viewKc:()=>rotAll("viewKc","rk"),
+  viewA:()=>broadAll("viewA","ba"),
+  viewH:()=>broadAll("viewH","bh"),
   viewG:()=>Promise.all([getJ("goldmodel.json"),getJ("gold.json")]).then(([M,g])=>{if(!M||!M.series)return;const S=M.series,D=S.map(r=>r[0]),DD={};(g&&g.series||[]).forEach(r=>DD[r[0]]=r[1]);
     const id=mkAll("viewG","g","黄金一图看懂","① 黄金（虚线是年线）；② 离年线多远（高 25% 以上暂停、30% 以上卖 1/3；低 5% 以上 1.5 倍）；③ 离最高点多远（≥15% 且在 10 个月线下方先等等）；④ SPDR 黄金 ETF 持仓（吨，60 日减少 ≥8% 是恐慌撤出、可以多买）；⑤ 波动率（≥30% 先少买）。");if(!id)return;
     const P=S.map(r=>r[1]),MA=S.map(r=>r[2]),DV=S.map(r=>r[2]?(r[1]/r[2]-1)*100:null),DDv=D.map(t=>DD[t]??null);
@@ -1837,25 +1837,31 @@ const ALLS={
       {t:"离年线多远（%）",h:90,kind:"bar",v:DV,col:v=>v>=0?"var(--mark)":"var(--grow)",fmt:pctf}],
       tip:i=>`<b>${D[i]}</b>：纳指100 <b>${Math.round(P[i]).toLocaleString()}</b>${DDv[i]!=null?` · 离最高点 ${pctf(DDv[i])}`:""}${DV[i]!=null?` · 离年线 ${pctf(DV[i])}`:""}`})}),
 };
-function rotAll(root,file,key,nm){return getJ(file).then(d=>{if(!d||!d.series)return;const S=d.series,D=S.map(r=>r[0]),V=S.map(r=>r[1]),TH=(d.th_hist||[]).slice().sort((a,b)=>a[0]<b[0]?-1:1);
-  const th=t=>{let x=null;for(const h of TH){if(h[0]<=t)x=h[1];else break}return x||(TH[0]||[])[1]||null};const T=D.map(th);
-  const id=mkAll(root,key,(root==="viewKc"?"科创板":"创业板")+"轮动一图看懂",`① 信号值 = ${nm}，线从下往上：翻倍线、加大线、中位数（以下每周买）、三档卖出线（每半年按 10 年分位重算）；② 离中位数多远（%，低于 0 = 在买入区）。`);if(!id)return;
-  const L=k=>T.map(x=>x?x[k]:null);
+// 轮动、宽基：两个板块放在同一张图里，创业板 / 科创、A500 / 沪深300 哪个子页都显示这张，不用切进去看（2026-11-30）
+function rotAll(root,key){return Promise.all([getJ("ratio.json"),getJ("kc.json")]).then(([A,B])=>{if(!A||!A.series)return;
+  const D=A.series.map(r=>r[0]),mk=d=>{const M={};(d&&d.series||[]).forEach(r=>M[r[0]]=r[1]);const TH=(d&&d.th_hist||[]).slice().sort((a,b)=>a[0]<b[0]?-1:1);
+    const th=t=>{let x=null;for(const h of TH){if(h[0]<=t)x=h[1];else break}return x};const V=D.map(t=>M[t]??null),T=D.map((t,i)=>V[i]==null?null:th(t));
+    return {V,T,L:k=>T.map(x=>x?x[k]:null),dist:V.map((v,i)=>v!=null&&T[i]?(v/T[i].mid-1)*100:null)}};
+  const C=mk(A),K=mk(B);
+  const zone=(v,t)=>!t||v==null?"—":v<t.dbl?"翻倍区":v<t.day?"加大区":v<t.mid?"每周买":v>=t.s3?"过第三档卖出线":v>=t.s2?"过第二档卖出线":v>=t.s1?"过第一档卖出线":"暂停区";
+  const lines=X=>[{v:X.V,c:"var(--ink)",w:2},{v:X.L("dbl"),c:"var(--grow)",w:1.2,dash:"2 3"},{v:X.L("day"),c:"var(--grow)",w:1.2,dash:"5 4"},{v:X.L("mid"),c:"var(--muted)",w:1.4,dash:"6 4"},{v:X.L("s1"),c:"var(--mark)",w:1.2,dash:"5 4"},{v:X.L("s2"),c:"var(--mark)",w:1.2,dash:"3 3"},{v:X.L("s3"),c:"var(--mark)",w:1.2,dash:"2 3"}];
+  const id=mkAll(root,key,"轮动一图看懂（创业板 + 科创板）","① 创业板信号值 = 创业板50 ÷ 红利低波100；② 科创板信号值 = 科创50 ÷ 红利低波100。线从下往上：翻倍线、加大线、中位数（以下每周买）、三档卖出线（每半年按 10 年分位重算）。③ 两个各离自己的中位数多远（%，低于 0 = 在买入区），黑线创业板、蓝线科创板。");if(!id)return;
   stackChart({id,title:"轮动一图看懂",dates:D,layers:[
-    {t:`信号值（${nm}）和买卖线`,h:170,vs:[{v:V,c:"var(--ink)",w:2},{v:L("dbl"),c:"var(--grow)",w:1.2,dash:"2 3"},{v:L("day"),c:"var(--grow)",w:1.2,dash:"5 4"},{v:L("mid"),c:"var(--muted)",w:1.4,dash:"6 4"},{v:L("s1"),c:"var(--mark)",w:1.2,dash:"5 4"},{v:L("s2"),c:"var(--mark)",w:1.2,dash:"3 3"},{v:L("s3"),c:"var(--mark)",w:1.2,dash:"2 3"}],fmt:v=>v.toFixed(3)},
-    {t:"离中位数多远（%，<0 在买入区）",h:100,kind:"bar",v:V.map((v,i)=>T[i]?(v/T[i].mid-1)*100:null),col:v=>v<0?"var(--grow)":"var(--mark)",fmt:pctf}],
-    tip:i=>{const t=T[i],v=V[i],z=!t?"":v<t.dbl?"翻倍区":v<t.day?"加大区":v<t.mid?"每周买":v>=t.s3?"过第三档卖出线":v>=t.s2?"过第二档卖出线":v>=t.s1?"过第一档卖出线":"暂停区（中位数以上）";
-      return `<b>${D[i]}</b>：信号值 <b>${v.toFixed(4)}</b> → ${z}${t?`<br>买入线 中位数 ${t.mid} / 加大 ${t.day} / 翻倍 ${t.dbl} · 卖出 ${t.s1} / ${t.s2} / ${t.s3}`:""}`}})})}
-function broadAll(root,file,key,nm){return Promise.all([getJ(file),getJ("etf300.json")]).then(([d,E])=>{if(!d||!d.series)return;const C={},DV={},EP={},PX={},NT={};
-  d.series.forEach(r=>C[r[0]]=r[1]);(d.dev_series||[]).forEach(r=>DV[r[0]]=r[1]*100);(d.erp_series||[]).forEach(r=>EP[r[0]]=r[1]);(E&&E.series||[]).forEach(r=>{PX[r[0]]=r[4];NT[r[0]]=r[2]});
-  const D=d.series.map(r=>r[0]),id=mkAll(root,key,nm+"一图看懂",`① 沪深300（宽基两个指数结论总是一样，走势用沪深300）；② ${nm}便宜指数（≥80 3 倍、60~80 2 倍、40~60 1 倍、20~40 0.6 倍、<20 0.3 倍）；③ 股债利差（越高越便宜）；④ 离年线多远；⑤ 国家队手里的量排位（2023 起，≤20 少、看国家队卖）。`);if(!id)return;
-  stackChart({id,title:nm+"一图看懂",dates:D,layers:[
-    {t:"沪深300",h:140,v:D.map(t=>PX[t]??null),c:"var(--ink)",fmt:v=>Math.round(v)},
-    {t:`${nm}便宜指数（0~100，越高越便宜）`,h:100,v:D.map(t=>C[t]),c:"var(--div)",lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[40,"40"],[60,"60"],[80,"80"],[100,"100"]],bands:[[80,100,"var(--grow)","3 倍"],[0,20,"var(--mark)","0.3 倍"]],fmt:v=>Math.round(v)},
-    {t:"股债利差（%，越高越便宜）",h:80,v:D.map(t=>EP[t]??null),c:"var(--grow)",fmt:v=>v.toFixed(1)},
-    {t:"离年线多远（%）",h:80,kind:"bar",v:D.map(t=>DV[t]??null),col:v=>v>=0?"var(--mark)":"var(--grow)",fmt:pctf},
-    {t:"国家队手里的量排位（0~100，≤20 少）",h:70,v:D.map(t=>NT[t]??null),c:"var(--ink)",lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[40,"40"],[100,"100"]],lines:[[20,"var(--mark)"],[40,"var(--grow)"]],fmt:v=>Math.round(v)}],
-    tip:i=>{const t=D[i];return `<b>${t}</b>：${PX[t]!=null?`沪深300 <b>${Math.round(PX[t])}</b> · `:""}便宜指数 <b>${Math.round(C[t])}</b>${EP[t]!=null?` · 利差 ${EP[t].toFixed(2)}%`:""}${DV[t]!=null?` · 离年线 ${pctf(DV[t])}`:""}${NT[t]!=null?`<br>国家队手里的量排位 ${Math.round(NT[t])}`:""}`}})})}
+    {t:"创业板信号值和买卖线",h:150,vs:lines(C),fmt:v=>v.toFixed(3)},
+    {t:"科创板信号值和买卖线（2020 起）",h:150,vs:lines(K),fmt:v=>v.toFixed(3)},
+    {t:"离中位数多远（%，<0 在买入区；黑 = 创业板，蓝 = 科创板）",h:100,vs:[{v:C.dist,c:"var(--ink)",w:1.8},{v:K.dist,c:"#3b6fb6",w:1.8}],lines:[[0,"var(--muted)"]],fmt:pctf}],
+    tip:i=>`<b>${D[i]}</b>：创业板 <b>${C.V[i]!=null?C.V[i].toFixed(4):"—"}</b> → ${zone(C.V[i],C.T[i])}${C.dist[i]!=null?`（离中位数 ${pctf(C.dist[i])}）`:""}<br>科创板 <b>${K.V[i]!=null?K.V[i].toFixed(4):"—"}</b> → ${zone(K.V[i],K.T[i])}${K.dist[i]!=null?`（离中位数 ${pctf(K.dist[i])}）`:""}`})})}
+function broadAll(root,key){return Promise.all([getJ("a500.json"),getJ("hs300.json"),getJ("etf300.json")]).then(([A,H,E])=>{if(!H||!H.series)return;
+  const m=(arr,f=1)=>{const M={};(arr||[]).forEach(r=>M[r[0]]=r[1]*f);return M};const CA=m(A&&A.series),CH=m(H.series),DA=m(A&&A.dev_series,100),DH=m(H.dev_series,100),EP=m(H.erp_series),PX={},NT={};
+  (E&&E.series||[]).forEach(r=>{PX[r[0]]=r[4];NT[r[0]]=r[2]});const D=H.series.map(r=>r[0]),g=M=>D.map(t=>M[t]??null);
+  const id=mkAll(root,key,"宽基一图看懂（A500 + 沪深300）","① 沪深300；② 便宜指数（黑 = 沪深300，蓝 = A500；≥80 3 倍、60~80 2 倍、40~60 1 倍、20~40 0.6 倍、<20 0.3 倍）；③ 股债利差（越高越便宜）；④ 离年线多远（黑 = 沪深300，蓝 = A500）；⑤ 国家队手里的量排位（2023 起，≤20 少、看国家队卖）。两个指数结论总是一样，买其中一个就行。");if(!id)return;
+  stackChart({id,title:"宽基一图看懂",dates:D,layers:[
+    {t:"沪深300",h:140,v:g(PX),c:"var(--ink)",fmt:v=>Math.round(v)},
+    {t:"便宜指数（0~100；黑 = 沪深300，蓝 = A500）",h:100,vs:[{v:g(CH),c:"var(--ink)",w:1.8},{v:g(CA),c:"#3b6fb6",w:1.8}],lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[40,"40"],[60,"60"],[80,"80"],[100,"100"]],bands:[[80,100,"var(--grow)","3 倍"],[0,20,"var(--mark)","0.3 倍"]],fmt:v=>Math.round(v)},
+    {t:"股债利差（%，越高越便宜）",h:80,v:g(EP),c:"var(--grow)",fmt:v=>v.toFixed(1)},
+    {t:"离年线多远（%；黑 = 沪深300，蓝 = A500）",h:80,vs:[{v:g(DH),c:"var(--ink)",w:1.6},{v:g(DA),c:"#3b6fb6",w:1.6}],lines:[[0,"var(--muted)"]],fmt:pctf},
+    {t:"国家队手里的量排位（0~100，≤20 少）",h:70,v:g(NT),c:"var(--ink)",lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[40,"40"],[100,"100"]],lines:[[20,"var(--mark)"],[40,"var(--grow)"]],fmt:v=>Math.round(v)}],
+    tip:i=>{const t=D[i],f=(M,k)=>M[t]!=null?k(M[t]):"—";return `<b>${t}</b>：沪深300 <b>${f(PX,Math.round)}</b> · 利差 ${f(EP,v=>v.toFixed(2)+"%")}<br>便宜指数 沪深300 <b>${f(CH,Math.round)}</b> / A500 <b>${f(CA,Math.round)}</b> · 离年线 ${f(DH,pctf)} / ${f(DA,pctf)}${NT[t]!=null?`<br>国家队手里的量排位 ${Math.round(NT[t])}`:""}`}})})}
 setInterval(()=>Object.keys(ALLS).forEach(v=>{const V=$(v);if(V&&V.offsetParent&&!V.__all){V.__all=1;try{ALLS[v]()}catch(e){console.error(e)}}}),500);
 
 const TIDY={
