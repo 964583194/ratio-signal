@@ -1,0 +1,34 @@
+name: 今天盘中快照（资金页，实验）
+
+# 资金页"今天盘中"：手机直接取东方财富取不到时，读这份服务器快照。
+# 主要靠 cron-job.org 在尾盘触发（14:30、14:45、14:55、15:05）；GitHub 自带定时常晚，只作兜底。
+on:
+  schedule:
+    - cron: "33 6 * * 1-5"    # 北京时间 14:33（兜底）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live
+  cancel-in-progress: true
+
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: 抓快照
+        run: python scripts/live.py
+      - name: 提交
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/live.json
+          git commit -m "今天盘中快照 $(TZ=Asia/Shanghai date '+%F %H:%M')" || exit 0
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
