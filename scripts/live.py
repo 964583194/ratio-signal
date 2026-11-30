@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "live.json")
 ETF = [("1.510300", "华泰柏瑞"), ("1.510310", "易方达"), ("1.510330", "华夏"), ("0.159919", "嘉实")]
 REF = "https://quote.eastmoney.com/"
+SW1 = set(["农林牧渔","基础化工","钢铁","有色金属","电子","汽车","家用电器","食品饮料","纺织服饰","轻工制造","医药生物","公用事业","交通运输","房地产","商贸零售","社会服务","银行","非银金融","综合","建筑材料","建筑装饰","电力设备","机械设备","国防军工","计算机","传媒","通信","煤炭","石油石化","环保","美容护理"])   # 申万一级行业
 
 
 def _get(path, q, hosts):
@@ -114,11 +115,18 @@ def main():
     try:
         if bk:
             raise RuntimeError("测试备用")
-        c = _get("/api/qt/clist/get", {"pn": 1, "pz": 200, "po": 1, "np": 1, "fltt": 2, "invt": 2, "fid": "f62",
-                 "fs": "m:90 t:2", "fields": "f12,f14,f3,f62", "ut": "b2884a393a59ad64002292a3e90d46a5"},
-                 ("push2", "82.push2", "push2delay"))
+        rows = []
+        for pn in range(1, 9):     # 一页最多 100 个，翻页拿全
+            c = _get("/api/qt/clist/get", {"pn": pn, "pz": 100, "po": 1, "np": 1, "fltt": 2, "invt": 2, "fid": "f62",
+                     "fs": "m:90 t:2", "fields": "f12,f14,f3,f62", "ut": "b2884a393a59ad64002292a3e90d46a5"},
+                     ("push2", "82.push2", "push2delay"))
+            x = (c.get("data") or {}).get("diff") or []
+            rows += x
+            if len(x) < 100:
+                break
+        one = [r for r in rows if r.get("f14") in SW1]      # 只留申万一级 31 个行业（一二三级混在一起会重叠）
         sec = [{"n": r["f14"], "c": r["f3"], "v": round(r["f62"] / 1e8, 2)}
-               for r in (c.get("data") or {}).get("diff") or [] if isinstance(r.get("f62"), (int, float))]
+               for r in (one if len(one) >= 20 else rows) if isinstance(r.get("f62"), (int, float))]
         if not sec:
             raise RuntimeError("东方财富行业资金没有数据")
         src.append("行业 东方财富")
