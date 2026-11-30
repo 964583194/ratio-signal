@@ -430,8 +430,25 @@ def run_bond():
         "series": [[d, round(v, 4)] for d, v in zip(dates[i0:], Y[i0:])],
         "dev_series": [[dates[k], round(pct1[k], 4)] for k in range(i0, len(Y)) if pct1[k] is not None],
         "cheap_series": [[dates[k], round(cheap[k], 1)] for k in range(i0, len(Y)) if cheap[k] is not None],
+        # 债基走势（2026-11-30，给"债基一图看懂"用）：按十年国债推算的指数（起点 100），和实际债基 017837 的复权净值（按它第一天对齐到推算指数）
+        "idx_series": [[d, round(v / P[0] * 100, 3)] for d, v in zip(dates[i0:], P)],
+        "fund_series": _bond_fund(dates[i0:], [v / P[0] * 100 for v in P]),
     }
     dump("bond.json", data)
+
+
+def _bond_fund(dates, idx, code="017837"):
+    """我的基金缓存里的博时中债7-10政金债复权净值；没有就空"""
+    try:
+        with open(os.path.join(ROOT, "data", "raw", "myfunds_nav.json"), encoding="utf-8") as fh:
+            nav = dict(json.load(fh).get(code) or [])
+    except Exception:  # noqa: BLE001
+        return []
+    ds = [d for d in dates if d in nav]
+    if not ds:
+        return []
+    base = idx[dates.index(ds[0])] / nav[ds[0]]
+    return [[d, round(nav[d] * base, 3)] for d in ds]
 
 
 def run():

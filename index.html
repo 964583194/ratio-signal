@@ -649,12 +649,14 @@ function stackChart(cfg){
 const ma250=v=>{const o=[];let a=0;v.forEach((x,i)=>{a+=x;if(i>=250)a-=v[i-250];o.push(i>=249?a/250:null)});return o};
 function bondAll(d){
   const D=d.series.map(r=>r[0]),Y=d.series.map(r=>r[1]),M=ma250(Y),V=Y.map((y,i)=>M[i]==null?null:Math.round((y-M[i])*1000)/10),C=d.cheap_series.map(r=>r[1]);
+  const IX={},FD={};(d.idx_series||[]).forEach(r=>IX[r[0]]=r[1]);(d.fund_series||[]).forEach(r=>FD[r[0]]=r[1]);const F0=(d.fund_series||[]).length?d.fund_series[0][0]:"9999",I=D.map(t=>t<F0?(IX[t]??null):(FD[t]??null)),Fx=D.map(t=>t>=F0);
   const zn=c=>c>=75?"便宜，可以多加":c<25?"偏贵，不加":"照常";
   stackChart({id:"b_allc",title:"债基一图看懂",dates:D,layers:[
+    {t:"债基走势（2023-03 起是实际债基 017837 复权净值，之前按十年国债推算）",h:150,v:I,c:"var(--ink)",fmt:v=>v.toFixed(1)},
     {t:"十年国债收益率（%，虚线是年线；利率越高，债越便宜）",h:150,vs:[{v:Y,c:"var(--ink)",w:2},{v:M,c:"var(--muted)",w:1.4,dash:"5 4"}],fmt:v=>v.toFixed(2)},
     {t:"比年线高 / 低多少（bp，绿 = 高、债便宜；红 = 低、债贵）",h:100,kind:"bar",v:V,col:v=>v>=0?"var(--grow)":"var(--mark)",lines:[[15,"var(--grow)"],[-15,"var(--mark)"]],fmt:v=>(v>0?"+":"")+Math.round(v)},
     {t:"债券便宜指数（0~100，≥75 便宜、<25 偏贵）",h:100,v:C,c:"var(--div)",lo:0,hi:100,ticks:[[0,"0"],[25,"25"],[75,"75"],[100,"100"]],bands:[[75,100,"var(--grow)","便宜"],[0,25,"var(--mark)","偏贵"]],fmt:v=>Math.round(v)}],
-    tip:i=>`<b>${D[i]}</b>：十年国债 <b>${Y[i].toFixed(3)}%</b>${M[i]!=null?`（年线 ${M[i].toFixed(3)}%，${V[i]>=0?"高":"低"} ${Math.abs(V[i]).toFixed(0)}bp）`:""} · 便宜指数 <b>${Math.round(C[i])}</b> → ${zn(C[i])}`});
+    tip:i=>`<b>${D[i]}</b>：${I[i]!=null?`债基走势 ${I[i].toFixed(2)}（${Fx[i]?"实际净值":"推算"}）<br>`:""}十年国债 <b>${Y[i].toFixed(3)}%</b>${M[i]!=null?`（年线 ${M[i].toFixed(3)}%，${V[i]>=0?"高":"低"} ${Math.abs(V[i]).toFixed(0)}bp）`:""} · 便宜指数 <b>${Math.round(C[i])}</b> → ${zn(C[i])}`});
 }
 function bankAll(d,b){
   const D=d.px_series.map(r=>r[0]),P=d.px_series.map(r=>r[1]),M=d.ma_series.map(r=>r[1]),C=d.series.map(r=>r[1]),SP=d.sp_series.map(r=>r[1]);
