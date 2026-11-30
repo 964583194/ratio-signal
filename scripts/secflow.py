@@ -84,7 +84,11 @@ def fetch(Z):
     names, sh, nav = Z.setdefault("names", {}), Z.setdefault("shares", {}), Z.setdefault("nav", {})
     done = set(Z.setdefault("sse_days", []))
     wd = S._wdays(SINCE)
-    todo = wd[-5:] + [d for d in reversed(wd[:-5]) if d not in done][:PER_RUN]
+    # 补历史的顺序（2026-11-30 改）：先每月一天、再每周一天、最后补每天——这样几次更新后近 1 周 / 4 周 / 3 个月就大致准了；
+    # 没抓的日子，进出会算进下一个有数的日子里，所以先疏后密不影响合计
+    rest = [(i, d) for i, d in enumerate(wd[:-5]) if d not in done]
+    pri = sorted(rest, key=lambda t: (0 if (len(wd) - 1 - t[0]) % 20 == 0 else 1 if (len(wd) - 1 - t[0]) % 5 == 0 else 2, -t[0]))
+    todo = wd[-5:] + [d for _, d in pri][:PER_RUN]
     t0, ok = time.time(), 0
     for d in todo:
         d, rows = _sse(d)
