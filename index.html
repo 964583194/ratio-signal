@@ -327,15 +327,6 @@
   <b>显示的是 <span class="num" id="dStaleDate"></span> 的评分，已经 <span class="num" id="dStaleDays"></span> 天没有更新。</b>
   <p class="note" style="margin-top:4px">可能是节假日休市，也可能是自动更新失败。</p>
 </section>
-<section class="panel" id="dvAll">
-  <h2>红利一图看懂<button type="button" class="bigbtn" id="dvSvgbig">⤢ 横屏看大图</button></h2>
-  <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 红利低波100 走势，底边红色小刻度是实际下单的日子、绿色小三角是减仓；② 执行用的评分，背景是档位（≤6 减仓、6~8 少买 0.3、8~12 少买 / 正常、≥12 多买 / 加码）；③ 每天下单多少钱、攒着还没买的钱（连跌 2 天后一起买）；④ 红利位置（股息率、股债利差在近 5 年的位置，≥60% 便宜，每周一个点）；⑤ 便宜灯亮几个（评分 ≥12、位置便宜、估值不贵、利差高、技术超卖、风格偏弱，亮 3 个以上回测一年后 98% 上涨）；⑥ 60 多只红利 ETF 每天合计进出（2023 年起）。点图看当天数字。</p></details>
-  <div class="ranges" id="dvX" style="margin-bottom:4px" aria-label="看哪个指数"><button type="button" data-x="100" aria-pressed="true">红利低波100</button><button type="button" data-x="50">红利低波50（只看）</button></div>
-  <p class="note" id="dvXn" hidden style="margin:0 0 4px">红利低波50 只看：同一套评分、换档、减仓和便宜灯；下单清单、邮件还是按红利低波100。</p>
-  <div class="ranges" id="dvR" style="margin-bottom:4px;flex-wrap:wrap"><button type="button" data-n="66">3个月</button><button type="button" data-n="130">半年</button><button type="button" data-n="ytd">今年</button><button type="button" data-n="250" aria-pressed="true">1年</button><button type="button" data-n="750">3年</button><button type="button" data-n="all">全部</button></div>
-  <svg class="chart dv" id="dvSvg" viewBox="0 0 720 920" role="img" style="touch-action:pan-y;width:100%;height:auto"></svg>
-  <p class="note" id="dvTip" style="min-height:2.6em;margin:4px 0 0">加载中</p>
-</section>
 <section class="panel" id="dScore">
   <div style="text-align:right;margin:-6px 0 8px"><button type="button" class="bigbtn" style="float:none" onclick="shareImg('div')">生成分享图</button></div>
   <div class="kv5">
@@ -359,6 +350,15 @@
       <p class="note" id="dFlow" style="display:none;margin-top:4px"></p>
     </div>
   </div>
+</section>
+<section class="panel" id="dvAll">
+  <h2>红利一图看懂<button type="button" class="bigbtn" id="dvSvgbig">⤢ 横屏看大图</button></h2>
+  <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 红利低波100 走势，底边红色小刻度是实际下单的日子、绿色小三角是减仓；② 执行用的评分，背景是档位（≤6 减仓、6~8 少买 0.3、8~12 少买 / 正常、≥12 多买 / 加码）；③ 每天下单多少钱、攒着还没买的钱（连跌 2 天后一起买）；④ 红利位置（股息率、股债利差在近 5 年的位置，≥60% 便宜，每周一个点）；⑤ 便宜灯亮几个（评分 ≥12、位置便宜、估值不贵、利差高、技术超卖、风格偏弱，亮 3 个以上回测一年后 98% 上涨）；⑥ 60 多只红利 ETF 每天合计进出（2023 年起）。点图看当天数字。</p></details>
+  <div class="ranges" id="dvX" style="margin-bottom:4px" aria-label="看哪个指数"><button type="button" data-x="100" aria-pressed="true">红利低波100</button><button type="button" data-x="50">红利低波50（只看）</button></div>
+  <p class="note" id="dvXn" hidden style="margin:0 0 4px">红利低波50 只看：同一套评分、换档、减仓和便宜灯；下单清单、邮件还是按红利低波100。</p>
+  <div class="ranges" id="dvR" style="margin-bottom:4px;flex-wrap:wrap"><button type="button" data-n="66">3个月</button><button type="button" data-n="130">半年</button><button type="button" data-n="ytd">今年</button><button type="button" data-n="250" aria-pressed="true">1年</button><button type="button" data-n="750">3年</button><button type="button" data-n="all">全部</button></div>
+  <svg class="chart dv" id="dvSvg" viewBox="0 0 720 920" role="img" style="touch-action:pan-y;width:100%;height:auto"></svg>
+  <p class="note" id="dvTip" style="min-height:2.6em;margin:4px 0 0">加载中</p>
 </section>
 <section class="panel">
   <h2>近半个月每天怎么买</h2>
