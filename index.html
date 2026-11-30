@@ -612,7 +612,8 @@ function stackChart(cfg){
     const ln=(y,c,wd,da)=>`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="${wd}" ${da?`stroke-dasharray="${da}"`:""}/>`,tx=(X,Y,t,a,st)=>`<text x="${X}" y="${Y}" text-anchor="${a||"end"}" ${st?`style="${st}"`:""}>${t}</text>`;
     let s=`<style>svg.stk text{font-size:${fs}px;fill:var(--muted)}svg.stk .t{fill:var(--ink);font-weight:700}</style>`,top=34*k;const P=[];
     cfg.layers.forEach((Ly,li)=>{const T=[top,Ly.h*k];P.push(T);top+=(Ly.h+40)*k;
-      const vs=(Ly.vs||[{v:Ly.v,c:Ly.c||"var(--ink)",w:2}]).map(z=>({...z,v:z.v.slice(k0)})),all=vs.flatMap(z=>z.v).filter(v=>v!=null);
+      const vs=(Ly.vs||[{v:Ly.v,c:Ly.c||"var(--ink)",w:2}]).map(z=>({...z,v:z.v.slice(k0)}));
+      const all=Ly.kind==="stack"?vs[0].v.flatMap((_,i)=>{let p=0,q=0;vs.forEach(z=>{const v=z.v[i]||0;v>0?p+=v:q+=v});return [p,q]}):vs.flatMap(z=>z.v).filter(v=>v!=null);
       let lo=Ly.lo,hi=Ly.hi;if(lo==null||hi==null){const a=Math.min(...all),b=Math.max(...all),p=(b-a)*.06||1;lo=lo??(Ly.kind==="bar"?Math.min(0,a)-p:a-p);hi=hi??(Ly.kind==="bar"?Math.max(0,b)+p:b+p)}
       const yx=v=>T[0]+T[1]-(v-lo)/(hi-lo)*T[1];
       s+=`<text class="t" x="4" y="${T[0]-10}">${["①","②","③","④","⑤","⑥"][li]} ${Ly.t}</text>`;
@@ -620,9 +621,12 @@ function stackChart(cfg){
       if(Ly.ticks)Ly.ticks.forEach(([v,t])=>{if(v<lo||v>hi)return;const y=yx(v);s+=ln(y,"var(--div)",.5)+tx(L-4,y+4,t)});
       else{let st=niceStep(hi-lo);if((hi-lo)/st>4)st*=2;for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st){const y=yx(v);s+=ln(y,"var(--div)",.5)+tx(L-4,y+4,Ly.fmt?Ly.fmt(v):+v.toFixed(2))}}
       (Ly.lines||[]).forEach(([v,c])=>{if(v>=lo&&v<=hi)s+=ln(yx(v),c,1,"5 4")});
-      if(Ly.kind==="bar"){const y0=yx(0);s+=ln(y0,"var(--muted)",.8);vs[0].v.forEach((v,i)=>{if(v==null||!v)return;const y=yx(v);s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${Math.min(y,y0)}" height="${Math.max(.5,Math.abs(y-y0))}" fill="${Ly.col?Ly.col(v):"var(--ink)"}" opacity=".85"/>`})}
+      if(Ly.kind==="stack"){const y0=yx(0);s+=ln(y0,"var(--muted)",.8);vs[0].v.forEach((_,i)=>{let p=0,q=0;vs.forEach(z=>{const v=z.v[i];if(!v)return;const a=v>0?p:q,b=a+v;v>0?p=b:q=b;
+          const ya=yx(a),yb=yx(b);s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${Math.min(ya,yb)}" height="${Math.max(.4,Math.abs(yb-ya))}" fill="${z.c}"/>`})});
+        if(Ly.legend)s+=Ly.legend.map(([c,t],j)=>`<rect x="${W-Rr-(Ly.legend.length-j)*92}" y="${T[0]-20}" width="10" height="10" fill="${c}"/><text x="${W-Rr-(Ly.legend.length-j)*92+14}" y="${T[0]-11}" text-anchor="start">${t}</text>`).join("")}
+      else if(Ly.kind==="bar"){const y0=yx(0);s+=ln(y0,"var(--muted)",.8);vs[0].v.forEach((v,i)=>{if(v==null||!v)return;const y=yx(v);s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${Math.min(y,y0)}" height="${Math.max(.5,Math.abs(y-y0))}" fill="${Ly.col?Ly.col(v):"var(--ink)"}" opacity=".85"/>`})}
       else vs.forEach(z=>{s+=`<polyline fill="none" stroke="${z.c}" stroke-width="${z.w||2}" ${z.dash?`stroke-dasharray="${z.dash}"`:""} points="${z.v.map((v,i)=>v==null?null:x(i)+","+yx(v)).filter(Boolean).join(" ")}"/>`});
-      const lv=vs[0].v[n-1];if(lv!=null)s+=`<text x="${x(n-1)}" y="${yx(lv)-6}" text-anchor="end" class="t">${Ly.fmt?Ly.fmt(lv):+lv.toFixed(2)}</text>`;
+      const lv=Ly.kind==="stack"?vs.reduce((p,z)=>p+(z.v[n-1]||0),0):vs[0].v[n-1];if(lv!=null)s+=`<text x="${x(n-1)}" y="${yx(lv)-6}" text-anchor="end" class="t">${Ly.fmt?Ly.fmt(lv):+lv.toFixed(2)}</text>`;
     });
     const last=P[P.length-1],step=Math.ceil(n/7);D.forEach((d,i)=>{if((n-1-i)%step===0)s+=tx(x(i),last[0]+last[1]+fs+6,n>260?d.slice(2,7):d.slice(5),i===n-1?"end":"middle")});
     s+=`<line class="stc" x1="0" x2="0" y1="${P[0][0]}" y2="${last[0]+last[1]}" stroke="var(--ink)" stroke-width=".8" stroke-dasharray="3 3" visibility="hidden"/>`;
@@ -1139,10 +1143,14 @@ function ntf3(S,G,E,TT,V,GX){
     const yx=(v,lo,hi,[t,h])=>t+h-(v-lo)/(hi-lo)*h;
     // ① 沪深300
     const HS=IX==="沪深300",gx=HS?null:GX[IX],GK=r=>gi[r[0]];
-    const px=R.map(r=>HS?r[4]:(gx.p[GK(r)]??null)),pv=px.filter(v=>v!=null),plo=Math.min(...pv),phi=Math.max(...pv),pp=(phi-plo)*.05||1;
+    const px=R.map(r=>HS?r[4]:(gx.p[GK(r)]??null));
+    // 年线（2026-11-30 加）：用整段数据算 250 日均线，再取这一段
+    const FULL=S.map(r=>HS?r[4]:(gx.p[GK(r)]??null)),MAF=(()=>{const o=[];let sm=0,c=0,q=[];FULL.forEach(v=>{if(v==null){o.push(null);return}q.push(v);sm+=v;if(q.length>250)sm-=q.shift();o.push(q.length>=250?sm/250:null)});return o})(),MI={};S.forEach((r,i)=>MI[r[0]]=MAF[i]);
+    const mav=R.map(r=>MI[r[0]]??null),pv=px.concat(mav).filter(v=>v!=null),plo=Math.min(...pv),phi=Math.max(...pv),pp=(phi-plo)*.05||1;
     const a=plo-pp,b=phi+pp;
-    s+=`<text class="t" x="4" y="${P[0][0]-10}">① ${HS?"沪深300":IX+"（国家队那几只 ETF 的净值走势，2023 年初 = 100）"}</text>`;
+    s+=`<text class="t" x="4" y="${P[0][0]-10}">① ${HS?"沪深300（虚线是年线）":IX+"（国家队那几只 ETF 的净值走势，2023 年初 = 100；虚线是年线）"}</text>`;
     [a+(b-a)*.1,a+(b-a)*.5,a+(b-a)*.9].forEach(v=>{const y=yx(v,a,b,P[0]);s+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="var(--div)" stroke-width=".5"/><text x="${L-4}" y="${y+4}" text-anchor="end">${Math.round(v)}</text>`});
+    s+=`<polyline fill="none" stroke="var(--muted)" stroke-width="1.3" stroke-dasharray="5 4" points="${mav.map((v,i)=>v==null?null:x(i)+","+yx(v,a,b,P[0])).filter(Boolean).join(" ")}"/>`;
     s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="1.8" points="${px.map((v,i)=>v==null?null:x(i)+","+yx(v,a,b,P[0])).filter(Boolean).join(" ")}"/>`;
     s+=`<text x="${x(n-1)}" y="${yx(px[n-1],a,b,P[0])-6}" text-anchor="end" class="t">${Math.round(px[n-1])}</text>`;
     // ② 买得快不快
@@ -1834,15 +1842,17 @@ const ALLS={
   viewF:()=>Promise.all([getJ("ntf.json"),getJ("divflow.json"),getJ("secflow.json")]).then(([N,V,Q])=>{if(!N||!N.series)return;
     const S=N.series,D=S.map(r=>r[0]),HS=S.map(r=>r[4]),MAh=ma250(HS),NT=S.map(r=>r[5]),DV={};if(V&&V.dates)V.dates.forEach((t,i)=>DV[t]=V.flow[i]);
     // 行业：20 类行业主题 ETF 加起来；点某一天时列出这天进出最多的几个行业
-    const IN={},TOPI={};if(Q&&Q.series){const X=Q.series,G=X.g;X.dates.forEach((t,i)=>{let a=0;const L=[];Object.entries(G).forEach(([n,g])=>{if(g.kind==="行业"){const v=g.f[i]||0;a+=v;if(v)L.push([n,v])}});IN[t]=a;L.sort((x,y)=>y[1]-x[1]);TOPI[t]=L})}
+    // 行业：20 类按 4 组分颜色叠起来（科技 / 金融 / 周期 / 消费医药），点某一天时列出这天进出最多的几个行业
+    const GRP=[["科技","#3b6fb6",["半导体芯片","机器人","人工智能","通信","软件信创","电子","传媒游戏","航天军工"]],["金融","#c98a12",["证券","银行","保险"]],["周期","#8a6d5a",["有色资源","煤炭钢铁化工","电力公用","地产基建"]],["消费医药 · 新能源","#7a5aa8",["医药医疗","消费","汽车","新能源","农业"]]];
+    const IN={},TOPI={},GV=GRP.map(()=>({}));if(Q&&Q.series){const X=Q.series,G=X.g;X.dates.forEach((t,i)=>{let a=0;const L=[];GRP.forEach((g,j)=>GV[j][t]=0);Object.entries(G).forEach(([n,g])=>{if(g.kind==="行业"){const v=g.f[i]||0;a+=v;if(v)L.push([n,v]);const j=GRP.findIndex(x=>x[2].includes(n));if(j>=0)GV[j][t]+=v}});IN[t]=a;L.sort((x,y)=>y[1]-x[1]);TOPI[t]=L})}
     const DVv=D.map(t=>DV[t]??null),INv=D.map(t=>IN[t]??null),rg=v=>v>=0?"var(--mark)":"var(--grow)",yi=v=>(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v));
-    const id=mkAll("viewF","f","资金一图看懂","① 沪深300（虚线是年线）；② 国家队每天净买入（4 只沪深300 ETF）；③ 红利 ETF 每天净流入（60 多只）；④ 行业主题 ETF 合计：半导体芯片、机器人、军工、人工智能、通信、软件、电子、证券、银行、保险、医药、汽车、新能源、消费、有色、煤炭钢铁化工、电力、地产基建、传媒游戏、农业这 20 类 ETF（每类最大的 5 只）每天净申购加起来，不含宽基、红利、黄金、港股、海外；点某一天能看到这天进出最多的是哪几个行业。都是红进绿出、亿元。");if(!id)return;
+    const id=mkAll("viewF","f","资金一图看懂","① 沪深300（虚线是年线）；② 国家队每天净买入（4 只沪深300 ETF）；③ 红利 ETF 每天净流入（60 多只）；④ 行业主题 ETF 每天净申购，20 类分 4 组叠起来：<b style='color:#3b6fb6'>科技</b>（半导体芯片、机器人、人工智能、通信、软件信创、电子、传媒游戏、航天军工）、<b style='color:#c98a12'>金融</b>（证券、银行、保险）、<b style='color:#8a6d5a'>周期</b>（有色、煤炭钢铁化工、电力公用、地产基建）、<b style='color:#7a5aa8'>消费医药</b>（医药、消费、汽车、新能源、农业）；往上是流入、往下是流出。每类取最大的 5 只，不含宽基、红利、黄金、港股、海外。点某一天能看到每组多少、进出最多的是哪几个行业。②③ 红进绿出，都是亿元。");if(!id)return;
     stackChart({id,title:"资金一图看懂",dates:D,layers:[
       {t:"沪深300（虚线是年线）",h:140,vs:[{v:HS,c:"var(--ink)",w:2},{v:MAh,c:"var(--muted)",w:1.4,dash:"5 4"}],fmt:v=>Math.round(v)},
       {t:"国家队每天净买入（亿元，4 只沪深300 ETF）",h:110,kind:"bar",v:NT,col:rg,fmt:yi},
       {t:"红利 ETF 每天净流入（亿元）",h:90,kind:"bar",v:DVv,col:rg,fmt:yi},
-      {t:"行业主题 ETF 合计（半导体、证券、医药、军工等 20 类，亿元，2025-06 起）",h:90,kind:"bar",v:INv,col:rg,fmt:yi}],
-      tip:i=>`<b>${D[i]}</b>：沪深300 <b>${Math.round(HS[i])}</b>${MAh[i]?`（${HS[i]>=MAh[i]?"年线上方":"年线下方"}）`:""}<br>国家队 <b style="color:${rg(NT[i]||0)}">${NT[i]==null?"—":yi(NT[i])+" 亿"}</b> · 红利 ETF ${DVv[i]==null?"—":`<b style="color:${rg(DVv[i])}">${yi(DVv[i])} 亿</b>`} <br>行业主题 ETF 合计 ${INv[i]==null?"—":`<b style="color:${rg(INv[i])}">${yi(INv[i])} 亿</b>`}${(()=>{const L=TOPI[D[i]]||[];if(!L.length)return"";const a=L.filter(x=>x[1]>0).slice(0,3),b=L.filter(x=>x[1]<0).slice(-3).reverse();
+      {t:"行业 ETF 分 4 组（亿元）",h:110,kind:"stack",vs:GRP.map((g,j)=>({v:D.map(t=>GV[j][t]??null),c:g[1]})),legend:GRP.map(g=>[g[1],g[0].split(" ")[0]]),fmt:yi}],
+      tip:i=>`<b>${D[i]}</b>：沪深300 <b>${Math.round(HS[i])}</b>${MAh[i]?`（${HS[i]>=MAh[i]?"年线上方":"年线下方"}）`:""}<br>国家队 <b style="color:${rg(NT[i]||0)}">${NT[i]==null?"—":yi(NT[i])+" 亿"}</b> · 红利 ETF ${DVv[i]==null?"—":`<b style="color:${rg(DVv[i])}">${yi(DVv[i])} 亿</b>`} <br>行业主题 ETF 合计 ${INv[i]==null?"—":`<b style="color:${rg(INv[i])}">${yi(INv[i])} 亿</b>`}${INv[i]==null?"":`（${GRP.map((g,j)=>`<span style="color:${g[1]}">${g[0].split(" ")[0]} ${yi(GV[j][D[i]]||0)}</span>`).join(" · ")}）`}${(()=>{const L=TOPI[D[i]]||[];if(!L.length)return"";const a=L.filter(x=>x[1]>0).slice(0,3),b=L.filter(x=>x[1]<0).slice(-3).reverse();
         return `${a.length?`<br><span style="color:var(--mark)">进最多：${a.map(x=>`${x[0]} ${yi(x[1])}`).join("、")}</span>`:""}${b.length?`<br><span style="color:var(--grow)">出最多：${b.map(x=>`${x[0]} ${yi(x[1])}`).join("、")}</span>`:""}`})()}`})}),
   viewN:()=>getJ("ndx.json").then(d=>{if(!d||!d.px_series)return;const X=d.px_series,D=X.map(r=>r[0]),DDm={},DVm={};(d.series||[]).forEach(r=>DDm[r[0]]=r[1]);(d.dev_series||[]).forEach(r=>DVm[r[0]]=r[1]*100);
     const id=mkAll("viewN","n","纳指一图看懂","① 纳指100（虚线是年线）；② 离最高点的回撤（只作参考，照常定投）；③ 离年线多远。");if(!id)return;
