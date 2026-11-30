@@ -32,7 +32,7 @@ def run(only=None):
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page(viewport={"width": 360, "height": 480}, device_scale_factor=3)
-        for k in (only or ("div", "div2", "week", "wsum", "wdiv", "wrot")):
+        for k in (only or ("div", "div2", "week", "wsum", "wdiv", "wrot", "wflow")):
             pg.goto(f"http://127.0.0.1:{port}/share.html?card={k}")
             pg.wait_for_selector("body[data-ready]", timeout=20000)
             pg.wait_for_timeout(300)

@@ -86,15 +86,32 @@ function divCard(d){
       <div style="position:relative;margin-top:24px">
         <div style="position:absolute;left:${Math.min(97,Math.max(3,L.score/20*100))}%;top:-23px;transform:translateX(-50%);text-align:center;font-size:12px;line-height:1;white-space:nowrap"><b>现在 ${L.score.toFixed(2)}</b><div style="width:0;height:0;margin:3px auto 0;border:5px solid transparent;border-top-color:var(--ink);border-bottom:0"></div></div>
         <div class="sr" style="display:flex;height:30px;border-radius:6px;overflow:hidden">
-          <div class="seg l" style="width:30%">减仓 ≤6</div><div class="seg m" style="width:10%">少买0.3</div><div class="seg y1" style="width:10%">少买</div><div class="seg y2" style="width:10%">正常</div><div class="seg y3" style="width:10%">多买</div><div class="seg r" style="width:30%">加码 ≥14</div></div>
+          <div class="seg l" style="width:30%">减仓 ≤6</div><div class="seg m" style="width:10%">0.3</div><div class="seg y1" style="width:10%">少买</div><div class="seg y2" style="width:10%">正常</div><div class="seg y3" style="width:10%">多买</div><div class="seg r" style="width:30%">加码 ≥14</div></div>
         <div style="position:relative;height:14px;font-size:10.5px;color:var(--muted)">${[[0,0],[30,6],[40,8],[50,10],[60,12],[70,14],[100,20]].map(([x,v])=>`<span style="position:absolute;left:${x}%;transform:translateX(${x===0?0:x===100?-100:-50}%)">${v}</span>`).join("")}</div>
       </div></div>
-    <div class="box chartbox" style="padding:6px 8px"><div class="lbl">近一年：评分（黑）· 红利低波100（红）</div><svg id="c" viewBox="0 0 480 150"></svg></div>
+    <div class="box chartbox" style="padding:6px 8px"><svg id="c" viewBox="0 0 480 168"></svg></div>
     ${FT}`;
-  const X=S.slice(-250);
-  DualChart($("c"),{W:480,H:150,dates:X.map(x=>x[0]),leftRange:[0,20],leftTicks:[0,8,12,20],leftFmt:v=>v,
-    bands:[{from:12,to:20,fill:"var(--grow-soft)"},{from:0,to:8,fill:"var(--mid)"}],
-    left:[{v:X.map(x=>x[1]),c:"var(--ink)",w:1.4}],right:{v:X.map(x=>x[2]),c:"var(--mark)"},tip:()=>""});
+  miniStack(d);
+}
+// 每日图的三层小图（2026-11-30）：① 红利低波100 + 年线（灰虚线）② 评分，背景按档位 ③ 便宜灯亮几个（≥3 深绿）。颜色和网站统一
+function miniStack(d){
+  const S=d.series,n0=Math.max(0,S.length-250),X=S.slice(n0),N=X.length,W=480,L=34,R=8,w=W-L-R,x=i=>L+w*(i+.5)/N;
+  const P=S.map(r=>r[2]),MA=P.map((_,i)=>i<249?null:P.slice(i-249,i+1).reduce((a,b)=>a+b,0)/250).slice(n0),px=P.slice(n0),LA=d.lamps&&d.lamps.length===S.length?d.lamps.slice(n0):null;
+  const yl=(v,lo,hi,t,h)=>t+h-(v-lo)/(hi-lo)*h,pl=(v,lo,hi,t,h,c,wd,da)=>`<polyline fill="none" stroke="${c}" stroke-width="${wd}" ${da?`stroke-dasharray="${da}"`:""} points="${v.map((y,i)=>y==null?null:x(i)+","+yl(y,lo,hi,t,h).toFixed(1)).filter(Boolean).join(" ")}"/>`;
+  let s=`<style>#c text{font-size:11px;fill:var(--muted)}#c .t{fill:var(--ink);font-weight:700}</style>`;
+  const all=px.concat(MA.filter(v=>v!=null)),lo=Math.min(...all)*.995,hi=Math.max(...all)*1.005,T1=[13,46];
+  s+=`<text class="t" x="2" y="9">① 红利低波100（虚线年线）</text>`+pl(MA,lo,hi,...T1,"var(--muted)",1,"4 3")+pl(px,lo,hi,...T1,"var(--ink)",1.5);
+  [lo+(hi-lo)*.15,lo+(hi-lo)*.85].forEach(v=>s+=`<text x="${L-3}" y="${yl(v,lo,hi,...T1)+3}" text-anchor="end">${Math.round(v)}</text>`);
+  const T2=[78,40],sv=X.map(r=>r[3]),slo=Math.min(4,...sv)-1,shi=Math.max(14,...sv)+1;
+  s+=`<text class="t" x="2" y="${T2[0]-4}">② 评分（背景是档位）</text>`;
+  [[slo,6,"var(--grow)"],[6,8,"var(--muted)"],[8,12,"var(--div)"],[12,shi,"var(--mark)"]].forEach(([f,g,c])=>{const a=yl(Math.min(g,shi),slo,shi,...T2),b=yl(Math.max(f,slo),slo,shi,...T2);if(b>a)s+=`<rect x="${L}" width="${w}" y="${a}" height="${b-a}" fill="${c}" opacity=".18"/>`});
+  [6,10,14].forEach(v=>s+=`<text x="${L-3}" y="${yl(v,slo,shi,...T2)+3}" text-anchor="end">${v}</text>`);
+  s+=pl(sv,slo,shi,...T2,"var(--ink)",1.5);
+  const T3=[134,20];s+=`<text class="t" x="2" y="${T3[0]-4}">③ 便宜灯亮几个（6 个，≥3 便宜）</text>`;
+  if(LA){const bw=Math.max(1,w/N*.8);LA.forEach((v,i)=>{if(!v)return;const y=yl(v,0,6,...T3);s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${y}" height="${T3[0]+T3[1]-y}" fill="var(--grow)" opacity="${v>=3?.9:.35}"/>`});
+    s+=`<text x="${W-R}" y="${T3[0]-4}" text-anchor="end" class="t">今天 ${LA[N-1]}/6</text>`}
+  const step=Math.ceil(N/5);X.forEach((r,i)=>{if((N-1-i)%step===0&&i>10)s+=`<text x="${x(i)}" y="${T3[0]+T3[1]+10}" text-anchor="${i===N-1?"end":"middle"}">${r[0].slice(2,7)}</text>`});
+  $("c").innerHTML=s;
 }
 // 每日第 2 张：近半个月每天怎么买（和红利页"近半个月"表一致：评分 = 当天收盘；操作 = 当天实际下单）
 function div2Card(d){
@@ -137,12 +154,12 @@ function weekHead(st){
   return pause===2?["成长暂停","钱放红利"]:buyG.length?[buyG.map(k=>k.replace("轮动","")).join("、"),"开始买"]:["按规则","照常定投"];
 }
 async function weekData(){
-  const [st,T,C,NT]=await Promise.all([J("state.json"),J("temp.json"),J("combo.json"),J("ntf.json")]);
+  const [st,T,C,NT,OV,DJ,SF]=await Promise.all([J("state.json"),J("temp.json"),J("combo.json"),J("ntf.json"),J("overall.json"),J("divjudge.json"),J("secflow.json")]);
   const date=st["创业板轮动"]?.date||T.latest.date;
   const IX=[["cyb50","创业板50"],["kc50","科创50"],["hs300","沪深300"],["a500","中证A500"],["hl100","红利低波"],["gold","黄金"],["ndx","纳指100"]];
   const rows=await Promise.all(IX.map(async([f,n])=>{const s=(await CSV(f)).filter(x=>x[0]<=date);if(s.length<6)return null;   // 只算到周记那天，别混进下周的数
     const last=s[s.length-1],wk=WK(last[0]);let i=s.length-1;while(i>0&&WK(s[i-1][0])===wk)i--;const base=s[Math.max(0,i-1)];return {n,r:last[1]/base[1]-1,d:last[0]}}));
-  return {st,T,C,NT,ret:rows.filter(Boolean),date};
+  return {st,T,C,NT,OV,DJ,SF,ret:rows.filter(Boolean),date};
 }
 function w1(D){
   const {st,T,ret,date}=D,[h1,h2]=weekHead(st),L=T.latest;
@@ -229,13 +246,30 @@ function wrot(R,Kc){
 // 周记第 1 张：内容和网页总览"本周这么做"一样，每个板块一行
 const OC=s=>/卖出预警|过热|偏贵|利率偏低|先等等|^不动/.test(s)?"y":/卖出|很贵|减仓|异常|卖一部分/.test(s)?"r":/买入区|低区|便宜|加码|多买|深度|大幅|回撤 ≥/.test(s)?"g":"c";
 function wov(D){
-  const {st,T,date}=D,order=["创业板轮动","科创板轮动","红利打分","A500 / 沪深300","黄金","纳指100","债基"];
+  const {st,T,date,OV,DJ}=D,order=["创业板轮动","科创板轮动","红利打分","A500 / 沪深300","黄金","纳指100","债基"];
   const rows=order.filter(n=>st[n]).map(n=>{const v=st[n],parts=v.act.split("；"),main=parts[0].replace(/^本周定投款/,"").replace(/^买红利低波100（(.+)）$/,"$1"),lv=v.state.split("|")[0];
-    return `<div class="ovr"><b>${n.replace(" / ","/")}</b><div><span class="pill ${OC(lv)}">${lv}</span> ${main}${n==="黄金"?`<span class="lbl" style="font-size:12px">（暂不给建议）</span>`:""}</div></div>`}).join("");
+    if(n==="A500 / 沪深300"&&OV&&OV.kj_pause)return `<div class="ovr"><b>A500/沪深300</b><div><span class="pill c">暂停</span> 过热，这周不买（钱买红利）</div></div>`;
+    return `<div class="ovr"><b>${n.replace(" / ","/")}</b><div><span class="pill ${OC(lv)}">${lv}</span> ${main}${n==="红利打分"&&DJ?`<span class="lbl" style="font-size:12px"> · 便宜灯 ${DJ.n}/6</span>`:""}${n==="黄金"?`<span class="lbl" style="font-size:12px">（暂不给建议）</span>`:""}</div></div>`}).join("");
   $("card").innerHTML=`<div class="band"><b>指数定投 · 本周这么做</b><span>${date} · 第 ${WK(date)} 周</span></div>
     <div class="sub" style="font-size:13px;margin-top:2px">市场：<b style="color:var(--ink)">${T.latest.zone}</b> · 周四收盘后定，周五 15:00 前下单</div>
     <div class="box" style="padding:2px 12px">${rows}</div>
     ${FT}`;
+}
+// 每周第 5 张（2026-11-30）：这周钱流到哪——ETF 净流入最多 / 最少各 5 个板块（近 1 周，红进绿出，金额 + 占规模）
+function wflow(D){
+  const Q=D.SF;if(!Q||!Q.rows){$("card").innerHTML="没有数据";return}
+  const R=Q.rows.slice().sort((a,b)=>b.w1p-a.w1p),inn=R.filter(r=>r.w1p>0).slice(0,5),out=R.filter(r=>r.w1p<0).reverse().slice(0,5),mx=Math.max(...inn.concat(out).map(r=>Math.abs(r.w1p)),1);
+  const row=r=>{const c=r.w1p>=0?"var(--mark)":"var(--grow)";return `<div style="display:grid;grid-template-columns:7.4em 1fr 3.6em 4em;gap:5px;align-items:center;font-size:12.5px;padding:2px 0">
+    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.name} <small style="color:var(--muted);font-size:10px">${r.kind}</small></span><span style="height:9px;background:var(--mid);border-radius:3px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.max(3,Math.abs(r.w1p)/mx*100)}%;background:${c};border-radius:3px"></i></span>
+    <b style="text-align:right;color:${c};font-family:var(--f-num)">${r.w1p>0?"+":""}${r.w1p.toFixed(1)}%</b><span style="text-align:right;color:var(--muted);font-family:var(--f-num)">${r.w1>0?"+":""}${Math.round(r.w1)}亿</span></div>`};
+  const tot=R.reduce((p,r)=>p+r.w1,0);
+  $("card").innerHTML=`<div class="band"><b>指数定投 · 这周钱流到哪</b><span>${Q.date} · 第 ${WK(Q.date)} 周</span></div>
+    <div class="sub" style="font-size:13px;margin-top:2px">ETF 每天份额 × 净值，看这一周各板块净申购（%= 占这类 ETF 规模）</div>
+    <div class="box" style="padding:6px 12px"><div class="lbl" style="color:var(--mark);font-weight:700">流入最多</div>${inn.map(row).join("")||'<div class="lbl">没有</div>'}</div>
+    <div class="box" style="padding:6px 12px"><div class="lbl" style="color:var(--grow);font-weight:700">流出最多</div>${out.map(row).join("")||'<div class="lbl">没有</div>'}</div>
+    <div class="lbl">${R.length} 类板块合计 ${tot>0?"+":""}${Math.round(tot)} 亿 · 只看资金去向，不代表涨跌</div>
+    ${FT}`;
+  document.body.dataset.date=Q.date;
 }
 function weekCap(D){
   const {st,ret,date,T}=D,{buy,stop,sell}=weekLists(st);
@@ -257,7 +291,7 @@ ${TAGS} #A股 #创业板`;
   if(K==="div"||K==="div2"||K==="cap_div"){const [d0,dl]=await Promise.all([J("dividend.json"),J("dividend_live.json")]),d=dl&&dl.latest.date>d0.latest.date?dl:d0;if(d.live)document.body.dataset.live=d.live.time;if(K==="div")divCard(d);else if(K==="div2")div2Card(d);else{$("card").outerHTML=`<pre id="cap">${divCap(d)}</pre>`};document.body.dataset.date=d.latest.date}
   else if(K==="wdiv"){const d=await J("dividend.json");wdiv(d);document.body.dataset.date=d.latest.date}
   else if(K==="wrot"){const [R,Kc]=await Promise.all([J("ratio.json"),J("kc.json")]);wrot(R,Kc);document.body.dataset.date=R.latest.date}
-  else{const D=await weekData();({week:wov,wsum:w3,week1:w1,week2:w2,week3:w3})[K]?.(D);if(K==="cap_week")$("card").outerHTML=`<pre id="cap">${weekCap(D)}</pre>`;document.body.dataset.date=D.date}
+  else{const D=await weekData();({week:wov,wsum:w3,week1:w1,week2:w2,week3:w3,wflow})[K]?.(D);if(K==="cap_week")$("card").outerHTML=`<pre id="cap">${weekCap(D)}</pre>`;document.body.dataset.date=D.date}
   document.body.dataset.ready=1;
 })();
 </script>
