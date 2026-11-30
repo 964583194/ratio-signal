@@ -318,8 +318,6 @@
 </section>
 </div>
 <div id="viewDiv" hidden>
-<div class="ranges" id="dvIdx" role="group" aria-label="看哪个指数" style="margin:0 0 8px"><button type="button" data-x="100" aria-pressed="true">红利低波100</button><button type="button" data-x="50">红利低波50（只看）</button></div>
-<p class="note" id="dvIdxNote" hidden style="margin:-2px 0 8px">红利低波50 只看：同一套评分、换档、减仓和便宜灯，<b>下单清单、邮件和分享图还是按红利低波100</b>。</p>
 <section class="panel err" id="dErr" hidden>
   <h2>读取红利打分数据失败</h2>
   <p id="dErrMsg" class="note"></p>
@@ -328,6 +326,15 @@
 <section class="panel" id="dStale" hidden style="border-color:var(--div);background:var(--div-soft)">
   <b>显示的是 <span class="num" id="dStaleDate"></span> 的评分，已经 <span class="num" id="dStaleDays"></span> 天没有更新。</b>
   <p class="note" style="margin-top:4px">可能是节假日休市，也可能是自动更新失败。</p>
+</section>
+<section class="panel" id="dvAll">
+  <h2>红利一图看懂<button type="button" class="bigbtn" id="dvSvgbig">⤢ 横屏看大图</button></h2>
+  <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 红利低波100 走势，底边红色小刻度是实际下单的日子、绿色小三角是减仓；② 执行用的评分，背景是档位（≤6 减仓、6~8 少买 0.3、8~12 少买 / 正常、≥12 多买 / 加码）；③ 每天下单多少钱、攒着还没买的钱（连跌 2 天后一起买）；④ 红利位置（股息率、股债利差在近 5 年的位置，≥60% 便宜，每周一个点）；⑤ 便宜灯亮几个（评分 ≥12、位置便宜、估值不贵、利差高、技术超卖、风格偏弱，亮 3 个以上回测一年后 98% 上涨）；⑥ 60 多只红利 ETF 每天合计进出（2023 年起）。点图看当天数字。</p></details>
+  <div class="ranges" id="dvX" style="margin-bottom:4px" aria-label="看哪个指数"><button type="button" data-x="100" aria-pressed="true">红利低波100</button><button type="button" data-x="50">红利低波50（只看）</button></div>
+  <p class="note" id="dvXn" hidden style="margin:0 0 4px">红利低波50 只看：同一套评分、换档、减仓和便宜灯；下单清单、邮件还是按红利低波100。</p>
+  <div class="ranges" id="dvR" style="margin-bottom:4px;flex-wrap:wrap"><button type="button" data-n="66">3个月</button><button type="button" data-n="130">半年</button><button type="button" data-n="ytd">今年</button><button type="button" data-n="250" aria-pressed="true">1年</button><button type="button" data-n="750">3年</button><button type="button" data-n="all">全部</button></div>
+  <svg class="chart dv" id="dvSvg" viewBox="0 0 720 920" role="img" style="touch-action:pan-y;width:100%;height:auto"></svg>
+  <p class="note" id="dvTip" style="min-height:2.6em;margin:4px 0 0">加载中</p>
 </section>
 <section class="panel" id="dScore">
   <div style="text-align:right;margin:-6px 0 8px"><button type="button" class="bigbtn" style="float:none" onclick="shareImg('div')">生成分享图</button></div>
@@ -352,13 +359,6 @@
       <p class="note" id="dFlow" style="display:none;margin-top:4px"></p>
     </div>
   </div>
-</section>
-<section class="panel" id="dvAll">
-  <h2>红利一图看懂<button type="button" class="bigbtn" id="dvSvgbig">⤢ 横屏看大图</button></h2>
-  <details class="sub" style="margin:0 0 6px"><summary>怎么看这张图 ▾</summary><p class="note" style="margin:4px 0 6px">从上到下：① 红利低波100 走势，底边红色小刻度是实际下单的日子、绿色小三角是减仓；② 执行用的评分，背景是档位（≤6 减仓、6~8 少买 0.3、8~12 少买 / 正常、≥12 多买 / 加码）；③ 每天下单多少钱、攒着还没买的钱（连跌 2 天后一起买）；④ 红利位置（股息率、股债利差在近 5 年的位置，≥60% 便宜，每周一个点）；⑤ 便宜灯亮几个（评分 ≥12、位置便宜、估值不贵、利差高、技术超卖、风格偏弱，亮 3 个以上回测一年后 98% 上涨）；⑥ 60 多只红利 ETF 每天合计进出（2023 年起）。点图看当天数字。</p></details>
-  <div class="ranges" id="dvR" style="margin-bottom:4px;flex-wrap:wrap"><button type="button" data-n="66">3个月</button><button type="button" data-n="130">半年</button><button type="button" data-n="ytd">今年</button><button type="button" data-n="250" aria-pressed="true">1年</button><button type="button" data-n="750">3年</button><button type="button" data-n="all">全部</button></div>
-  <svg class="chart dv" id="dvSvg" viewBox="0 0 720 920" role="img" style="touch-action:pan-y;width:100%;height:auto"></svg>
-  <p class="note" id="dvTip" style="min-height:2.6em;margin:4px 0 0">加载中</p>
 </section>
 <section class="panel">
   <h2>近半个月每天怎么买</h2>
@@ -1771,19 +1771,9 @@ function drawScore(S,r){
     left:[{v:X.map(x=>x[1]),c:"var(--ink)",w:1.6}],right:{v:X.map(x=>x[2]),c:"var(--mark)"},
     tip:i=>{const t=tierOf(X[i][1]);return `${dates[i]}<br>评分 <b>${X[i][1].toFixed(2)}</b> · ${t[2]}<br>红利低波100 ${Math.round(X[i][2]).toLocaleString()}`}});
 }
-// 红利低波50（只看，2026-11-30）：同一个页面换数据；页面里写死的"红利低波100"字样换成"红利低波50"
-let DVK=(()=>{try{return localStorage.getItem("dvIdx")||"100"}catch(e){return "100"}})(),DVOBS=null;
-function dvRename(root,back){const a=back?"红利低波50":"红利低波100",b=back?"红利低波100":"红利低波50",w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
-  while((n=w.nextNode()))if(n.nodeValue.includes(a)&&!n.parentNode.closest("#dvIdx,#dvIdxNote"))n.nodeValue=n.nodeValue.replaceAll(a,b)}
-function dvMode(){const v=$("viewDiv");$("dvIdx").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.x===DVK));$("dvIdxNote").hidden=DVK!=="50";
-  v.querySelectorAll('[onclick^="shareImg"]').forEach(b=>b.hidden=DVK==="50");const dj=$("djPanel");if(dj&&DVK==="50")dj.hidden=true;const df=$("dFlow");if(df&&DVK==="50")df.style.display="none";
-  if(DVOBS){DVOBS.disconnect();DVOBS=null;dvRename(v,true)}
-  if(DVK==="50"){DVOBS=new MutationObserver(ms=>{for(const m of ms){if(m.type==="characterData")dvRename(m.target.parentNode||v);else m.addedNodes.forEach(x=>dvRename(x.nodeType===3?x.parentNode:x))}});DVOBS.observe(v,{subtree:true,childList:true,characterData:true});dvRename(v)}}
-$("dvIdx").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.dataset.x===DVK)return;DVK=b.dataset.x;try{localStorage.setItem("dvIdx",DVK)}catch(x){}
-  loadDiv()});
 function loadDiv(){
-  $("dErr").hidden=true;dvMode();
-  fetch("data/"+(DVK==="50"?"dividend50.json":"dividend.json")+"?t="+Date.now(),{cache:"no-store"})
+  $("dErr").hidden=true;
+  fetch("data/dividend.json?t="+Date.now(),{cache:"no-store"})
     .then(r=>{if(!r.ok)throw new Error(r.status===404?"NOFILE":"HTTP "+r.status);return r.json()})
     .then(d=>{if(!d||!d.latest)throw new Error("数据格式不对");renderDiv(d)})
     .catch(e=>{
@@ -1798,13 +1788,14 @@ $("dRetry").addEventListener("click",loadDiv);
 
 // 红利一图看懂（2026-11-29）：和总览国家队图一样一层叠一层、共用时间轴；数据全是现成的（dividend.json series / pos_week、divflow.json）
 function divTierName(s){return s>=14?"加码":s>=12?"多买":s>=10?"正常":s>=8?"少买":s>6?"少买 0.3":"减仓"}
-function divAll(d){
-  const box=$("dvAll");if(!box||!d.series||!d.series.length)return;
+function divAll(d0){
+  const box=$("dvAll");if(!box||!d0.series||!d0.series.length)return;
   getJ("divflow.json").then(F=>{
-    const S=d.series,PW=d.pos_week||[],FM={};if(F&&F.dates)F.dates.forEach((t,i)=>FM[t]=F.flow[i]);
-    let mode="250";const bar=$("dvR");
-    const posAt=(()=>{let j=0;return t=>{while(j<PW.length-1&&PW[j+1][0]<=t)j++;return PW.length&&PW[j][0]<=t?PW[j][4]:null}})();
-    const POS=S.map(r=>posAt(r[0]));
+    const FM={};if(F&&F.dates)F.dates.forEach((t,i)=>FM[t]=F.flow[i]);
+    // 红利低波100 / 红利低波50（只看，2026-11-30）：换数据重画，其他都一样
+    let d,S,POS,NM,mode="250";const bar=$("dvR"),D={"100":d0};
+    const use=x=>{d=x;S=d.series;NM=d.index||"红利低波100";const PW=d.pos_week||[];let j=0;POS=S.map(r=>{const t=r[0];while(j<PW.length-1&&PW[j+1][0]<=t)j++;return PW.length&&PW[j][0]<=t?PW[j][4]:null})};
+    use(d0);$("dvX").querySelectorAll("button").forEach(z=>z.setAttribute("aria-pressed",z.dataset.x==="100"));$("dvXn").hidden=true;
     const drawTo=(svg,W,H,tipEl)=>{
       const k0=mode==="ytd"?S.findIndex(r=>r[0]>=S[S.length-1][0].slice(0,4)+"-01-01"):mode==="all"?0:Math.max(0,S.length-(+mode));
       const R=S.slice(k0),PO=POS.slice(k0),n=R.length;if(n<2){svg.innerHTML="";return}
@@ -1816,7 +1807,7 @@ function divAll(d){
       let s=`<style>svg.dv text{font-size:${fs}px;fill:var(--muted)}svg.dv .t{fill:var(--ink);font-weight:700}</style>`;
       // ① 红利低波100：黑线 + 点位，纵轴贴着这段的高低收紧；下单 / 减仓标在底边，不挡走势
       const px=R.map(r=>r[2]),plo=Math.min(...px),phi=Math.max(...px),pp=(phi-plo)*.05||1,a=plo-pp,b=phi+pp,T1=P[0],yB=T1[0]+T1[1];
-      s+=`<text class="t" x="4" y="${T1[0]-10}">① 红利低波100（底边红 = 下单，绿 = 减仓）</text>`;
+      s+=`<text class="t" x="4" y="${T1[0]-10}">① ${NM}（底边红 = 下单，绿 = 减仓）</text>`;
       {let st=niceStep(b-a);if((b-a)/st>4)st*=2;for(let v=Math.ceil(a/st)*st;v<=b;v+=st){const y=yx(v,a,b,T1);s+=ln(y,"var(--div)",.5)+tx(L-4,y+4,Math.round(v))}}
       s+=pl(px,a,b,T1,"var(--ink)",1.8);
       R.forEach((r,i)=>{if(r[4]>0)s+=`<rect x="${x(i)-Math.max(.6,bw/2)}" width="${Math.max(1.2,bw)}" y="${yB-4*k}" height="${4*k}" fill="var(--mark)"/>`;if(r[6]>0)s+=`<path d="M${x(i)} ${yB-9*k}l${-4*k} ${8*k}h${8*k}z" fill="var(--grow)"/>`});
@@ -1861,11 +1852,14 @@ function divAll(d){
       const rot=!!(svg.closest(".bigin")&&/rotate/.test(svg.closest(".bigin").style.transform));
       const pick=e=>{const bx=svg.getBoundingClientRect(),X=(rot?(e.clientY-bx.top)/bx.height:(e.clientX-bx.left)/bx.width)*W,i=Math.max(0,Math.min(n-1,Math.round((X-L)/w*n-.5))),r=R[i],c=svg.querySelector(".dvc");
         c.setAttribute("x1",x(i));c.setAttribute("x2",x(i));c.setAttribute("visibility","visible");const f=fv[i];
-        tipEl.innerHTML=`<b>${r[0]}</b>：红利低波100 ${Math.round(r[2]).toLocaleString()} · 评分 <b>${r[3].toFixed(2)}</b>（${divTierName(r[3])}）<br>${r[4]>0?`<b style="color:var(--mark)">下单 ${Math.round(r[4])} 元</b>`:"没下单"} · 攒着 ${Math.round(r[5]||0)} 元${r[6]>0?` · <b style="color:var(--grow)">减仓 ${Math.round(r[6]*100)}%</b>`:""}<br>红利位置 ${PO[i]==null?"—":Math.round(PO[i]*100)+"%"}${LA?` · 便宜灯 ${LA[i]} / 6`:""} · 红利 ETF ${f==null?"—":`<b style="color:${f>=0?"var(--mark)":"var(--grow)"}">${f>0?"+":""}${Math.abs(f)<10?f.toFixed(1):Math.round(f)} 亿</b>`}`};
+        tipEl.innerHTML=`<b>${r[0]}</b>：${NM} ${Math.round(r[2]).toLocaleString()} · 评分 <b>${r[3].toFixed(2)}</b>（${divTierName(r[3])}）<br>${r[4]>0?`<b style="color:var(--mark)">下单 ${Math.round(r[4])} 元</b>`:"没下单"} · 攒着 ${Math.round(r[5]||0)} 元${r[6]>0?` · <b style="color:var(--grow)">减仓 ${Math.round(r[6]*100)}%</b>`:""}<br>红利位置 ${PO[i]==null?"—":Math.round(PO[i]*100)+"%"}${LA?` · 便宜灯 ${LA[i]} / 6`:""} · 红利 ETF ${f==null?"—":`<b style="color:${f>=0?"var(--mark)":"var(--grow)"}">${f>0?"+":""}${Math.abs(f)<10?f.toFixed(1):Math.round(f)} 亿</b>`}`};
       svg.onpointerdown=pick;svg.onpointermove=e=>{if(e.buttons)pick(e)};
     };
     const draw=()=>drawTo($("dvSvg"),720,920,$("dvTip"));
     bar.onclick=e=>{const b=e.target.closest("button");if(!b)return;mode=b.dataset.n;bar.querySelectorAll("button").forEach(z=>z.setAttribute("aria-pressed",z===b));draw()};
+    const xb=$("dvX");xb.onclick=async e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.x;
+      if(!D[k]){$("dvTip").textContent="加载中";try{const r=await fetch("data/dividend50.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;D[k]=await r.json()}catch(x){$("dvTip").textContent="红利低波50 的数据还没有生成（下次更新后就有）";return}}
+      use(D[k]);xb.querySelectorAll("button").forEach(z=>z.setAttribute("aria-pressed",z===b));$("dvXn").hidden=k!=="50";draw()};
     draw();
     $("dvSvgbig").onclick=()=>{const port=innerHeight>innerWidth,Wv=port?innerHeight:innerWidth,Hv=port?innerWidth:innerHeight;
       const ov=document.createElement("div");ov.className="bigov";
@@ -1968,7 +1962,7 @@ function renderDiv(d){
         addEventListener("resize",()=>draw(pm))}
     }
     // 实验：红利综合判断
-    getJ("divjudge.json").then(J=>{if(!J||DVK==="50")return;$("djPanel").hidden=false;
+    getJ("divjudge.json").then(J=>{if(!J)return;$("djPanel").hidden=false;
       $("djNow").innerHTML=`<span class="lv ${J.cls}">${J.head}</span> <b>${J.act}</b>`;
       // 和市场温度"见底信号灯"同一个样子
       $("djLights").innerHTML=`<div style="display:flex;gap:14px;align-items:center;margin-top:10px"><div class="big num">${J.n}<small style="font-size:20px"> / 6</small></div><div><span class="lv ${J.n>=3?"g2":J.n>=2?"g1":"c0"}">${J.lv}</span><div class="note" style="margin:4px 0 0">便宜灯 · ${J.date}</div></div></div>
