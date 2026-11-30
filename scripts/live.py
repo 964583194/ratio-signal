@@ -116,27 +116,38 @@ def main():
     try:
         if bk:
             raise RuntimeError("测试备用")
-        rows = []
-        for pn in range(1, 9):     # 一页最多 100 个，翻页拿全；某页失败就重试两次，再不行用已拿到的
-            x = None
-            for t in range(3):
-                try:
-                    c = _get("/api/qt/clist/get", {"pn": pn, "pz": 100, "po": 1, "np": 1, "fltt": 2, "invt": 2, "fid": "f62",
-                             "fs": "m:90 t:2", "fields": "f12,f14,f3,f62", "ut": "b2884a393a59ad64002292a3e90d46a5"},
-                             ("push2", "82.push2", "push2delay"))
-                    x = (c.get("data") or {}).get("diff") or []
-                    break
-                except Exception as e:  # noqa: BLE001
-                    print("  行业第", pn, "页失败：", e)
-                    time.sleep(2)
-            if x is None:
-                if rows:
-                    break
-                raise RuntimeError("东方财富行业资金第 1 页就取不到")
-            time.sleep(0.5)
-            rows += x
-            if len(x) < 100:
+        # 从流入最多、流出最多两头轮流翻页（2026-11-30：只从一头翻，中间某页拿不到时流出那头整个缺）
+        rows, seen, done, ok = [], set(), {1: False, 0: False}, 0
+        for pn in range(1, 6):
+            for po in (1, 0):
+                if done[po]:
+                    continue
+                x = None
+                for t in range(3):
+                    try:
+                        c = _get("/api/qt/clist/get", {"pn": pn, "pz": 100, "po": po, "np": 1, "fltt": 2, "invt": 2, "fid": "f62",
+                                 "fs": "m:90 t:2", "fields": "f12,f14,f3,f62", "ut": "b2884a393a59ad64002292a3e90d46a5"},
+                                 ("push2", "82.push2", "push2delay"))
+                        x = (c.get("data") or {}).get("diff") or []
+                        break
+                    except Exception as e:  # noqa: BLE001
+                        print("  行业", "流入" if po else "流出", "第", pn, "页失败：", e)
+                        time.sleep(2)
+                time.sleep(0.5)
+                if x is None:
+                    done[po] = True
+                    continue
+                ok += 1
+                for r in x:
+                    k = r.get("f12") or r.get("f14")
+                    if k not in seen:
+                        seen.add(k); rows.append(r)
+                if len(x) < 100:
+                    done[po] = True
+            if all(done.values()) or len({r.get("f14") for r in rows} & set(SW1)) >= len(SW1):
                 break
+        if not ok:
+            raise RuntimeError("东方财富行业资金取不到")
         one = [r for r in rows if r.get("f14") in SW1]      # 只留申万一级 31 个行业（一二三级混在一起会重叠）
         sec = [{"n": r["f14"], "c": r["f3"], "v": round(r["f62"] / 1e8, 2)}
                for r in (one if len(one) >= 20 else rows) if isinstance(r.get("f62"), (int, float))]

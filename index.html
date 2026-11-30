@@ -1320,8 +1320,11 @@ const LIVE=(()=>{let n=0,timer=null,avg=null,avgDay="";const bj=t=>new Date((t||
     // 行业：东方财富的行业板块里一级、二级、三级混在一起（电子 / 半导体 / 数字芯片设计…互相重叠），一页最多 100 个、只拿到流入最多的那头；
     // 2026-11-30 改：翻页拿全，只留申万一级 31 个行业，流入、流出都有，互相不重叠
     // 某一页取不到就重试一次、再不行用已经拿到的（东方财富连着翻页有时会拒，2026-11-30）
-    const cc=(async()=>{let all=[];for(let pn=1;pn<=8;pn++){let d=null;for(let t=0;t<2&&!d;t++){try{d=await jp("/api/qt/clist/get",`pn=${pn}&pz=100&po=1&np=1&fltt=2&invt=2&fid=f62&fs=m:90+t:2&fields=f12,f14,f3,f62&ut=b2884a393a59ad64002292a3e90d46a5`,["push2","82.push2","push2delay"])}catch(e){await new Promise(r=>setTimeout(r,600))}}
-      if(!d){if(all.length)break;throw new Error("行业取不到")}const x=(d.data&&d.data.diff)||[];all=all.concat(x);if(x.length<100)break;await new Promise(r=>setTimeout(r,250))}
+    const cc=(async()=>{const all=[],seen=new Set(),done={1:false,0:false};let ok=0;
+      for(let pn=1;pn<=5;pn++){for(const po of [1,0]){if(done[po])continue;let d=null;for(let t=0;t<2&&!d;t++){try{d=await jp("/api/qt/clist/get",`pn=${pn}&pz=100&po=${po}&np=1&fltt=2&invt=2&fid=f62&fs=m:90+t:2&fields=f12,f14,f3,f62&ut=b2884a393a59ad64002292a3e90d46a5`,["push2","82.push2","push2delay"])}catch(e){await new Promise(r=>setTimeout(r,600))}}
+        await new Promise(r=>setTimeout(r,250));if(!d){done[po]=true;continue}ok++;const x=(d.data&&d.data.diff)||[];x.forEach(r=>{const k=r.f12||r.f14;if(!seen.has(k)){seen.add(k);all.push(r)}});if(x.length<100)done[po]=true}
+        if(done[1]&&done[0]||new Set(all.map(r=>r.f14).filter(n=>SW1.includes(n))).size>=SW1.length)break}
+      if(!ok)throw new Error("行业取不到");
       const one=all.filter(r=>SW1.includes(r.f14));return {data:{diff:one.length>=20?one:all},n1:one.length}})();
     qq.catch(()=>{});cc.catch(()=>{});   // 先挂上，免得别的先失败时这两个变成没人接的报错
     const src=[];let by={};
