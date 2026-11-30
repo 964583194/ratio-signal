@@ -291,7 +291,6 @@
 <section class="panel"><h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>钱流到哪个板块 <span class="exptag">实验</span></span><button type="button" class="bigbtn" id="secBig">⤢ 横屏看大图</button></h2>
   <p class="concl" id="secNow"></p>
   <div class="ranges" role="group" aria-label="看多久" data-for="secW"><button type="button" data-w="w1">近1周</button><button type="button" data-w="w4" aria-pressed="true">近4周</button><button type="button" data-w="w13">近3个月</button></div>
-  <div class="ranges" role="group" aria-label="看哪类" data-for="secK"><button type="button" data-k="" aria-pressed="true">全部</button><button type="button" data-k="宽基">宽基</button><button type="button" data-k="行业">行业</button><button type="button" data-k="港股">港股</button></div>
   <div id="secBars"></div>
   <details class="sub"><summary>怎么算的 ▾</summary><p class="note">上交所、深交所 ETF 每天份额 × 净值 = 净流入。按名字分成宽基 8 类、红利、行业 20 类（港股、海外、债券、货币不算），每类取最大的 5 只；条的长短是净流入占这一类 ETF 规模的比例（相对值，大小板块能直接比），后面是金额。只作参考，不改任何买卖。</p></details>
 </section>
@@ -1356,15 +1355,20 @@ function loadFlow(){
     getJ("secflow.json").then(Q=>{if(!Q||!Q.rows)return;let w="w4",kd="",all=false;
       const S4=Q.rows.slice().sort((a,b)=>b.w4p-a.w4p),ind=S4.filter(r=>r.kind!=="宽基");
       $("secNow").innerHTML=`近 4 周（到 ${Q.date}）：流入最多 <b>${S4.slice(0,3).map(r=>`${r.name} ${r.w4p>0?"+":""}${r.w4p}%`).join("、")}</b>；行业里流入最多 <b>${ind.slice(0,2).map(r=>`${r.name} ${r.w4p>0?"+":""}${r.w4p}%`).join("、")}</b>，流出最多 <b>${ind.slice(-2).map(r=>`${r.name} ${r.w4p}%`).join("、")}</b>。`;
-      const box=$("secBars"),wb=document.querySelector('.ranges[data-for="secW"]'),kb=document.querySelector('.ranges[data-for="secK"]');
-      const paint=()=>{const R=Q.rows.filter(r=>!kd||r.kind===kd||(kd==="行业"&&(r.kind==="红利"||r.kind==="黄金"))).slice().sort((a,b)=>b[w+"p"]-a[w+"p"]);
-        const show=all?R:R.filter((r,i)=>i<8||i>=R.length-5),mx=Math.max(...R.map(r=>Math.abs(r[w+"p"])),1);
-        box.innerHTML=show.map((r,i)=>{const v=r[w+"p"],a=r[w],wd=Math.max(1,Math.abs(v)/mx*50);
-          return `${!all&&i===8&&R.length>13?'<div class="note" style="text-align:center;margin:2px 0">⋯</div>':""}<div data-sf="${r.name}" style="display:grid;grid-template-columns:6.4em 1fr 8.4em;gap:6px;align-items:center;font-size:13px;padding:2px 0;cursor:pointer" title="${r.etfs.join("、")}（点一下看每天进出）">
-            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${r.kind==="宽基"?"font-weight:600":""}">${r.name}</span>
-            <span style="position:relative;height:12px;background:var(--mid);border-radius:3px"><i style="position:absolute;top:0;bottom:0;${v>=0?"left:50%":"right:50%"};width:${wd}%;background:${v>=0?"var(--mark)":"var(--grow)"};border-radius:3px"></i><i style="position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid var(--muted)"></i></span>
-            <span class="num" style="text-align:right;white-space:nowrap">${v>0?"+":""}${v.toFixed(1)}% <small style="color:var(--muted)">${a>0?"+":""}${Math.round(a).toLocaleString()}亿</small></span></div>`}).join("")
-          +`<p class="note" style="margin:4px 0 0">${Q.date} · ${R.length} 类（粗体是宽基）· 点任一行看它每天的进出 · <a href="javascript:void 0" id="secAll">${all?"收起":"看全部"}</a>${Q.cover<.95?" · 历史还在补，近 3 个月可能不全":""}</p>`;
+      const box=$("secBars"),wb=document.querySelector('.ranges[data-for="secW"]');
+      // 2026-11-30 改：分成"流入最多""流出最多"两块，每行写清楚类别、占规模多少、多少亿；去掉分类按钮（类别直接写在名字后面）
+      const paint=()=>{const R=Q.rows.slice().sort((a,b)=>b[w+"p"]-a[w+"p"]),mx=Math.max(...R.map(r=>Math.abs(r[w+"p"])),1),n=all?99:8;
+        const inn=R.filter(r=>r[w+"p"]>0).slice(0,n),out=R.filter(r=>r[w+"p"]<0).reverse().slice(0,n),L={w1:"近 1 周",w4:"近 4 周",w13:"近 3 个月"}[w];
+        const row=r=>{const v=r[w+"p"],a=r[w],wd=Math.max(2,Math.abs(v)/mx*100),c=v>=0?"var(--mark)":"var(--grow)";
+          return `<div data-sf="${r.name}" style="display:grid;grid-template-columns:7.6em 1fr 4.4em 5.8em;gap:6px;align-items:center;font-size:13px;padding:3px 0;cursor:pointer" title="${r.etfs.join("、")}">
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.name} <small style="color:var(--muted)">${r.kind}</small></span>
+            <span style="height:10px;background:color-mix(in srgb,var(--div) 30%,transparent);border-radius:3px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${wd}%;background:${c};border-radius:3px"></i></span>
+            <b class="num" style="text-align:right;color:${c}">${v>0?"+":""}${v.toFixed(1)}%</b><span class="num" style="text-align:right;color:var(--muted)">${a>0?"+":""}${Math.round(a).toLocaleString()} 亿</span></div>`};
+        const hd=`<div style="display:grid;grid-template-columns:7.6em 1fr 4.4em 5.8em;gap:6px;font-size:12px;color:var(--muted);padding:0 0 2px"><span></span><span></span><span style="text-align:right">占规模</span><span style="text-align:right">金额</span></div>`;
+        box.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 18px">
+            <div><b style="color:var(--mark)">${L}流入最多</b>${hd}${inn.map(row).join("")||'<p class="note">没有</p>'}</div>
+            <div><b style="color:var(--grow)">${L}流出最多</b>${hd}${out.map(row).join("")||'<p class="note">没有</p>'}</div></div>`
+          +`<p class="note" style="margin:6px 0 0">${Q.date} · 一共 ${R.length} 类 · "占规模" = 这段时间净流入 ÷ 这类 ETF 的规模，大小板块能直接比 · 点一行看它每天的进出 · <a href="javascript:void 0" id="secAll">${all?"只看前 8":"看全部"}</a>${Q.cover<.95?" · 历史还在补，近 3 个月可能不全":""}</p>`;
         $("secAll").onclick=()=>{all=!all;paint()};
         box.querySelectorAll("[data-sf]").forEach(el=>el.onclick=()=>{const sel=$("sfSel");sel.value=el.dataset.sf;sel.dispatchEvent(new Event("change"));$("sfSec").scrollIntoView({behavior:"smooth",block:"start"})})};
       paint();sfChart(Q);
@@ -1373,12 +1377,12 @@ function loadFlow(){
         const c=v=>`<span class="num" style="text-align:right;color:${v>=0?"var(--mark)":"var(--grow)"}">${v>0?"+":""}${v.toFixed(1)}%</span>`,L={w1:"近1周",w4:"近4周",w13:"近3个月"};
         const hd=`<div style="display:grid;grid-template-columns:7em 1fr 5em 5em 5.5em 6em;gap:8px;font-size:12px;color:var(--muted);padding:2px 0 4px;border-bottom:1px solid var(--line)"><span>板块</span><span>${L[w]}（条）</span>${["w1","w4","w13"].map(k=>`<span style="text-align:right;${k===w?"font-weight:700;color:var(--ink)":""}">${L[k]}</span>`).join("")}<span style="text-align:right">规模</span></div>`;
         const body=R.map(r=>{const v=r[w+"p"],wd=Math.max(1,Math.abs(v)/mx*50);return `<div data-sf="${r.name}" style="display:grid;grid-template-columns:7em 1fr 5em 5em 5.5em 6em;gap:8px;align-items:center;font-size:13px;padding:3px 0;cursor:pointer;border-bottom:1px solid var(--line)">
-          <span style="${r.kind==="宽基"?"font-weight:600":""}">${r.name}</span>
+          <span>${r.name} <small style="color:var(--muted)">${r.kind}</small></span>
           <span style="position:relative;height:12px;background:var(--mid);border-radius:3px"><i style="position:absolute;top:0;bottom:0;${v>=0?"left:50%":"right:50%"};width:${wd}%;background:${v>=0?"var(--mark)":"var(--grow)"};border-radius:3px"></i><i style="position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid var(--muted)"></i></span>
           ${c(r.w1p)}${c(r.w4p)}${c(r.w13p)}<span class="num" style="text-align:right;color:var(--muted)">${Math.round(r.size).toLocaleString()} 亿</span></div>`}).join("");
-        const ov=openBigHtml(`钱流到哪个板块 · 按${L[w]}排（占规模 %）`,hd+body+`<p class="note">${Q.date} · 粗体是宽基 · 点一行看它每天的进出</p>`);
+        const ov=openBigHtml(`钱流到哪个板块 · 按${L[w]}排（占规模 %）`,hd+body+`<p class="note">${Q.date} · 名字后面是类别 · 点一行看它每天的进出</p>`);
         ov.querySelectorAll("[data-sf]").forEach(el=>el.onclick=()=>{ov.querySelector(".bigx").click();const sel=$("sfSel");sel.value=el.dataset.sf;sel.dispatchEvent(new Event("change"));$("sfSec").scrollIntoView({block:"start"})})};
-      [[wb,"w",x=>w=x],[kb,"k",x=>kd=x]].forEach(([bar,attr,set])=>bar.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));set(b.dataset[attr]);paint()})))});
+      [[wb,"w",x=>w=x]].forEach(([bar,attr,set])=>bar.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));set(b.dataset[attr]);paint()})))});
     draw();if(!bar.__on){bar.__on=1;bar.querySelectorAll("button[data-n]").forEach(b=>b.addEventListener("click",()=>{bar.querySelectorAll("button[data-n]").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));nn=+b.dataset.n;draw()}));addEventListener("resize",draw)}
   });
 }
