@@ -26,30 +26,113 @@ def _get(path, q, hosts):
     raise last
 
 
+TQ = {"1.510300": "sh510300", "1.510310": "sh510310", "1.510330": "sh510330", "0.159919": "sz159919"}
+
+
+def tencent_quote():
+    """备用：腾讯行情。字段 [3] 现价、[32] 涨跌 %、[37] 成交额（万元）"""
+    txt = S.http("https://qt.gtimg.cn/q=" + ",".join(list(TQ.values()) + ["sh000300"]), "https://gu.qq.com/", raw=True).decode("gbk", "replace")
+    out = {}
+    for ln in txt.split(";"):
+        if '="' not in ln:
+            continue
+        k, v = ln.strip().split('="', 1)
+        f = v.rstrip('"').split("~")
+        if len(f) > 37:
+            out[k[-6:]] = {"f2": float(f[3]), "f3": float(f[32]), "f6": float(f[37]) * 1e4}
+    if not out:
+        raise RuntimeError("腾讯行情没有数据")
+    return out
+
+
+def tencent_avg(sid, today):
+    """备用：腾讯日K 成交量（手）× 收盘价 ≈ 成交额（亿元），近 20 个交易日平均"""
+    sym = TQ[sid]
+    j = S.jget(f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},day,,,25,", "https://gu.qq.com/")
+    d = (j.get("data") or {}).get(sym) or {}
+    k = d.get("day") or d.get("qfqday") or []
+    hist = [float(z[2]) * float(z[5]) * 100 / 1e8 for z in k if z[0] < today][-20:]
+    return sum(hist) / len(hist) if hist else None
+
+
+def sina_sec():
+    """备用：新浪行业资金流（新浪自己的行业分类，和东方财富的不完全一样）"""
+    url = ("https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/MoneyFlow.ssl_bkzj_bk"
+           "?page=1&num=100&sort=netamount&asc=0&fenlei=0")
+    rows = json.loads(S.http(url, "https://finance.sina.com.cn/") or "[]") or []
+    out = []
+    for r in rows:
+        try:
+            c = float(r.get("avg_changeratio") or 0)
+            out.append({"n": r["name"], "c": round(c * 100 if abs(c) < 1 else c, 2), "v": round(float(r["netamount"]) / 1e8, 2)})
+        except Exception:  # noqa: BLE001
+            continue
+    if not out:
+        raise RuntimeError("新浪行业资金流没有数据")
+    return out
+
+
 def main():
     now = dt.datetime.utcnow() + dt.timedelta(hours=8)
     today = now.date().isoformat()
-    q = _get("/api/qt/ulist.np/get", {"fltt": 2, "invt": 2, "fields": "f12,f14,f2,f3,f6",
-             "secids": ",".join(e[0] for e in ETF) + ",1.000300", "ut": "fa5fd1943c7b386f172d6893dbfba10b"},
-             ("push2", "82.push2", "push2delay"))
-    by = {r["f12"]: r for r in (q.get("data") or {}).get("diff") or []}
+    bk = os.environ.get("BACKUP") == "1"     # 测试备用接口：跳过东方财富
+    src = []
+    try:
+        if bk:
+            raise RuntimeError("测试备用")
+        q = _get("/api/qt/ulist.np/get", {"fltt": 2, "invt": 2, "fields": "f12,f14,f2,f3,f6",
+                 "secids": ",".join(e[0] for e in ETF) + ",1.000300", "ut": "fa5fd1943c7b386f172d6893dbfba10b"},
+                 ("push2", "82.push2", "push2delay"))
+        by = {r["f12"]: r for r in (q.get("data") or {}).get("diff") or []}
+        if not by:
+            raise RuntimeError("东方财富行情没有数据")
+        src.append("行情 东方财富")
+    except Exception as e:  # noqa: BLE001
+        print("  东方财富行情取不到，改用腾讯：", e)
+        by = tencent_quote()
+        src.append("行情 腾讯")
     etfs = []
     for sid, nm in ETF:
-        a = S.em_amount(sid, (now - dt.timedelta(days=45)).strftime("%Y%m%d"))
-        hist = [v for d, v in sorted(a.items()) if d < today][-20:]
+        av = None
+        try:
+            if bk:
+                raise RuntimeError("测试备用")
+            a = S.em_amount(sid, (now - dt.timedelta(days=45)).strftime("%Y%m%d"))
+            hist = [v for d, v in sorted(a.items()) if d < today][-20:]
+            av = sum(hist) / len(hist) if hist else None
+        except Exception as e:  # noqa: BLE001
+            print("  东方财富日K 取不到，改用腾讯：", sid, e)
+            try:
+                av = tencent_avg(sid, today)
+            except Exception as e2:  # noqa: BLE001
+                print("  腾讯日K 也取不到：", sid, e2)
         r = by.get(sid[2:], {})
         etfs.append({"code": sid[2:], "name": nm, "am": round((r.get("f6") or 0) / 1e8, 2),
-                     "av": round(sum(hist) / len(hist), 2) if hist else None})
+                     "av": round(av, 2) if av else None})
     hs = by.get("000300", {})
-    c = _get("/api/qt/clist/get", {"pn": 1, "pz": 200, "po": 1, "np": 1, "fltt": 2, "invt": 2, "fid": "f62",
-             "fs": "m:90 t:2", "fields": "f12,f14,f3,f62", "ut": "b2884a393a59ad64002292a3e90d46a5"},
-             ("push2", "82.push2", "push2delay"))
-    sec = [{"n": r["f14"], "c": r["f3"], "v": round(r["f62"] / 1e8, 2)}
-           for r in (c.get("data") or {}).get("diff") or [] if isinstance(r.get("f62"), (int, float))]
-    out = {"time": now.strftime("%Y-%m-%d %H:%M"), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "sec": sec}
+    sec = []
+    try:
+        if bk:
+            raise RuntimeError("测试备用")
+        c = _get("/api/qt/clist/get", {"pn": 1, "pz": 200, "po": 1, "np": 1, "fltt": 2, "invt": 2, "fid": "f62",
+                 "fs": "m:90 t:2", "fields": "f12,f14,f3,f62", "ut": "b2884a393a59ad64002292a3e90d46a5"},
+                 ("push2", "82.push2", "push2delay"))
+        sec = [{"n": r["f14"], "c": r["f3"], "v": round(r["f62"] / 1e8, 2)}
+               for r in (c.get("data") or {}).get("diff") or [] if isinstance(r.get("f62"), (int, float))]
+        if not sec:
+            raise RuntimeError("东方财富行业资金没有数据")
+        src.append("行业 东方财富")
+    except Exception as e:  # noqa: BLE001
+        print("  东方财富行业资金取不到，改用新浪：", e)
+        try:
+            sec = sina_sec()
+            src.append("行业 新浪")
+        except Exception as e2:  # noqa: BLE001
+            print("  新浪行业资金也取不到：", e2)
+    out = {"time": now.strftime("%Y-%m-%d %H:%M"), "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "sec": sec}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False)
-    print("今天盘中快照：", out["time"], "ETF", [(e["code"], e["am"], e["av"]) for e in etfs], "行业", len(sec))
+    print("今天盘中快照：", out["time"], out["src"], "ETF", [(e["code"], e["am"], e["av"]) for e in etfs], "行业", len(sec))
 
 
 if __name__ == "__main__":

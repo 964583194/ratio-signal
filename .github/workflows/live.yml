@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "33 6 * * 1-5"    # 北京时间 14:33（兜底）
   workflow_dispatch:
+    inputs:
+      backup:
+        description: "测试备用接口（跳过东方财富）"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,6 +28,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: 抓快照
+        env:
+          BACKUP: ${{ inputs.backup && '1' || '0' }}
         run: python scripts/live.py
       - name: 提交
         run: |
