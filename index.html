@@ -1839,21 +1839,21 @@ const ALLS={
       {t:"SPDR 黄金 ETF 持仓（吨）",h:80,v:S.map(r=>r[3]),c:"var(--div)",fmt:v=>Math.round(v)},
       {t:"波动率（≥30% 先少买）",h:70,v:S.map(r=>r[4]*100),c:"var(--ink)",lines:[[30,"var(--mark)"]],fmt:v=>Math.round(v)+"%"}],
       tip:i=>`<b>${D[i]}</b>：黄金 <b>${P[i].toFixed(3)}</b>${DV[i]!=null?`（离年线 ${pctf(DV[i])}）`:""}${DDv[i]!=null?` · 离最高点 ${pctf(DDv[i])}`:""}<br>SPDR ${Math.round(S[i][3])} 吨 · 波动率 ${Math.round(S[i][4]*100)}%`})}),
-  viewF:()=>Promise.all([getJ("ntf.json"),getJ("divflow.json"),getJ("secflow.json")]).then(([N,V,Q])=>{if(!N||!N.series)return;
+  viewF:()=>Promise.all([getJ("ntf.json"),getJ("divflow.json"),fetch("data/raw/mkt_amt.csv?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"")]).then(([N,V,AT])=>{if(!N||!N.series)return;
     const S=N.series,D=S.map(r=>r[0]),HS=S.map(r=>r[4]),MAh=ma250(HS),NT=S.map(r=>r[5]),DV={};if(V&&V.dates)V.dates.forEach((t,i)=>DV[t]=V.flow[i]);
-    // 行业：20 类行业主题 ETF 加起来；点某一天时列出这天进出最多的几个行业
-    // 行业：20 类按 4 组分颜色叠起来（科技 / 金融 / 周期 / 消费医药），点某一天时列出这天进出最多的几个行业
-    const GRP=[["科技","#3b6fb6",["半导体芯片","机器人","人工智能","通信","软件信创","电子","传媒游戏","航天军工"]],["金融","#c98a12",["证券","银行","保险"]],["周期","#8a6d5a",["有色资源","煤炭钢铁化工","电力公用","地产基建"]],["消费医药 · 新能源","#7a5aa8",["医药医疗","消费","汽车","新能源","农业"]]];
-    const IN={},TOPI={},GV=GRP.map(()=>({}));if(Q&&Q.series){const X=Q.series,G=X.g;X.dates.forEach((t,i)=>{let a=0;const L=[];GRP.forEach((g,j)=>GV[j][t]=0);Object.entries(G).forEach(([n,g])=>{if(g.kind==="行业"){const v=g.f[i]||0;a+=v;if(v)L.push([n,v]);const j=GRP.findIndex(x=>x[2].includes(n));if(j>=0)GV[j][t]+=v}});IN[t]=a;L.sort((x,y)=>y[1]-x[1]);TOPI[t]=L})}
-    const DVv=D.map(t=>DV[t]??null),INv=D.map(t=>IN[t]??null),rg=v=>v>=0?"var(--mark)":"var(--grow)",yi=v=>(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v));
-    const id=mkAll("viewF","f","资金一图看懂","① 沪深300（虚线是年线）；② 国家队每天净买入（4 只沪深300 ETF）；③ 红利 ETF 每天净流入（60 多只）；④ 行业主题 ETF 每天净申购，20 类分 4 组叠起来：<b style='color:#3b6fb6'>科技</b>（半导体芯片、机器人、人工智能、通信、软件信创、电子、传媒游戏、航天军工）、<b style='color:#c98a12'>金融</b>（证券、银行、保险）、<b style='color:#8a6d5a'>周期</b>（有色、煤炭钢铁化工、电力公用、地产基建）、<b style='color:#7a5aa8'>消费医药</b>（医药、消费、汽车、新能源、农业）；往上是流入、往下是流出。每类取最大的 5 只，不含宽基、红利、黄金、港股、海外。点某一天能看到每组多少、进出最多的是哪几个行业。②③ 红进绿出，都是亿元。");if(!id)return;
+    // ④ 两市成交额 ÷ 前 20 天平均（2026-11-30）：放量 / 缩量。回测（2013 起，看之后沪深300）：缩量又横着走 60 天后 +3.5%（70% 涨，最好）；放量上涨 20 天 +2.8% 但 60 天只有 44% 涨（短线有劲、别追）；其余和随便哪天差不多
+    const AM={},AK=[];(AT||"").trim().split("\n").slice(1).forEach(l=>{const [d,v]=l.split(",");if(+v){AM[d]=+v;AK.push(d)}});const AR={};AK.forEach((d,i)=>{if(i>=20){let m=0;for(let k=i-20;k<i;k++)m+=AM[AK[k]];AR[d]=AM[d]/(m/20)}});
+    const ARv=D.map(t=>AR[t]??null),ch5=i=>i>=5&&HS[i]&&HS[i-5]?HS[i]/HS[i-5]-1:0;
+    const state=i=>{const r=ARv[i];if(r==null)return ["",""];const c=ch5(i),dir=c>.02?"涨":c<-.02?"跌":"横着走",vol=r>=1.3?"放量":r<=.8?"缩量":"成交正常";
+      const tip=vol==="缩量"&&dir==="横着走"?"多半在磨底：按规则买，放心拿着":vol==="放量"&&dir==="涨"?"短线有劲但别追：不额外加钱":vol==="缩量"&&dir==="涨"?"涨得没人跟：别追":vol==="放量"&&dir==="跌"?"有人在恐慌卖也有人接：按规则买，别慌":"照常按规则";return [`${vol} · 近 5 天${dir}`,tip]};
+    const rg=v=>v>=0?"var(--mark)":"var(--grow)",yi=v=>(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v)),DVv=D.map(t=>DV[t]??null);
+    const id=mkAll("viewF","f","资金一图看懂","① 沪深300（虚线是年线）；② 国家队每天净买入（4 只沪深300 ETF）；③ 红利 ETF 每天净流入（60 多只）；②③ 红进绿出、亿元。④ 两市成交额是近 20 天平均的几倍：≥1.3 放量、≤0.8 缩量。简单参考（2013 起回测，只作参考）：缩量又横着走 → 多半在磨底，之后 60 天 70% 涨，按规则买放心拿；放量上涨 → 短线还有劲，但 60 天后只有 44% 涨，别追、别额外加钱；其他时候照常。");if(!id)return;
     stackChart({id,title:"资金一图看懂",dates:D,layers:[
       {t:"沪深300（虚线是年线）",h:140,vs:[{v:HS,c:"var(--ink)",w:2},{v:MAh,c:"var(--muted)",w:1.4,dash:"5 4"}],fmt:v=>Math.round(v)},
       {t:"国家队每天净买入（亿元，4 只沪深300 ETF）",h:110,kind:"bar",v:NT,col:rg,fmt:yi},
       {t:"红利 ETF 每天净流入（亿元）",h:90,kind:"bar",v:DVv,col:rg,fmt:yi},
-      {t:"行业 ETF 分 4 组（亿元）",h:110,kind:"stack",vs:GRP.map((g,j)=>({v:D.map(t=>GV[j][t]??null),c:g[1]})),legend:GRP.map(g=>[g[1],g[0].split(" ")[0]]),fmt:yi}],
-      tip:i=>`<b>${D[i]}</b>：沪深300 <b>${Math.round(HS[i])}</b>${MAh[i]?`（${HS[i]>=MAh[i]?"年线上方":"年线下方"}）`:""}<br>国家队 <b style="color:${rg(NT[i]||0)}">${NT[i]==null?"—":yi(NT[i])+" 亿"}</b> · 红利 ETF ${DVv[i]==null?"—":`<b style="color:${rg(DVv[i])}">${yi(DVv[i])} 亿</b>`} <br>行业主题 ETF 合计 ${INv[i]==null?"—":`<b style="color:${rg(INv[i])}">${yi(INv[i])} 亿</b>`}${INv[i]==null?"":`（${GRP.map((g,j)=>`<span style="color:${g[1]}">${g[0].split(" ")[0]} ${yi(GV[j][D[i]]||0)}</span>`).join(" · ")}）`}${(()=>{const L=TOPI[D[i]]||[];if(!L.length)return"";const a=L.filter(x=>x[1]>0).slice(0,3),b=L.filter(x=>x[1]<0).slice(-3).reverse();
-        return `${a.length?`<br><span style="color:var(--mark)">进最多：${a.map(x=>`${x[0]} ${yi(x[1])}`).join("、")}</span>`:""}${b.length?`<br><span style="color:var(--grow)">出最多：${b.map(x=>`${x[0]} ${yi(x[1])}`).join("、")}</span>`:""}`})()}`})}),
+      {t:"放量 / 缩量：两市成交额是近 20 天平均的几倍（≥1.3 放量、≤0.8 缩量）",h:90,kind:"bar",v:ARv.map(v=>v==null?null:v-1),lo:-.6,hi:1.2,ticks:[[-.2,"0.8"],[0,"1"],[.3,"1.3"],[1,"2"]],lines:[[.3,"var(--mark)"],[-.2,"var(--grow)"]],col:v=>v>=.3?"var(--mark)":v<=-.2?"var(--grow)":"var(--muted)",fmt:v=>(v+1).toFixed(2)}],
+      tip:i=>{const [st,tp]=state(i);return `<b>${D[i]}</b>：沪深300 <b>${Math.round(HS[i])}</b>${MAh[i]?`（${HS[i]>=MAh[i]?"年线上方":"年线下方"}）`:""}<br>国家队 <b style="color:${rg(NT[i]||0)}">${NT[i]==null?"—":yi(NT[i])+" 亿"}</b> · 红利 ETF ${DVv[i]==null?"—":`<b style="color:${rg(DVv[i])}">${yi(DVv[i])} 亿</b>`}${ARv[i]!=null?`<br>两市成交 ${Math.round(AM[D[i]]).toLocaleString()} 亿，是平时的 <b>${ARv[i].toFixed(2)}</b> 倍 → ${st}<br><b>参考：${tp}</b>`:""}`}})}),
   viewN:()=>getJ("ndx.json").then(d=>{if(!d||!d.px_series)return;const X=d.px_series,D=X.map(r=>r[0]),DDm={},DVm={};(d.series||[]).forEach(r=>DDm[r[0]]=r[1]);(d.dev_series||[]).forEach(r=>DVm[r[0]]=r[1]*100);
     const id=mkAll("viewN","n","纳指一图看懂","① 纳指100（虚线是年线）；② 离最高点的回撤（只作参考，照常定投）；③ 离年线多远。");if(!id)return;
     const P=X.map(r=>r[1]),MA=X.map(r=>r[2]),DDv=D.map(t=>DDm[t]??null),DV=D.map(t=>DVm[t]??null);
