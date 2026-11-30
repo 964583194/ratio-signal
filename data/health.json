@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30 21:47",
+ "updated": "2026-12-01 07:01",
  "ok": true,
  "items": {
   "cyb50": {
@@ -9,7 +9,7 @@
    "last": "2026-11-30",
    "days": 4007,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "hl100": {
@@ -19,7 +19,7 @@
    "last": "2026-11-30",
    "days": 4114,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "hl100_pe": {
@@ -29,7 +29,7 @@
    "last": "2026-11-30",
    "days": 2333,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "hl100_tr": {
@@ -39,7 +39,7 @@
    "last": "2026-11-30",
    "days": 4114,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "hl50": {
@@ -49,7 +49,7 @@
    "last": "2026-11-30",
    "days": 4108,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "hl50_pe": {
@@ -59,7 +59,7 @@
    "last": "2026-11-30",
    "days": 3159,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "hl50_tr": {
@@ -69,7 +69,7 @@
    "last": "2026-11-30",
    "days": 4108,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "kc50": {
@@ -79,7 +79,7 @@
    "last": "2026-11-30",
    "days": 1681,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "a500": {
@@ -89,7 +89,7 @@
    "last": "2026-11-30",
    "days": 4110,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "hs300": {
@@ -99,7 +99,7 @@
    "last": "2026-11-30",
    "days": 5326,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "pe300": {
@@ -109,7 +109,7 @@
    "last": "2026-11-30",
    "days": 3688,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "pe_a500": {
@@ -119,7 +119,7 @@
    "last": "2026-11-30",
    "days": 547,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "cn10y": {
@@ -129,7 +129,7 @@
    "last": "2026-11-30",
    "days": 4232,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "us10y": {
@@ -139,7 +139,7 @@
    "last": "2026-11-27",
    "days": 4234,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 4,
    "ref": false
   },
   "ndx": {
@@ -149,29 +149,27 @@
    "last": "2026-11-27",
    "days": 3236,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 4,
    "ref": false
   },
   "gold": {
    "name": "黄金ETF 518880 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-11-30",
    "days": 3243,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 0,
+   "failed": [],
+   "stale_days": 1,
    "ref": false
   },
   "pb_below": {
    "name": "全A破净率",
    "source": "乐咕乐股(AKShare)",
    "mode": "增量",
-   "last": "2026-11-27",
-   "days": 5302,
+   "last": "2026-11-30",
+   "days": 5303,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 1,
    "ref": false
   },
   "margin": {
@@ -181,7 +179,7 @@
    "last": "2026-11-27",
    "days": 4047,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 4,
    "ref": true
   },
   "margin_ratio": {
@@ -191,19 +189,17 @@
    "last": "2026-11-27",
    "days": 4047,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 4,
    "ref": true
   },
   "mkt_amt": {
    "name": "两市成交额",
-   "source": "本地缓存",
-   "mode": "缓存",
+   "source": "东方财富",
+   "mode": "增量",
    "last": "2026-11-30",
    "days": 4105,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 0,
+   "failed": [],
+   "stale_days": 1,
    "ref": true
   },
   "pe_cyb": {
@@ -213,7 +209,7 @@
    "last": "2026-11-30",
    "days": 543,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "pe_kc": {
@@ -223,47 +219,47 @@
    "last": "2026-11-30",
    "days": 369,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "sh510300": {
    "name": "华泰柏瑞沪深300ETF 份额",
    "source": "上交所",
    "mode": "增量",
-   "last": "2026-11-27",
-   "days": 2892,
+   "last": "2026-11-30",
+   "days": 2893,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 1,
    "ref": true
   },
   "sh510310": {
    "name": "易方达沪深300ETF 份额",
    "source": "上交所",
    "mode": "增量",
-   "last": "2026-11-27",
-   "days": 2892,
+   "last": "2026-11-30",
+   "days": 2893,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 1,
    "ref": true
   },
   "sh510330": {
    "name": "华夏沪深300ETF 份额",
    "source": "上交所",
    "mode": "增量",
-   "last": "2026-11-27",
-   "days": 2892,
+   "last": "2026-11-30",
+   "days": 2893,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 1,
    "ref": true
   },
   "sz159919": {
    "name": "嘉实沪深300ETF 份额",
    "source": "深交所日频",
    "mode": "增量",
-   "last": "2026-11-27",
-   "days": 2872,
+   "last": "2026-11-30",
+   "days": 2873,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 1,
    "ref": true
   },
   "unav510300": {
@@ -273,7 +269,7 @@
    "last": "2026-11-30",
    "days": 3542,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "unav510310": {
@@ -283,7 +279,7 @@
    "last": "2026-11-30",
    "days": 3342,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "unav510330": {
@@ -293,17 +289,17 @@
    "last": "2026-11-30",
    "days": 3384,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "unav159919": {
    "name": "159919 单位净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-11-27",
-   "days": 3541,
+   "last": "2026-11-30",
+   "days": 3542,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 1,
    "ref": true
   },
   "cap300": {
@@ -313,7 +309,7 @@
    "last": "2026-11-30",
    "days": 20,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "buffett": {
@@ -323,7 +319,7 @@
    "last": "2026-11-30",
    "days": 5249,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "mkt_cap": {
@@ -333,7 +329,7 @@
    "last": "2026-11-30",
    "days": 5249,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "m1": {
@@ -343,7 +339,7 @@
    "last": "2026-10-01",
    "days": 226,
    "failed": [],
-   "stale_days": 60,
+   "stale_days": 61,
    "ref": true
   },
   "loan": {
@@ -353,17 +349,17 @@
    "last": "2026-10-01",
    "days": 226,
    "failed": [],
-   "stale_days": 60,
+   "stale_days": 61,
    "ref": true
   },
   "real10": {
    "name": "美国 10 年期实际利率",
    "source": "美国财政部",
    "mode": "增量",
-   "last": "2026-11-27",
-   "days": 4228,
+   "last": "2026-11-30",
+   "days": 4229,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 1,
    "ref": true
   },
   "spdr": {
@@ -373,7 +369,7 @@
    "last": "2026-11-25",
    "days": 2917,
    "failed": [],
-   "stale_days": 5,
+   "stale_days": 6,
    "ref": true
   },
   "ag0": {
@@ -383,19 +379,17 @@
    "last": "2026-11-30",
    "days": 3542,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "etf513100": {
    "name": "纳指ETF 513100 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-11-30",
    "days": 656,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 0,
+   "failed": [],
+   "stale_days": 1,
    "ref": false
   },
   "nav513100": {
@@ -405,7 +399,7 @@
    "last": "2026-11-27",
    "days": 3263,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 4,
    "ref": false
   },
   "bank": {
@@ -415,7 +409,7 @@
    "last": "2026-11-30",
    "days": 2810,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "bank_pe": {
@@ -425,7 +419,7 @@
    "last": "2026-11-30",
    "days": 2813,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "bank_tr2": {
@@ -435,7 +429,7 @@
    "last": "2026-11-30",
    "days": 2282,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "nav006555": {
@@ -445,7 +439,7 @@
    "last": "2026-11-27",
    "days": 1892,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 4,
    "ref": true
   },
   "nav539002": {
@@ -455,7 +449,7 @@
    "last": "2026-11-27",
    "days": 3561,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 4,
    "ref": true
   },
   "nav007280": {
@@ -465,7 +459,7 @@
    "last": "2026-11-30",
    "days": 1753,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "nav021189": {
@@ -475,19 +469,17 @@
    "last": "2026-11-27",
    "days": 596,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 4,
    "ref": true
   },
   "etf159687": {
    "name": "亚太精选ETF 159687 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-11-30",
    "days": 943,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 0,
+   "failed": [],
+   "stale_days": 1,
    "ref": true
   },
   "nav159687": {
@@ -497,7 +489,7 @@
    "last": "2026-11-27",
    "days": 953,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 4,
    "ref": true
   }
  }
