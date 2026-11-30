@@ -1833,15 +1833,17 @@ const ALLS={
       tip:i=>`<b>${D[i]}</b>：黄金 <b>${P[i].toFixed(3)}</b>${DV[i]!=null?`（离年线 ${pctf(DV[i])}）`:""}${DDv[i]!=null?` · 离最高点 ${pctf(DDv[i])}`:""}<br>SPDR ${Math.round(S[i][3])} 吨 · 波动率 ${Math.round(S[i][4]*100)}%`})}),
   viewF:()=>Promise.all([getJ("ntf.json"),getJ("divflow.json"),getJ("secflow.json")]).then(([N,V,Q])=>{if(!N||!N.series)return;
     const S=N.series,D=S.map(r=>r[0]),HS=S.map(r=>r[4]),MAh=ma250(HS),NT=S.map(r=>r[5]),DV={};if(V&&V.dates)V.dates.forEach((t,i)=>DV[t]=V.flow[i]);
-    const IN={},OS={};if(Q&&Q.series){const X=Q.series,G=X.g;X.dates.forEach((t,i)=>{let a=0,b=0;Object.values(G).forEach(g=>{if(g.kind==="行业")a+=g.f[i]||0;if(g.kind==="海外")b+=g.f[i]||0});IN[t]=a;OS[t]=b})}
+    // 行业：20 类行业主题 ETF 加起来；点某一天时列出这天进出最多的几个行业
+    const IN={},TOPI={};if(Q&&Q.series){const X=Q.series,G=X.g;X.dates.forEach((t,i)=>{let a=0;const L=[];Object.entries(G).forEach(([n,g])=>{if(g.kind==="行业"){const v=g.f[i]||0;a+=v;if(v)L.push([n,v])}});IN[t]=a;L.sort((x,y)=>y[1]-x[1]);TOPI[t]=L})}
     const DVv=D.map(t=>DV[t]??null),INv=D.map(t=>IN[t]??null),rg=v=>v>=0?"var(--mark)":"var(--grow)",yi=v=>(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v));
-    const id=mkAll("viewF","f","资金一图看懂","① 沪深300（虚线是年线）；② 国家队每天净买入（4 只沪深300 ETF）；③ 红利 ETF 每天净流入（60 多只）；④ 行业 ETF 每天净流入合计（20 类，2025-06 起）。都是红进绿出、亿元。");if(!id)return;
+    const id=mkAll("viewF","f","资金一图看懂","① 沪深300（虚线是年线）；② 国家队每天净买入（4 只沪深300 ETF）；③ 红利 ETF 每天净流入（60 多只）；④ 行业主题 ETF 合计：半导体芯片、机器人、军工、人工智能、通信、软件、电子、证券、银行、保险、医药、汽车、新能源、消费、有色、煤炭钢铁化工、电力、地产基建、传媒游戏、农业这 20 类 ETF（每类最大的 5 只）每天净申购加起来，不含宽基、红利、黄金、港股、海外；点某一天能看到这天进出最多的是哪几个行业。都是红进绿出、亿元。");if(!id)return;
     stackChart({id,title:"资金一图看懂",dates:D,layers:[
       {t:"沪深300（虚线是年线）",h:140,vs:[{v:HS,c:"var(--ink)",w:2},{v:MAh,c:"var(--muted)",w:1.4,dash:"5 4"}],fmt:v=>Math.round(v)},
       {t:"国家队每天净买入（亿元，4 只沪深300 ETF）",h:110,kind:"bar",v:NT,col:rg,fmt:yi},
       {t:"红利 ETF 每天净流入（亿元）",h:90,kind:"bar",v:DVv,col:rg,fmt:yi},
-      {t:"行业 ETF 每天净流入合计（亿元，2025-06 起）",h:90,kind:"bar",v:INv,col:rg,fmt:yi}],
-      tip:i=>`<b>${D[i]}</b>：沪深300 <b>${Math.round(HS[i])}</b>${MAh[i]?`（${HS[i]>=MAh[i]?"年线上方":"年线下方"}）`:""}<br>国家队 <b style="color:${rg(NT[i]||0)}">${NT[i]==null?"—":yi(NT[i])+" 亿"}</b> · 红利 ETF ${DVv[i]==null?"—":`<b style="color:${rg(DVv[i])}">${yi(DVv[i])} 亿</b>`} · 行业 ETF ${INv[i]==null?"—":`<b style="color:${rg(INv[i])}">${yi(INv[i])} 亿</b>`}`})}),
+      {t:"行业主题 ETF 合计（半导体、证券、医药、军工等 20 类，亿元，2025-06 起）",h:90,kind:"bar",v:INv,col:rg,fmt:yi}],
+      tip:i=>`<b>${D[i]}</b>：沪深300 <b>${Math.round(HS[i])}</b>${MAh[i]?`（${HS[i]>=MAh[i]?"年线上方":"年线下方"}）`:""}<br>国家队 <b style="color:${rg(NT[i]||0)}">${NT[i]==null?"—":yi(NT[i])+" 亿"}</b> · 红利 ETF ${DVv[i]==null?"—":`<b style="color:${rg(DVv[i])}">${yi(DVv[i])} 亿</b>`} <br>行业主题 ETF 合计 ${INv[i]==null?"—":`<b style="color:${rg(INv[i])}">${yi(INv[i])} 亿</b>`}${(()=>{const L=TOPI[D[i]]||[];if(!L.length)return"";const a=L.filter(x=>x[1]>0).slice(0,3),b=L.filter(x=>x[1]<0).slice(-3).reverse();
+        return `${a.length?`<br><span style="color:var(--mark)">进最多：${a.map(x=>`${x[0]} ${yi(x[1])}`).join("、")}</span>`:""}${b.length?`<br><span style="color:var(--grow)">出最多：${b.map(x=>`${x[0]} ${yi(x[1])}`).join("、")}</span>`:""}`})()}`})}),
   viewN:()=>getJ("ndx.json").then(d=>{if(!d||!d.px_series)return;const X=d.px_series,D=X.map(r=>r[0]),DDm={},DVm={};(d.series||[]).forEach(r=>DDm[r[0]]=r[1]);(d.dev_series||[]).forEach(r=>DVm[r[0]]=r[1]*100);
     const id=mkAll("viewN","n","纳指一图看懂","① 纳指100（虚线是年线）；② 离最高点的回撤（只作参考，照常定投）；③ 离年线多远。");if(!id)return;
     const P=X.map(r=>r[1]),MA=X.map(r=>r[2]),DDv=D.map(t=>DDm[t]??null),DV=D.map(t=>DVm[t]??null);
