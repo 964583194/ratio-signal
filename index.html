@@ -1217,12 +1217,12 @@ const LIVE=(()=>{let n=0;const bj=()=>new Date(Date.now()+(480+new Date().getTim
     sc.onerror=()=>{done();no(new Error("连不上"))};sc.src=url+(url.includes("?")?"&":"?")+"cb="+cb+"&_="+Date.now();document.head.appendChild(sc)});
   const ETF=[["1.510300","华泰柏瑞"],["1.510310","易方达"],["1.510330","华夏"],["0.159919","嘉实"]];let avg=null,avgDay="",timer=null;
   const frac=()=>{const d=bj(),m=d.getHours()*60+d.getMinutes(),wd=d.getDay();
-    if(wd===0||wd===6||m<570)return {f:1,open:false};const a=Math.max(0,Math.min(m,690)-570),b=Math.max(0,Math.min(m,900)-780);return {f:Math.max(.02,(a+b)/240),open:m<=900&&!(m>690&&m<780)}};
+    if(wd===0||wd===6||m<555)return {f:1,open:false};if(m<570)return {f:1,open:false,pre:true};const a=Math.max(0,Math.min(m,690)-570),b=Math.max(0,Math.min(m,900)-780);return {f:Math.max(.02,(a+b)/240),open:m<=900&&!(m>690&&m<780)}};
   const yi=v=>(v>=0?"+":"")+(Math.abs(v)>=100?Math.round(v):v.toFixed(1));
   async function avg20(){const today=bj().toISOString().slice(0,10);if(avg&&avgDay===today)return avg;
     const xs=await Promise.all(ETF.map(([id])=>jp(`https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${id}&fields1=f1&fields2=f51,f57&klt=101&fqt=0&lmt=22`)));
     avg=xs.map(d=>{const k=((d&&d.data&&d.data.klines)||[]).map(z=>z.split(",")).filter(z=>z[0]<today).slice(-20);return k.length?k.reduce((p,z)=>p+ +z[1],0)/k.length:0});avgDay=today;return avg}
-  async function nt(){const el=$("liveNt");try{const [q,a]=await Promise.all([jp(`https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&invt=2&secids=${ETF.map(e=>e[0]).join(",")},1.000300&fields=f12,f14,f2,f3,f6`),avg20()]);
+  async function nt(){const el=$("liveNt");if(frac().pre){el.innerHTML="9:15~9:30 集合竞价中，成交还没开始算，9:30 开盘后再看";return}try{const [q,a]=await Promise.all([jp(`https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&invt=2&secids=${ETF.map(e=>e[0]).join(",")},1.000300&fields=f12,f14,f2,f3,f6`),avg20()]);
       const D=(q&&q.data&&q.data.diff)||[],by={};D.forEach(r=>by[r.f12]=r);const hs=by["000300"],{f}=frac();
       let tot=0,ta=0;const rows=ETF.map(([id,nm],i)=>{const r=by[id.slice(2)]||{},am=(+r.f6||0)/1e8,av=a[i]?a[i]/1e8:0;tot+=am;ta+=av;return {nm,code:id.slice(2),am,av,x:av?am/f/av:null}});
       const X=ta?tot/f/ta:null,dn=hs&&+hs.f3<0,hot=X!=null&&X>=2;
@@ -1236,7 +1236,7 @@ const LIVE=(()=>{let n=0;const bj=()=>new Date(Date.now()+(480+new Date().getTim
       const bar=r=>`<div style="display:flex;align-items:center;gap:6px;margin:2px 0;font-size:13px"><span style="width:5.5em;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.n}</span><span style="flex:1;height:10px;background:color-mix(in srgb,var(--div) 40%,transparent);border-radius:2px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.abs(r.v)/mx*100}%;background:${r.v>=0?"var(--mark)":"var(--grow)"};border-radius:2px"></i></span><b style="width:4.4em;text-align:right;color:${r.v>=0?"var(--mark)":"var(--grow)"}">${yi(r.v)} 亿</b><span style="width:3.8em;text-align:right;color:${+r.c>=0?"var(--mark)":"var(--grow)"}">${+r.c>=0?"+":""}${r.c}%</span></div>`;
       el.innerHTML=`<p class="note" style="margin:0 0 4px">${R.length} 个行业合计主力 <b style="color:${sum>=0?"var(--mark)":"var(--grow)"}">${yi(sum)} 亿</b>（红进绿出，最后一列是今天涨跌）</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 16px"><div><b style="font-size:13px">流入最多</b>${inn.map(bar).join("")||"<p class=note>没有</p>"}</div><div><b style="font-size:13px">流出最多</b>${out.map(bar).join("")||"<p class=note>没有</p>"}</div></div>`}
     catch(e){el.innerHTML=`取不到实时数据（${e.message}）。`}}
-  function go(){$("liveT").textContent=`北京时间 ${bj().toISOString().slice(11,16)} 取的数${frac().open?"，交易时间每分钟自动刷新":"（现在不在交易时间，显示最近一个交易日的数）"}`;nt();sec()}
+  function go(){$("liveT").textContent=`北京时间 ${bj().toISOString().slice(11,16)} 取的数${frac().open?"，交易时间每分钟自动刷新":frac().pre?"（集合竞价中）":"（现在不在交易时间，显示上一个交易日收盘的数）"}`;nt();sec()}
   return {start(){go();clearInterval(timer);timer=setInterval(()=>{if(document.hidden||$("viewF").hidden||!frac().open)return;go()},60000);const b=$("liveGo");if(b&&!b.__on){b.__on=1;b.onclick=go}}}})();
 function loadFlow(){
   try{LIVE.start()}catch(e){console.error(e)}
