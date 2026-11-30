@@ -208,11 +208,13 @@ def max_dd(closes):
 
 
 # ---------------------------------------------------------------- 主流程
-def run(cyb_raw):
+def run(cyb_raw, key="hl100", out=None, iname="红利低波100"):
+    """key="hl50"、out=data/dividend50.json 时算红利低波50（只看，2026-11-30）：同一套评分、换档、减仓、便宜灯"""
     import sources as S
-    close, _ = S.get_series("hl100", 2500)
-    pe_raw, _ = S.get_series("hl100_pe", 2000)
-    tr_raw, _ = S.get_series("hl100_tr", 2500)
+    out = out or OUT
+    close, _ = S.get_series(key, 2500)
+    pe_raw, _ = S.get_series(key + "_pe", 2000)
+    tr_raw, _ = S.get_series(key + "_tr", 2500)
     y10, _ = S.get_series("cn10y", 2500)
     px = {d: (v, pe_raw.get(d)) for d, v in close.items()}
     # 全收益指数偶尔比价格晚几天（中证停更、东方财富没有）：缺的几天按价格涨跌补上（几天内分红影响可忽略）
@@ -225,7 +227,7 @@ def run(cyb_raw):
             tr_raw[d] = tr_raw[prev] * close[d] / close[prev]
             prev = d
     tr = {d: (v, None) for d, v in tr_raw.items()}
-    print(f"红利低波100：价格 {len(px)} 天、全收益 {len(tr)} 天；十年国债 {len(y10)} 天")
+    print(f"{iname}：价格 {len(px)} 天、全收益 {len(tr)} 天；十年国债 {len(y10)} 天")
     if len(px) < 1000 or len(tr) < 1000 or len(y10) < 1000:
         raise RuntimeError("红利打分所需数据不足")
 
@@ -452,9 +454,10 @@ def run(cyb_raw):
         # 便宜灯每天亮几个（0~6，和 divjudge.py 同一套条件；2026-11-29 加，给红利一图看懂用），和 series 一一对应
         "lamps": [sum([e >= 12, pos[r["i"]] is not None and pos[r["i"]] >= 0.6, r["pe_dear"] < 0.5, r["sp"] >= 3, r["rsi"] < 40, r["sty_pct"] < 0.3])
                   for r, e in zip(rows, eff)],
+        "index": iname,
         "series": [[r["date"], round(r["score"], 2), round(close[r["i"]], 2), round(e, 2), b, o, sl] for r, e, (b, o), sl in zip(rows, eff, ledger, sells)],   # 日期、评分、红利低波100、执行用分数、当天买、攒着、当天减仓比例
     }
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w", encoding="utf-8") as fh:
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
-    print(f"写入 {OUT}：{last['date']} 评分 {last['score']:.2f}（{name}），回测 {len(rows)} 天")
+    print(f"写入 {out}：{last['date']} 评分 {last['score']:.2f}（{name}），回测 {len(rows)} 天")

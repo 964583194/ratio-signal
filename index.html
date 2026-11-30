@@ -318,6 +318,8 @@
 </section>
 </div>
 <div id="viewDiv" hidden>
+<div class="ranges" id="dvIdx" role="group" aria-label="看哪个指数" style="margin:0 0 8px"><button type="button" data-x="100" aria-pressed="true">红利低波100</button><button type="button" data-x="50">红利低波50（只看）</button></div>
+<p class="note" id="dvIdxNote" hidden style="margin:-2px 0 8px">红利低波50 只看：同一套评分、换档、减仓和便宜灯，<b>下单清单、邮件和分享图还是按红利低波100</b>。</p>
 <section class="panel err" id="dErr" hidden>
   <h2>读取红利打分数据失败</h2>
   <p id="dErrMsg" class="note"></p>
@@ -1769,9 +1771,19 @@ function drawScore(S,r){
     left:[{v:X.map(x=>x[1]),c:"var(--ink)",w:1.6}],right:{v:X.map(x=>x[2]),c:"var(--mark)"},
     tip:i=>{const t=tierOf(X[i][1]);return `${dates[i]}<br>评分 <b>${X[i][1].toFixed(2)}</b> · ${t[2]}<br>红利低波100 ${Math.round(X[i][2]).toLocaleString()}`}});
 }
+// 红利低波50（只看，2026-11-30）：同一个页面换数据；页面里写死的"红利低波100"字样换成"红利低波50"
+let DVK=(()=>{try{return localStorage.getItem("dvIdx")||"100"}catch(e){return "100"}})(),DVOBS=null;
+function dvRename(root,back){const a=back?"红利低波50":"红利低波100",b=back?"红利低波100":"红利低波50",w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode()))if(n.nodeValue.includes(a)&&!n.parentNode.closest("#dvIdx,#dvIdxNote"))n.nodeValue=n.nodeValue.replaceAll(a,b)}
+function dvMode(){const v=$("viewDiv");$("dvIdx").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.x===DVK));$("dvIdxNote").hidden=DVK!=="50";
+  v.querySelectorAll('[onclick^="shareImg"]').forEach(b=>b.hidden=DVK==="50");const dj=$("djPanel");if(dj&&DVK==="50")dj.hidden=true;const df=$("dFlow");if(df&&DVK==="50")df.style.display="none";
+  if(DVOBS){DVOBS.disconnect();DVOBS=null;dvRename(v,true)}
+  if(DVK==="50"){DVOBS=new MutationObserver(ms=>{for(const m of ms){if(m.type==="characterData")dvRename(m.target.parentNode||v);else m.addedNodes.forEach(x=>dvRename(x.nodeType===3?x.parentNode:x))}});DVOBS.observe(v,{subtree:true,childList:true,characterData:true});dvRename(v)}}
+$("dvIdx").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.dataset.x===DVK)return;DVK=b.dataset.x;try{localStorage.setItem("dvIdx",DVK)}catch(x){}
+  loadDiv()});
 function loadDiv(){
-  $("dErr").hidden=true;
-  fetch("data/dividend.json?t="+Date.now(),{cache:"no-store"})
+  $("dErr").hidden=true;dvMode();
+  fetch("data/"+(DVK==="50"?"dividend50.json":"dividend.json")+"?t="+Date.now(),{cache:"no-store"})
     .then(r=>{if(!r.ok)throw new Error(r.status===404?"NOFILE":"HTTP "+r.status);return r.json()})
     .then(d=>{if(!d||!d.latest)throw new Error("数据格式不对");renderDiv(d)})
     .catch(e=>{
@@ -1956,7 +1968,7 @@ function renderDiv(d){
         addEventListener("resize",()=>draw(pm))}
     }
     // 实验：红利综合判断
-    getJ("divjudge.json").then(J=>{if(!J)return;$("djPanel").hidden=false;
+    getJ("divjudge.json").then(J=>{if(!J||DVK==="50")return;$("djPanel").hidden=false;
       $("djNow").innerHTML=`<span class="lv ${J.cls}">${J.head}</span> <b>${J.act}</b>`;
       // 和市场温度"见底信号灯"同一个样子
       $("djLights").innerHTML=`<div style="display:flex;gap:14px;align-items:center;margin-top:10px"><div class="big num">${J.n}<small style="font-size:20px"> / 6</small></div><div><span class="lv ${J.n>=3?"g2":J.n>=2?"g1":"c0"}">${J.lv}</span><div class="note" style="margin:4px 0 0">便宜灯 · ${J.date}</div></div></div>

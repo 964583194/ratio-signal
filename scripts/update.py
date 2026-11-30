@@ -252,6 +252,8 @@ def main():
         ("组合信号（实验）", lambda: __import__("verdict").run()),  # 要读 temp / etf300 / ntf
         ("国家队场景 / 短线（实验）", lambda: __import__("ntfstage").run()),  # 要读 ntf / temp
         ("红利打分", lambda: __import__("dividend").run(S.get_series("cyb50")[0])),
+        ("红利低波50（只看）", lambda: __import__("dividend").run(S.get_series("cyb50")[0], "hl50",
+                                                                   os.path.join(ROOT, "data", "dividend50.json"), "红利低波50")),
         ("红利 ETF 资金（实验）", lambda: __import__("divflow").run()),  # 要读 hl100 缓存
         ("行业 ETF 资金（实验）", lambda: __import__("secflow").run()),
         ("红利综合判断（实验）", lambda: __import__("divjudge").run()),  # 要读 dividend / divflow / ntfstage
