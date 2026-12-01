@@ -260,6 +260,19 @@ def ndx(d, prev_prem):
     return state, f"回撤 {pc(L['dd'])}（{L['zone']}），{'跌破' if L['below'] else '位于'}年线", act, "ndx"
 
 
+def bank_flow(d):
+    """银行 ETF 资金回流（实验）：近 10 个交易日净流入 ≥ 规模 12%，只在回流出现那几天提醒，不改买卖"""
+    F = (d.get("latest") or {}).get("flow")
+    if not F:
+        return "无", "银行 ETF 资金：暂无数据", "", "bond"
+    hs = [h for h in F["hist"] if h["fwd"].get("60") is not None]
+    past = "、".join(f"{h['fwd']['60']:+.1f}%" for h in hs) or "—"
+    now = f"近 10 个交易日银行 ETF 净流入 {F['net10']:+.1f} 亿（占规模 {F['r10']}%，≥{F['th']:.0f}% 算回流）"
+    act = (f"银行资金在回流：照常定投，不用额外加钱，也不用追。2025-06 以来出现过 {len(F['hist'])} 次，满 60 天的 {len(hs)} 次之后 60 天银行 ETF 走势依次 {past}，有好有坏"
+           "【实验，只提醒，不改买卖】") if F["on"] else "照常定投【实验，只提醒】"
+    return ("回流" if F["on"] else "无"), now, act, "bond"
+
+
 def gold(d):
     """黄金六档：结论一变就提醒（ETF 资金恐慌撤出、涨得极端可以卖一部分 都在里面）"""
     L = d["latest"]
@@ -289,6 +302,7 @@ def collect(prev):
              ("纳指100", "ndx.json", lambda d: ndx(d, (prev.get("纳指100") or {}).get("prem"))),
              ("黄金", "gold.json", gold),
              ("债基", "bond.json", bond),
+             ("银行资金回流（实验）", "bank.json", bank_flow),
              ("海外小仓位", "overseas.json", overseas),
              ("国家队流向", "ntf.json", ntf),
              ("组合信号（实验）", "verdict.json", verdict),
@@ -597,6 +611,7 @@ def main():
                    and not (n == "宽基加大 / 暂停（实验）" and b == "照常")
                    and not (n == "宽基卖出 · 看国家队（实验）" and b not in ("卖出", "买回", "预警"))
                    and not (n == "轮动大顶三项（实验）" and b == "无")
+                   and not (n == "银行资金回流（实验）" and b != "回流")
                    and not (n == "红利便宜灯（实验）" and b not in ("亮 3 个", "亮 4 个以上", "一个没亮"))
                    and not (n == "红利综合判断（实验）" and not (b in ("跌透转头", "很便宜", "偏弱") or b.startswith(("突发大额 + 国家队", "大额流出", "红利流出 + 国家队买大盘", "大盘资金躲进红利"))))]
     G = change_lines(changes, cur, prev, report) if changes else {}

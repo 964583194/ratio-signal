@@ -12,9 +12,11 @@
 """
 import bisect
 import datetime as dt
+import json
+import os
 
 import sources as S
-from value import backtest, dump, forward, ma, now_str
+from value import ROOT, backtest, dump, forward, ma, now_str
 
 WIN = 2500      # 近 10 年（交易日）
 MIN = 500       # 至少 2 年才算分位（全收益替身 512800 2017-07 才有，股息率 2018-07 起）
@@ -56,6 +58,34 @@ def ffill(table, dates):
         j = bisect.bisect_right(ks, d) - 1
         out.append(table[ks[j]] if j >= 0 else None)
     return out
+
+
+FLOW_TH = 12.0   # 近 10 个交易日银行 ETF 净流入 ≥ 规模的 12% 算"资金回流"
+
+
+def flow_info():
+    """银行 ETF 资金回流（实验，2026-12-02）：读 data/secflow.json 里的"银行"一类（只有 2025-06 起，一年半数据）。
+    近 10 个交易日净流入 ÷ 规模 ≥ 12% 算回流；一段只算第一天（20 个交易日内再超过不算新的）。只提醒，不改买卖。"""
+    try:
+        with open(os.path.join(ROOT, "data", "secflow.json"), encoding="utf-8") as fh:
+            Q = json.load(fh)
+        g, D = Q["series"]["g"]["银行"], Q["series"]["dates"]
+    except Exception:  # noqa: BLE001
+        return None
+    f, sz, px, n = g["f"], g["s"], g["p"], len(D)
+    r10 = [None] * n
+    for i in range(10, n):
+        r10[i] = sum(f[i - 9:i + 1]) / sz[i - 10] * 100 if sz[i - 10] else None
+    trig, last = [], -99
+    for i in range(10, n):
+        if r10[i] is not None and r10[i] >= FLOW_TH:
+            if i - last > 20:
+                trig.append(i)
+            last = i
+    hist = [{"date": D[i], "r10": round(r10[i], 1), "net": round(sum(f[i - 9:i + 1]), 1), "px": round(px[i], 1),
+             "fwd": {str(h): round((px[i + h] / px[i] - 1) * 100, 1) for h in (20, 40, 60) if i + h < n}} for i in trig]
+    return {"th": FLOW_TH, "date": D[-1], "r10": round(r10[-1], 1) if r10[-1] is not None else None,
+            "net10": round(sum(f[-10:]), 1), "size": sz[-1], "on": bool(trig) and n - 1 - trig[-1] <= 4, "hist": hist}
 
 
 def run():
@@ -169,7 +199,8 @@ def run():
                    "pe": round(pe[i], 2) if pe[i] else None, "pe_pct": round(pe_pct[i], 3) if pe_pct[i] is not None else None,
                    "dy": round(dy[i], 4), "y10": y10[i], "spread": round(sp[i], 2), "sp_pct": round(sp_pct[i], 3),
                    "cheap": round(cheap[i], 1), "zone": zn, "mult": m, "action": act,
-                   "lamps": lamps[i], "lamp_on": [n for n, on in zip(("股息率高", "利差高", "市盈率低", "跌多了"), parts[i] or []) if on]},
+                   "lamps": lamps[i], "lamp_on": [n for n, on in zip(("股息率高", "利差高", "市盈率低", "跌多了"), parts[i] or []) if on],
+                   "flow": flow_info()},
         "zones": [[lo, mm, z, a] for lo, mm, z, a in ZONES],
         "backtest": bts, "grid": grid, "bt_start": dates[i0], "forward": fwd, "corr_bond": corr,
         "series": [[dates[k], round(cheap[k], 1)] for k in range(i0, len(dates))],
