@@ -1379,21 +1379,28 @@ function loadFlow(){
     // 资金流到哪：横条（相对值），流入前 8、流出前 5，点"全部"展开
     getJ("secflow.json").then(Q=>{if(!Q||!Q.rows)return;let w="w4",kd="",all=false;
       const S4=Q.rows.slice().sort((a,b)=>b.w4p-a.w4p),ind=S4.filter(r=>r.kind!=="宽基");
-      $("secNow").innerHTML=`近 4 周（到 ${Q.date}）：流入最多 <b>${S4.slice(0,3).map(r=>`${r.name} ${r.w4p>0?"+":""}${r.w4p}%`).join("、")}</b>；行业里流入最多 <b>${ind.slice(0,2).map(r=>`${r.name} ${r.w4p>0?"+":""}${r.w4p}%`).join("、")}</b>，流出最多 <b>${ind.slice(-2).map(r=>`${r.name} ${r.w4p}%`).join("、")}</b>。`;
+      const ind0=S4.filter(r=>r.kind==="行业"),br=S4.filter(r=>r.kind==="宽基");
+      $("secNow").innerHTML=`近 4 周（到 ${Q.date}）：宽基流入最多 <b>${br.slice(0,3).map(r=>`${r.name} ${r.w4p>0?"+":""}${r.w4p}%`).join("、")}</b>；行业里流入最多 <b>${ind0.slice(0,2).map(r=>`${r.name} ${r.w4p>0?"+":""}${r.w4p}%`).join("、")}</b>，流出最多 <b>${ind0.slice(-2).reverse().map(r=>`${r.name} ${r.w4p}%`).join("、")}</b>。`;
       const box=$("secBars"),wb=document.querySelector('.ranges[data-for="secW"]');
       // 2026-11-30 改：分成"流入最多""流出最多"两块，每行写清楚类别、占规模多少、多少亿；去掉分类按钮（类别直接写在名字后面）
-      const paint=()=>{const R=Q.rows.slice().sort((a,b)=>b[w+"p"]-a[w+"p"]),mx=Math.max(...R.map(r=>Math.abs(r[w+"p"])),1),n=all?99:8;
-        const inn=R.filter(r=>r[w+"p"]>0).slice(0,n),out=R.filter(r=>r[w+"p"]<0).reverse().slice(0,n),L={w1:"近 1 周",w4:"近 4 周",w13:"近 3 个月"}[w];
-        const row=r=>{const v=r[w+"p"],a=r[w],wd=Math.max(2,Math.abs(v)/mx*100),c=v>=0?"var(--mark)":"var(--grow)";
+      // 2026-12-01 改：宽基、行业（申万一级）、其他（红利 / 黄金 / 港股 / 海外）分三块各排各的，不混在一起比
+      const paint=()=>{const R=Q.rows.slice().sort((a,b)=>b[w+"p"]-a[w+"p"]),L={w1:"近 1 周",w4:"近 4 周",w13:"近 3 个月"}[w],n=all?99:6;
+        const row=(r,mx,kd)=>{const v=r[w+"p"],a=r[w],wd=Math.max(2,Math.abs(v)/mx*100),c=v>=0?"var(--mark)":"var(--grow)";
           return `<div data-sf="${r.name}" style="display:grid;grid-template-columns:7.6em 1fr 4.4em 5.8em;gap:6px;align-items:center;font-size:13px;padding:3px 0;cursor:pointer" title="${r.etfs.join("、")}">
-            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.name} <small style="color:var(--muted)">${r.kind}</small></span>
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.name}${kd&&r.kind!==r.name?` <small style="color:var(--muted)">${r.kind}</small>`:""}</span>
             <span style="height:10px;background:color-mix(in srgb,var(--div) 30%,transparent);border-radius:3px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${wd}%;background:${c};border-radius:3px"></i></span>
             <b class="num" style="text-align:right;color:${c}">${v>0?"+":""}${v.toFixed(1)}%</b><span class="num" style="text-align:right;color:var(--muted)">${a>0?"+":""}${Math.round(a).toLocaleString()} 亿</span></div>`};
-        const hd=`<div style="display:grid;grid-template-columns:7.6em 1fr 4.4em 5.8em;gap:6px;font-size:12px;color:var(--muted);padding:0 0 2px"><span></span><span></span><span style="text-align:right">占规模</span><span style="text-align:right">金额</span></div>`;
-        box.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px 18px">
-            <div><b style="color:var(--mark)">${L}流入最多</b>${hd}${inn.map(row).join("")||'<p class="note">没有</p>'}</div>
-            <div><b style="color:var(--grow)">${L}流出最多</b>${hd}${out.map(row).join("")||'<p class="note">没有</p>'}</div></div>`
-          +`<p class="note" style="margin:6px 0 0">${Q.date} · 一共 ${R.length} 类 · "占规模" = 这段时间净流入 ÷ 这类 ETF 的规模，大小板块能直接比 · 点一行看它每天的进出 · <a href="javascript:void 0" id="secAll">${all?"只看前 8":"看全部"}</a>${Q.cover<.95?" · 历史还在补，近 3 个月可能不全":""}</p>`;
+        const hd=t=>`<div style="display:grid;grid-template-columns:7.6em 1fr 4.4em 5.8em;gap:6px;align-items:end;padding:10px 0 2px;border-bottom:1px solid var(--div);margin-bottom:2px"><b style="font-size:15px">${t}</b><span></span><span style="text-align:right;font-size:12px;color:var(--muted)">占规模</span><span style="text-align:right;font-size:12px;color:var(--muted)">金额</span></div>`;
+        const sub=(t,c)=>`<div style="font-size:12px;color:${c};font-weight:700;padding:4px 0 0">${t}</div>`;
+        const block=(t,rs,split,kd)=>{if(!rs.length)return"";const mx=Math.max(...rs.map(r=>Math.abs(r[w+"p"])),1);
+          if(!split)return hd(t)+rs.map(r=>row(r,mx,kd)).join("");
+          const inn=rs.filter(r=>r[w+"p"]>0).slice(0,n),out=rs.filter(r=>r[w+"p"]<0).reverse().slice(0,n);
+          return hd(t)+sub("流入最多","var(--mark)")+(inn.map(r=>row(r,mx,kd)).join("")||'<p class="note">没有</p>')+sub("流出最多","var(--grow)")+(out.map(r=>row(r,mx,kd)).join("")||'<p class="note">没有</p>')};
+        box.innerHTML=`<p class="note" style="margin:0">${L}，按\"占规模\"从多到少排，红进绿出</p>`
+          +block("宽基",R.filter(r=>r.kind==="宽基"),false)
+          +block("行业（申万一级）",R.filter(r=>r.kind==="行业"),true)
+          +block("其他",R.filter(r=>r.kind!=="宽基"&&r.kind!=="行业"),false,true)
+          +`<p class="note" style="margin:6px 0 0">${Q.date} · "占规模" = 这段时间净流入 ÷ 这类 ETF 的规模，大小板块能直接比 · 点一行看它每天的进出 · 行业 <a href="javascript:void 0" id="secAll">${all?"只看前 6":"看全部"}</a>${Q.cover<.95?" · 历史还在补，近 3 个月可能不全":""}</p>`;
         $("secAll").onclick=()=>{all=!all;paint()};
         box.querySelectorAll("[data-sf]").forEach(el=>el.onclick=()=>{const sel=$("sfSel");sel.value=el.dataset.sf;sel.dispatchEvent(new Event("change"));$("sfSec").scrollIntoView({behavior:"smooth",block:"start"})})};
       paint();sfChart(Q);
