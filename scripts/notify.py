@@ -58,7 +58,7 @@ def rotation(d, g, tab):
     elif "转红利" in txt:   # 成长 → 红利（高位卖出）
         how = f"；怎么做：把所说比例的{g}基金换成红利低波100 基金（金额按记账页：{PAGE}ledger.html；可转换的优先转换，持有不满 7 天一般收 1.5% 赎回费，先看你的基金）"
     elif PL["zone"] in ("pause", "wk", "day", "dbl"):
-        how = "（只改这周定投款买哪只，原有持仓不动）"
+        how = "；只改这周定投款买哪只，原有持仓不动"
     act = "；".join(PL["actions"] + PL["warn"]) + how + ("；" + "，".join(gap) if gap else "")
     state = f"{PL['zone_name']}|阈值{P['th_date']}"
     th = f"（阈值 {P['th_date']} 起：每周买 <{T['mid']}，加大 <{T['day']}，翻倍 <{T['dbl']}，卖出 {T['s1']}/{T['s2']}/{T['s3']}）"
