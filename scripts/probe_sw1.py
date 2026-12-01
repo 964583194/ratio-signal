@@ -4,7 +4,7 @@ import live as LV
 rows = {}
 for po in (1, 0):
     for pn in range(1, 8):
-        for t in range(4):
+        for t in range(2):
             try:
                 c = LV._get("/api/qt/clist/get", {"pn": pn, "pz": 100, "po": po, "np": 1, "fltt": 2, "invt": 2, "fid": "f62",
                             "fs": "m:90 t:2", "fields": "f12,f14,f3,f62,f13", "ut": "b2884a393a59ad64002292a3e90d46a5"},
@@ -13,7 +13,7 @@ for po in (1, 0):
                 tot = (c.get("data") or {}).get("total")
                 break
             except Exception as e:
-                print("fail", po, pn, e); time.sleep(5 + 5 * t); x = None
+                print("fail", po, pn, e); time.sleep(3); x = None
         if x is None: continue
         for r in x: rows[r["f12"]] = r
         print(po, pn, len(x), "total", tot, "have", len(rows))

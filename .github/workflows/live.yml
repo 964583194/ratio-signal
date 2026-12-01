@@ -30,7 +30,7 @@ jobs:
       - name: 抓快照
         env:
           BACKUP: ${{ inputs.backup && '1' || '0' }}
-        run: python scripts/probe_sw1.py
+        run: python -u scripts/probe_sw1.py
       - name: 提交
         run: |
           git config user.name "github-actions[bot]"
