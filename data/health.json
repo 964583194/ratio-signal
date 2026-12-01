@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-01 07:01",
+ "updated": "2026-12-01 08:09",
  "ok": true,
  "items": {
   "cyb50": {
@@ -136,10 +136,10 @@
    "name": "美国十年国债",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-11-27",
-   "days": 4234,
+   "last": "2026-11-30",
+   "days": 4235,
    "failed": [],
-   "stale_days": 4,
+   "stale_days": 1,
    "ref": false
   },
   "ndx": {
@@ -306,10 +306,10 @@
    "name": "沪深300 流通市值",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-11-30",
-   "days": 20,
+   "last": "2026-12-01",
+   "days": 21,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "buffett": {
