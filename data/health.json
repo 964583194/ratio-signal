@@ -1,14 +1,16 @@
 {
- "updated": "2026-12-01 18:18",
+ "updated": "2026-12-01 18:46",
  "ok": true,
  "items": {
   "cyb50": {
    "name": "创业板50 收盘",
-   "source": "东方财富",
+   "source": "国证指数官网",
    "mode": "增量",
    "last": "2026-12-01",
    "days": 4008,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 0,
    "ref": false
   },
@@ -18,7 +20,10 @@
    "mode": "增量",
    "last": "2026-11-30",
    "days": 4114,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-11-30",
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -28,7 +33,10 @@
    "mode": "增量",
    "last": "2026-11-30",
    "days": 2333,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-11-30",
+    "中证日度指标：最新只到 2026-11-30"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -38,7 +46,10 @@
    "mode": "增量",
    "last": "2026-11-30",
    "days": 4114,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-11-30",
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -48,7 +59,10 @@
    "mode": "增量",
    "last": "2026-11-30",
    "days": 4108,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-11-30",
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -58,7 +72,10 @@
    "mode": "增量",
    "last": "2026-11-30",
    "days": 3159,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-11-30",
+    "中证日度指标：与已有数据对不上（20/20 天差异过大）"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -68,17 +85,22 @@
    "mode": "增量",
    "last": "2026-11-30",
    "days": 4108,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-11-30",
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 1,
    "ref": false
   },
   "kc50": {
    "name": "科创50 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-01",
-   "days": 1683,
-   "failed": [],
+   "days": 1684,
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 0,
    "ref": false
   },
@@ -112,7 +134,10 @@
    "mode": "增量",
    "last": "2026-11-30",
    "days": 3688,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-11-30",
+    "中证日度指标（折算）：最新只到 2026-11-30"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -122,7 +147,10 @@
    "mode": "增量",
    "last": "2026-11-30",
    "days": 547,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-11-30",
+    "中证日度指标（折算）：最新只到 2026-11-30"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -130,10 +158,10 @@
    "name": "中国十年国债",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-11-30",
-   "days": 4232,
+   "last": "2026-12-01",
+   "days": 4233,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "us10y": {
@@ -214,10 +242,10 @@
    "name": "创业板指市盈率(周)",
    "source": "蛋卷基金",
    "mode": "增量",
-   "last": "2026-11-30",
-   "days": 543,
+   "last": "2026-12-01",
+   "days": 546,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "pe_kc": {
