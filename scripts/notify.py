@@ -51,10 +51,73 @@ def rotation(d, g, tab):
         gap.append(f"距每周买入线 {T['mid']} 还需跌 {pc(1 - T['mid'] / r)}")
     if r < T["s1"]:
         gap.append(f"距卖出线 {T['s1']} 还需涨 {pc(T['s1'] / r - 1)}")
-    act = "；".join(PL["actions"] + PL["warn"]) + ("；" + "，".join(gap) if gap else "")
+    txt = "；".join(PL["actions"])
+    how = ""
+    if "转入" in txt:       # 红利 → 成长（极低值转仓）；注意别写"卖"字，免得被当成"今天就做"
+        how = f"；怎么做：从红利池里赎回这一批、申购{g}基金（金额按记账页：{PAGE}ledger.html；同一家基金公司优先用基金转换，15:00 前提交）"
+    elif "转红利" in txt:   # 成长 → 红利（高位卖出）
+        how = f"；怎么做：把所说比例的{g}基金换成红利低波100 基金（金额按记账页：{PAGE}ledger.html；可转换的优先转换，持有不满 7 天一般收 1.5% 赎回费，先看你的基金）"
+    elif PL["zone"] in ("pause", "wk", "day", "dbl"):
+        how = "（只改这周定投款买哪只，原有持仓不动）"
+    act = "；".join(PL["actions"] + PL["warn"]) + how + ("；" + "，".join(gap) if gap else "")
     state = f"{PL['zone_name']}|阈值{P['th_date']}"
     th = f"（阈值 {P['th_date']} 起：每周买 <{T['mid']}，加大 <{T['day']}，翻倍 <{T['dbl']}，卖出 {T['s1']}/{T['s2']}/{T['s3']}）"
     return state, f"信号值 {r:.4f}（{PL['zone_name']}）", act + th, tab
+
+
+NEAR, FAR = 0.03, 0.05   # 离线 ≤3% 提醒一次；回到 >5% 才算离开（防来回）
+
+
+def rot_near(d, g, tab, prev_state):
+    """轮动预警（2026-12-02 加，只提醒）：信号值快碰到买入线 / 翻倍线 / 第一档卖出线时提前说一声，每次靠近只发一次"""
+    L, P = d["latest"], d["params"]
+    T, r = P["th"], L["ratio"]
+    c = []
+    if r >= T["mid"]:
+        c.append(("近买入线", 1 - T["mid"] / r))
+    elif T["dbl"] <= r < T["day"]:
+        c.append(("近翻倍线", 1 - T["dbl"] / r))
+    if r < T["s1"]:
+        c.append(("近卖出线", T["s1"] / r - 1))
+    key, dist = "无", None
+    for k, x in c:
+        if x <= (FAR if prev_state == k else NEAR) and (dist is None or x < dist):
+            key, dist = k, x
+    now = f"信号值 {r:.4f}；买入线 {T['mid']}、翻倍线 {T['dbl']}、第一档卖出线 {T['s1']}"
+    if key == "近买入线":
+        act = (f"离每周买入线 {T['mid']} 只差 {dist:.1%}（{g}再相对红利跌这么多）。连续 3 个交易日在线下才算进入，进入后每周五那份定投款改买{g}，"
+               "不用卖任何东西。现在先不用动【预警，只提醒】")
+    elif key == "近翻倍线":
+        act = (f"离翻倍线 {T['dbl']} 只差 {dist:.1%}。跌破并连续 3 天、破净率又见底，才会开始把红利池的 1/3 分 3 批转进{g}；"
+               f"先看一下红利池里有多少钱、基金能不能转换（记账页：{PAGE}ledger.html）【预警，只提醒】")
+    elif key == "近卖出线":
+        act = (f"离第一档卖出线 {T['s1']} 只差 {dist:.1%}（要再涨这么多）。过线后信号值再跌破 20 日均线才卖 1/3 换红利；"
+               "先确认成长基金能不能转换成红利基金、持有满没满 7 天【预警，只提醒】")
+    else:
+        act = "照常"
+    return key, now, act, tab
+
+
+def th_preview(d):
+    """阈值每年 1 月、7 月第一个交易日按 10 年分位重算：重算前两周按现有数据预告新线（只提醒）"""
+    N = (d.get("params") or {}).get("th_next")
+    if not N:
+        return "无", "", "", "rotation"
+    days = (dt.date.fromisoformat(N["date"]) - dt.date.fromisoformat(TODAY)).days
+    out = []
+    for nm, f in (("创业板50", "ratio.json"), ("科创50", "kc.json")):
+        x = load(f)
+        if not x:
+            continue
+        P, r, nt = x["params"], x["latest"]["ratio"], (x["params"].get("th_next") or {}).get("th")
+        if not nt:
+            continue
+        zone = lambda T: "暂停区" if r >= T["mid"] else "翻倍买入区" if r < T["dbl"] else "加大买入区" if r < T["day"] else "每周买入区"  # noqa: E731
+        out.append(f"{nm}：买入线 {P['th']['mid']} → 约 {nt['mid']}，翻倍线 {P['th']['dbl']} → {nt['dbl']}，卖出线 {P['th']['s1']}/{P['th']['s2']}/{P['th']['s3']} → {nt['s1']}/{nt['s2']}/{nt['s3']}；"
+                   f"信号值 {r:.4f}，按新线会在{zone(nt)}（现在在{zone(P['th'])}）")
+    if not (0 <= days <= 14) or not out:
+        return "无", "轮动阈值下次重算 " + N["date"], "", "rotation"
+    return f"预告 {N['date']}", f"{N['date']} 起轮动阈值按近 10 年分位重算（按现有数据预估，到那天会略有出入）", "；".join(out) + "。区间变了的话，下一封周报会按新线写本周怎么买【只提醒】", "rotation"
 
 
 def dividend(d):
@@ -297,6 +360,9 @@ def collect(prev):
     out = {}
     pairs = [("创业板轮动", "ratio.json", lambda d: rotation(d, "创业板50", "rotation")),
              ("科创板轮动", "kc.json", lambda d: rotation(d, "科创50", "kc")),
+             ("创业板轮动预警", "ratio.json", lambda d: rot_near(d, "创业板50", "rotation", (prev.get("创业板轮动预警") or {}).get("state"))),
+             ("科创板轮动预警", "kc.json", lambda d: rot_near(d, "科创50", "kc", (prev.get("科创板轮动预警") or {}).get("state"))),
+             ("轮动阈值重算预告", "ratio.json", th_preview),
              ("红利打分", "dividend.json", dividend),
              ("A500 / 沪深300", "a500.json", lambda d: a500(d)[:3] + ("broad",)),   # 两个用同一个便宜指数
              ("纳指100", "ndx.json", lambda d: ndx(d, (prev.get("纳指100") or {}).get("prem"))),
@@ -397,6 +463,8 @@ def table(cur):
     for name, v in cur.items():
         if name == "数据源" and "无需处理" in v["act"]:
             continue
+        if name in ("创业板轮动预警", "科创板轮动预警", "轮动阈值重算预告") and v["state"] == "无":
+            continue      # 没触发时不占表格
         link = (f"[{name}]({PAGE}{v['tab']})" if ".html" in v["tab"] else f"[{name}]({PAGE}?go={v['tab']})") if v["tab"] else name
         w = f"（{WEIGHTS[name]:g}%）" if name in WEIGHTS else "（不占比例）" if name == "纳指100" else ""
         rows.append(f"| {link}{w} | {v['now']} | {brief(v['act'])} |")
@@ -612,6 +680,8 @@ def main():
                    and not (n == "宽基卖出 · 看国家队（实验）" and b not in ("卖出", "买回", "预警"))
                    and not (n == "轮动大顶三项（实验）" and b == "无")
                    and not (n == "银行资金回流（实验）" and b != "回流")
+                   and not (n in ("创业板轮动预警", "科创板轮动预警") and b == "无")
+                   and not (n == "轮动阈值重算预告" and b == "无")
                    and not (n == "红利便宜灯（实验）" and b not in ("亮 3 个", "亮 4 个以上", "一个没亮"))
                    and not (n == "红利综合判断（实验）" and not (b in ("跌透转头", "很便宜", "偏弱") or b.startswith(("突发大额 + 国家队", "大额流出", "红利流出 + 国家队买大盘", "大盘资金躲进红利"))))]
     G = change_lines(changes, cur, prev, report) if changes else {}

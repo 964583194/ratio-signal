@@ -7,6 +7,7 @@
 
 现行规则（平衡版）见 plan.py；这里保留旧版固定线轮动，只用作回测对比。
 """
+import bisect
 import csv
 import datetime as dt
 import json
@@ -159,6 +160,12 @@ def build(g_raw, g_src, hl_raw, hl_src, out, lo, hi, sells, div_g, start, g_name
     plan.update({"hot": hot_now, "bear": bear_now, "g_close": g_all[-1], "g_ma250": round(gm[-1] or 0, 2),
                  "pb_last": pb_last, "pb_stale": pb_stale})
     T = th_all[-1]
+    # 下一次阈值重算（每年 1 月、7 月的第一个交易日）：按现有数据预估新线，邮件在重算前两周预告（2026-12-02 加）
+    ld = D_all[-1]
+    nd = dt.date(ld.year, 7, 1) if ld.month < 7 else dt.date(ld.year + 1, 1, 1)
+    jn = bisect.bisect_left([d.toordinal() for d in D_all], nd.toordinal() - PL.WIN)
+    wn = sorted(r_all[jn:])
+    th_next = {"date": nd.isoformat(), "th": {k_: round(PL.pctl(wn, p_), 4) for k_, p_ in PL.PCT.items()}}
 
     s = sorted(ratio)
     n = len(ratio)
@@ -185,7 +192,7 @@ def build(g_raw, g_src, hl_raw, hl_src, out, lo, hi, sells, div_g, start, g_name
     data = {
         "updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
         "sources": {"cyb": g_src, "hl": hl_src},
-        "params": {"th": T, "th_date": th_hist[-1][0], "th_years": th_hist[-1][2], "pct": PL.PCT,
+        "params": {"th": T, "th_next": th_next, "th_date": th_hist[-1][0], "th_years": th_hist[-1][2], "pct": PL.PCT,
                    "old": {"lo": lo, "hi": hi, "sells": [[a, round(b, 4)] for a, b in sells]},
                    "weekly": WEEKLY, "fee": FEE, "div_cyb": div_g},
         "latest": {"date": common[-1], "cyb": cyb[-1], "hl": hl[-1], "ratio": round(now, 4),
