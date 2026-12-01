@@ -121,7 +121,7 @@ def main():
         rows, seen, done, ok = [], set(), {1: False, 0: False}, 0
         # 先按 31 个申万一级的板块编号一次取完（2026-12-01：翻页常被限流，一页取不到就凑不齐一级行业）
         try:
-            c = _get("/api/qt/ulist.np/get", {"fltt": 2, "invt": 2, "fields": "f12,f14,f3,f62", "ut": "fa5fd1943c7b386f172d6893dbfba10b",
+            c = _get("/api/qt/ulist.np/get", {"fltt": 2, "invt": 2, "fields": "f12,f14,f3,f62,f164,f174,f109,f160", "ut": "fa5fd1943c7b386f172d6893dbfba10b",
                      "secids": ",".join("90." + v for v in SWC.values())}, ("push2", "82.push2", "push2delay"))
             rows = [r for r in ((c.get("data") or {}).get("diff") or []) if r.get("f14") in SW1]
             seen = {r.get("f12") for r in rows}
@@ -161,7 +161,9 @@ def main():
         if not ok:
             raise RuntimeError("东方财富行业资金取不到")
         one = [r for r in rows if r.get("f14") in SW1]      # 只留申万一级 31 个行业（一二三级混在一起会重叠）
-        sec = [{"n": r["f14"], "c": r["f3"], "v": round(r["f62"] / 1e8, 2)}
+        nb = lambda x: round(x / 1e8, 2) if isinstance(x, (int, float)) else None
+        sec = [{"n": r["f14"], "c": r["f3"], "v": round(r["f62"] / 1e8, 2), "v5": nb(r.get("f164")), "v10": nb(r.get("f174")),
+                "c5": r.get("f109") if isinstance(r.get("f109"), (int, float)) else None, "c10": r.get("f160") if isinstance(r.get("f160"), (int, float)) else None}
                for r in (one if len(one) >= 20 else rows) if isinstance(r.get("f62"), (int, float))]
         if not sec:
             raise RuntimeError("东方财富行业资金没有数据")
