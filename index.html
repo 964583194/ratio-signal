@@ -1282,16 +1282,15 @@ function sfChart(Q){const X=Q.series;if(!X||!X.dates)return;$("sfSec").hidden=fa
     return {f,s:sz,p,name:k+(k==="红利"||k==="黄金"?"":"合计")+(ms.length>1?`（${ms.length} 类）`:"")}};
   const wk=d=>{const x=new Date(d+"T00:00:00");x.setDate(x.getDate()-((x.getDay()+6)%7));return x.toISOString().slice(0,10)};
   const draw=()=>{const g=G[pick]?{...G[pick],name:pick}:agg(pick);
-    const F=gm==="w"?(()=>{const W=Array(N).fill(null);let a=0;for(let i=0;i<N;i++){a+=g.f[i]||0;if(i===N-1||wk(D[i+1])!==wk(D[i])){W[i]=Math.round(a*10)/10;a=0}}return W})():g.f.map(v=>v?v:null);
+    const F=gm==="w"?(()=>{const W=Array(N).fill(null);let a=0;for(let i=0;i<N;i++){a+=g.f[i]||0;if((N-1-i)%5===0){W[i]=Math.round(a*10)/10;a=0}}return W})():g.f.map(v=>v?v:null);   // 每 5 个交易日一根，从最新一天往前切，最后一根 = 排行里的"近1周"
     const k=rg?Math.max(0,N-rg):0,ds=D.slice(k),fv=F.slice(k),pv=g.p.slice(k).map(v=>v==null?null:Math.round(v/g.p[k]*1000)/10),sv=g.s.slice(k);
     const mx=Math.max(...fv.filter(v=>v!=null).map(Math.abs),1),st=niceStep(mx*1.6),lt=[];for(let v=-Math.ceil(mx/st)*st;v<=mx+st/2;v+=st)lt.push(+v.toFixed(6));
     $("sfT").textContent=`${g.name} · ${gm==="w"?"每周":"每天"}净流入`;
     DualChart($("sfChart"),{W:720,H:240,dates:ds,leftRange:[lt[0],lt[lt.length-1]],leftTicks:lt,leftFmt:v=>Math.round(v).toLocaleString(),left:[],
       bars:{v:fv,pos:"var(--mark)",neg:"var(--grow)",w:gm==="w"?4:1},right:{v:pv,c:"var(--ink)",fmt:v=>Math.round(v)},
       tip:i=>{let j=i;if(gm==="w")while(j<ds.length-1&&fv[j]==null)j++;const v=fv[j];
-        const nd=gm==="w"?(()=>{let q=j,c=1;while(q>0&&wk(ds[q-1])===wk(ds[j])){q--;c++}return c})():5;
-        return `${ds[i]}${gm==="w"?" 这一周"+(j===ds.length-1&&nd<5?`（只有 ${nd} 个交易日）`:""):""}<br>${g.name}净流入 <b style="color:${(v||0)>=0?"var(--mark)":"var(--grow)"}">${v==null?"0 或没数":(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v).toLocaleString())+" 亿"}</b>${v!=null&&sv[i]?`（占规模 ${(v/sv[i]*100).toFixed(1)}%）`:""}<br>规模 ${Math.round(sv[i]).toLocaleString()} 亿 · 走势 ${pv[i]??"—"}`}});
-    const tot=fv.reduce((p,q)=>p+(q||0),0);$("sfNote").textContent=`这段时间合计 ${tot>0?"+":""}${Math.round(tot).toLocaleString()} 亿，走势 ${pv[pv.length-1]>100?"+":""}${(pv[pv.length-1]-100).toFixed(1)}%。`+(gm==="w"?` 每周柱子按自然周（周一到周五）算，最后一根可能不满一周；上面排行里的"近1周" = 最近 5 个交易日，所以两边会差一点。`:"")+(Q.cover<.95?` 上交所历史还在补（${Math.round(Q.cover*100)}%），没补的那几天的进出算在下一个有数的日子里。`:"")};
+        return `${ds[i]}${gm==="w"?` 这 5 个交易日（${ds[Math.max(0,j-4)].slice(5)} ~ ${ds[j].slice(5)}）`:""}<br>${g.name}净流入 <b style="color:${(v||0)>=0?"var(--mark)":"var(--grow)"}">${v==null?"0 或没数":(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v).toLocaleString())+" 亿"}</b>${v!=null&&sv[i]?`（占规模 ${(v/sv[i]*100).toFixed(1)}%）`:""}<br>规模 ${Math.round(sv[i]).toLocaleString()} 亿 · 走势 ${pv[i]??"—"}`}});
+    const tot=fv.reduce((p,q)=>p+(q||0),0);$("sfNote").textContent=`这段时间合计 ${tot>0?"+":""}${Math.round(tot).toLocaleString()} 亿，走势 ${pv[pv.length-1]>100?"+":""}${(pv[pv.length-1]-100).toFixed(1)}%。`+(gm==="w"?` 每根柱子 = 5 个交易日，从最新一天往前切，最后一根就是上面排行里的"近1周"。`:"")+(Q.cover<.95?` 上交所历史还在补（${Math.round(Q.cover*100)}%），没补的那几天的进出算在下一个有数的日子里。`:"")};
   const bars=[["sfG","g",x=>{gm=x;if(x==="d"&&!rg){rg=60;document.querySelectorAll('.ranges[data-for="sfChart"] button').forEach(b=>b.setAttribute("aria-pressed",b.dataset.r==="60"))}}],["sfChart","r",x=>rg=+x]];
   if(!sel.__on){sel.__on=1;bars.forEach(([id,at,set])=>{const bar=document.querySelector(`.ranges[data-for="${id}"]`);bar.querySelectorAll("button[data-"+at+"]").forEach(b=>b.addEventListener("click",()=>{bar.querySelectorAll("button[data-"+at+"]").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));set(b.dataset[at]);draw()}))});
     sel.addEventListener("change",()=>{if(!sel.value)return;pick=sel.value;document.querySelectorAll('.ranges[data-for="sfK"] button').forEach(b=>b.setAttribute("aria-pressed","false"));draw()});addEventListener("resize",draw)}
