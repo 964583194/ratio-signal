@@ -1,5 +1,6 @@
 """每月一次：全部沪深 A 股月线（前复权收盘 + 成交额），分片并行抓取。用法：python breadth_fetch.py 分片号 分片数 输出文件"""
 import json
+import os
 import sys
 import time
 import urllib.parse
@@ -11,21 +12,37 @@ UT = "fa5fd1943c7b386f172d6893dbfba10b"
 
 
 def codes():
-    out = []
+    out, miss = [], 0
     for pn in range(1, 80):
         q = urllib.parse.urlencode({"pn": pn, "pz": 200, "po": 1, "np": 1, "fltt": 2, "invt": 2, "fid": "f12",
                                     "fs": "m:0 t:6,m:0 t:80,m:1 t:2,m:1 t:23", "fields": "f12,f13", "ut": UT})
         d = None
-        for k in range(3):
+        for k in range(4):      # 2026-12-01：连着翻页常被拒，换着主机、等久一点；某页取不到就跳过
             try:
-                d = S.jget("https://push2.eastmoney.com/api/qt/clist/get?" + q, "https://quote.eastmoney.com/")
+                h = ("push2", "push2delay", "82.push2", "push2")[k]
+                d = S.jget(f"https://{h}.eastmoney.com/api/qt/clist/get?" + q, "https://quote.eastmoney.com/")
                 break
             except Exception:  # noqa: BLE001
-                time.sleep(2 * (k + 1))
+                time.sleep(3 * (k + 1))
+        if d is None:
+            miss += 1
+            if miss > 6:
+                break
+            continue
         rows = ((d or {}).get("data") or {}).get("diff") or []
         if not rows:
             break
         out += [f"{r['f13']}.{r['f12']}" for r in rows]
+        time.sleep(.6)
+    # 名单取不全时，用上个月存下的股票名单补上（新上市的少几只没关系）
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "raw", "stock_prev12.json"), encoding="utf-8") as fh:
+            old = list((json.load(fh).get("closes") or {}).keys())
+        if len(set(out)) < 4500:
+            print("股票名单只取到", len(set(out)), "只，用上个月的名单补", len(old), "只")
+            out += old
+    except (OSError, ValueError):
+        pass
     return sorted(set(out))
 
 
