@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02 01:57",
+ "updated": "2026-12-02 02:14",
  "ok": true,
  "items": {
   "cyb50": {
@@ -260,10 +260,10 @@
    "name": "嘉实沪深300ETF 份额",
    "source": "深交所日频",
    "mode": "增量",
-   "last": "2026-11-30",
-   "days": 2873,
+   "last": "2026-12-01",
+   "days": 2874,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "unav510300": {
