@@ -1296,6 +1296,9 @@ function sfChart(Q){const X=Q.series;if(!X||!X.dates)return;$("sfSec").hidden=fa
     sel.addEventListener("change",()=>{if(!sel.value)return;pick=sel.value;document.querySelectorAll('.ranges[data-for="sfK"] button').forEach(b=>b.setAttribute("aria-pressed","false"));draw()});addEventListener("resize",draw)}
   draw()}
 
+// 宽基（2026-12-01 加）：指数本身就能取到成分股主力净额
+const BIDX=[["1.000300","沪深300"],["1.000510","A500"],["1.000016","上证50"],["1.000905","中证500"],["1.000852","中证1000"],["0.399006","创业板指"],["1.000688","科创50"]];
+const mapR=r=>({c:r.f3,v:r.f62/1e8,v5:typeof r.f164==="number"?r.f164/1e8:null,v10:typeof r.f174==="number"?r.f174/1e8:null,c5:typeof r.f109==="number"?r.f109:null,c10:typeof r.f160==="number"?r.f160:null});
 const SWC={"公用事业": "BK0427", "农林牧渔": "BK0433", "纺织服饰": "BK0436", "煤炭": "BK0437", "食品饮料": "BK0438", "家用电器": "BK0456", "石油石化": "BK0464", "有色金属": "BK0478", "钢铁": "BK0479", "传媒": "BK0486", "环保": "BK0728", "美容护理": "BK1035", "电力设备": "BK1200", "电子": "BK1201", "房地产": "BK1202", "非银金融": "BK1203", "国防军工": "BK1204", "机械设备": "BK1205", "基础化工": "BK1206", "计算机": "BK1207", "建筑材料": "BK1208", "建筑装饰": "BK1209", "交通运输": "BK1210", "汽车": "BK1211", "轻工制造": "BK1212", "商贸零售": "BK1213", "社会服务": "BK1214", "通信": "BK1215", "医药生物": "BK1216", "综合": "BK1217", "银行": "BK1283"};   // 申万一级在东方财富的板块编号
 const SW1=["农林牧渔","基础化工","钢铁","有色金属","电子","汽车","家用电器","食品饮料","纺织服饰","轻工制造","医药生物","公用事业","交通运输","房地产","商贸零售","社会服务","银行","非银金融","综合","建筑材料","建筑装饰","电力设备","机械设备","国防军工","计算机","传媒","通信","煤炭","石油石化","环保","美容护理"];   // 申万一级行业
 // 今天盘中（实验，2026-11-30）：先用 JSONP 直接从东方财富取实时数据；手机取不到时改读服务器尾盘快照 data/live.json（scripts/live.py）
@@ -1322,10 +1325,12 @@ const LIVE=(()=>{let n=0,timer=null,avg=null,avgDay="";const bj=t=>new Date((t||
     // 行业：东方财富的行业板块里一级、二级、三级混在一起（电子 / 半导体 / 数字芯片设计…互相重叠），一页最多 100 个、只拿到流入最多的那头；
     // 2026-11-30 改：翻页拿全，只留申万一级 31 个行业，流入、流出都有，互相不重叠
     // 某一页取不到就重试一次、再不行用已经拿到的（东方财富连着翻页有时会拒，2026-11-30）
+    let broad=[];
     const cc=(async()=>{const all=[],seen=new Set(),done={1:false,0:false};let ok=0;
       // 先按 31 个申万一级的板块编号一次取完（2026-12-01：翻页常被拒，一页取不到就凑不齐一级行业，只能显示二三级细分类）
-      try{const d=await jp("/api/qt/ulist.np/get",`fltt=2&invt=2&fields=f12,f14,f3,f62,f164,f174,f109,f160&secids=${Object.values(SWC).map(c=>"90."+c).join(",")}&ut=fa5fd1943c7b386f172d6893dbfba10b`,["push2","82.push2","push2delay"]);
-        ((d.data&&d.data.diff)||[]).filter(r=>SW1.includes(r.f14)).forEach(r=>{seen.add(r.f12);all.push(r)});if(all.length)ok=1}catch(e){}
+      try{const d=await jp("/api/qt/ulist.np/get",`fltt=2&invt=2&fields=f12,f14,f3,f62,f164,f174,f109,f160&secids=${Object.values(SWC).map(c=>"90."+c).concat(BIDX.map(x=>x[0])).join(",")}&ut=fa5fd1943c7b386f172d6893dbfba10b`,["push2","82.push2","push2delay"]);
+        const dd=(d.data&&d.data.diff)||[];dd.filter(r=>SW1.includes(r.f14)).forEach(r=>{seen.add(r.f12);all.push(r)});
+        broad=BIDX.map(([id,nm])=>{const r=dd.find(z=>z.f12===id.slice(2));return r&&typeof r.f62==="number"?{n:nm,...mapR(r)}:null}).filter(Boolean);if(all.length)ok=1}catch(e){}
       if(all.length>=25){done[1]=done[0]=true}
       for(let pn=1;pn<=5&&!(done[1]&&done[0]);pn++){for(const po of [1,0]){if(done[po])continue;let d=null;for(let t=0;t<2&&!d;t++){try{d=await jp("/api/qt/clist/get",`pn=${pn}&pz=100&po=${po}&np=1&fltt=2&invt=2&fid=f62&fs=m:90+t:2&fields=f12,f14,f3,f62&ut=b2884a393a59ad64002292a3e90d46a5`,["push2","82.push2","push2delay"])}catch(e){await new Promise(r=>setTimeout(r,600))}}
         await new Promise(r=>setTimeout(r,250));if(!d){done[po]=true;continue}ok++;const x=(d.data&&d.data.diff)||[];x.forEach(r=>{const k=r.f12||r.f14;if(!seen.has(k)){seen.add(k);all.push(r)}});if(x.length<100)done[po]=true}
@@ -1340,12 +1345,12 @@ const LIVE=(()=>{let n=0,timer=null,avg=null,avgDay="";const bj=t=>new Date((t||
         try{const d=await jp("/api/qt/stock/kline/get",`secid=${id}&fields1=f1&fields2=f51,f57&klt=101&fqt=0&lmt=22&ut=fa5fd1943c7b386f172d6893dbfba10b`,["push2his","33.push2his"]);
           const k=((d&&d.data&&d.data.klines)||[]).map(z=>z.split(",")).filter(z=>z[0]<today).slice(-20);if(!k.length)throw 0;return k.reduce((p,z)=>p+ +z[1],0)/k.length/1e8}
         catch(e){try{return await tqAvg(id.slice(2),today)}catch(e2){return null}}}));avgDay=today}
-    let sec=[];try{const c=await cc;sec=((c&&c.data&&c.data.diff)||[]).filter(r=>typeof r.f62==="number").map(r=>({n:r.f14,c:r.f3,v:r.f62/1e8,v5:typeof r.f164==="number"?r.f164/1e8:null,v10:typeof r.f174==="number"?r.f174/1e8:null,c5:r.f109,c10:r.f160}));if(!sec.length)throw 0;src.push("行业 东方财富")}
+    let sec=[];try{const c=await cc;sec=((c&&c.data&&c.data.diff)||[]).filter(r=>typeof r.f62==="number").map(r=>({n:r.f14,...mapR(r)}));if(!sec.length)throw 0;src.push("行业 东方财富")}
     catch(e){try{const S2=await snap();sec=S2.sec||[];src.push(`行业 服务器 ${S2.time||""} 快照${/新浪/.test(S2.from||"")?"（新浪）":""}`)}catch(e2){}}
     const hs=by["000300"]||{};
-    return {src:"实时",from:src.join("、"),t:bj(),hs:{p:hs.f2,c:hs.f3},etfs:ETF.map(([id,nm],i)=>({code:id.slice(2),name:nm,am:(+(by[id.slice(2)]||{}).f6||0)/1e8,av:avg[i]})),sec}}
+    return {src:"实时",from:src.join("、"),t:bj(),hs:{p:hs.f2,c:hs.f3},etfs:ETF.map(([id,nm],i)=>({code:id.slice(2),name:nm,am:(+(by[id.slice(2)]||{}).f6||0)/1e8,av:avg[i]})),sec,broad}}
   async function snap(){const r=await fetch("data/live.json?_="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("服务器还没有快照");const d=await r.json();
-    return {src:"服务器",from:d.src||"",time:(d.time||"").slice(11),t:new Date(d.time.replace(" ","T")+":00"),hs:d.hs300,etfs:d.etfs,sec:d.sec}}
+    return {src:"服务器",from:d.src||"",time:(d.time||"").slice(11),t:new Date(d.time.replace(" ","T")+":00"),hs:d.hs300,etfs:d.etfs,sec:d.sec,broad:d.broad||[]}}
   function show(D,err){const fr=fracAt(D.t),f=fr.f,el=$("liveNt"),hs=D.hs||{},tm=D.t.toTimeString?`${String(D.t.getHours()).padStart(2,"0")}:${String(D.t.getMinutes()).padStart(2,"0")}`:"";
     const day=`${D.t.getMonth()+1}-${D.t.getDate()}`;
     $("liveT").innerHTML=D.src==="实时"?`北京时间 ${tm} 直接取的（${D.from}）${fr.open?"，交易时间每分钟自动刷新":"（不在交易时间，是上一个交易日收盘的数）"}`
@@ -1366,9 +1371,12 @@ const LIVE=(()=>{let n=0,timer=null,avg=null,avgDay="";const bj=t=>new Date((t||
     const hd=`<div style="display:flex;gap:6px;font-size:12px;color:var(--muted);margin:4px 0 0"><span style="width:5.5em;flex:none">行业</span><span style="flex:1"></span><span style="width:4.6em;text-align:right">主力净额</span><span style="width:3.8em;text-align:right">涨跌</span></div>`;
     const bar=r=>{const v=r[kv],c=r[kc];return `<div style="display:flex;align-items:center;gap:6px;margin:2px 0;font-size:13px"><span style="width:5.5em;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.n}</span><span style="flex:1;height:10px;background:color-mix(in srgb,var(--div) 40%,transparent);border-radius:2px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.abs(v)/mx*100}%;background:${v>=0?"var(--mark)":"var(--grow)"};border-radius:2px"></i></span><b style="width:4.6em;text-align:right;color:${v>=0?"var(--mark)":"var(--grow)"}">${yi(v)} 亿</b><span style="width:3.8em;text-align:right;color:${c==null?"var(--muted)":+c>=0?"var(--mark)":"var(--grow)"}">${c==null?"—":(+c>=0?"+":"")+(+c).toFixed(2)+"%"}</span></div>`};
     if(!R.length){es.innerHTML=tabs+`<p class="note">${kl}的数这次没取到（服务器快照只有今日），等手机直接取到东方财富再看</p>`;bindSec();return}
+    const B=(D.broad||[]).filter(r=>typeof r[kv]==="number").sort((a,b)=>b[kv]-a[kv]),bmx=Math.max(...B.map(r=>Math.abs(r[kv])),1);
+    const bbar=r=>{const v=r[kv],c=r[kc];return `<div style="display:flex;align-items:center;gap:6px;margin:2px 0;font-size:13px"><span style="width:5.5em;flex:none;white-space:nowrap">${r.n}</span><span style="flex:1;height:10px;background:color-mix(in srgb,var(--div) 40%,transparent);border-radius:2px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.abs(v)/bmx*100}%;background:${v>=0?"var(--mark)":"var(--grow)"};border-radius:2px"></i></span><b style="width:4.6em;text-align:right;color:${v>=0?"var(--mark)":"var(--grow)"}">${yi(v)} 亿</b><span style="width:3.8em;text-align:right;color:${c==null?"var(--muted)":+c>=0?"var(--mark)":"var(--grow)"}">${c==null?"—":(+c>=0?"+":"")+(+c).toFixed(2)+"%"}</span></div>`};
+    const bro=B.length?`<b style="font-size:14px">宽基</b><span class="note"> 成分股主力净额，几个指数的股票有重叠，不能相加</span>${hd}${B.map(bbar).join("")}<div style="height:8px"></div><b style="font-size:14px">行业（申万一级）</b>`:"";
     const body=secAll?`<b style="font-size:13px">全部 ${R.length} 个，从流入最多到流出最多</b>${hd}${R.map(bar).join("")}`
       :`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 16px"><div><b style="font-size:13px;color:var(--mark)">流入最多</b>${hd}${R.filter(r=>r[kv]>0).slice(0,8).map(bar).join("")||"<p class=note>没有</p>"}</div><div><b style="font-size:13px;color:var(--grow)">流出最多</b>${hd}${R.filter(r=>r[kv]<0).slice(-8).reverse().map(bar).join("")||"<p class=note>没有</p>"}</div></div>`;
-    es.innerHTML=tabs+`<p class="note" style="margin:0 0 4px">${R.length>=30?"申万一级 "+R.length+" 个行业":R.length+" 个行业"}${kl}合计主力 <b style="color:${sum>=0?"var(--mark)":"var(--grow)"}">${yi(sum)} 亿</b>（红进绿出${/新浪/.test(D.from||"")?"；新浪的行业分法和算法和东方财富不一样，数字差得多":""}）</p>`+body
+    es.innerHTML=tabs+bro+`<p class="note" style="margin:0 0 4px">${R.length>=30?"申万一级 "+R.length+" 个行业":R.length+" 个行业"}${kl}合计主力 <b style="color:${sum>=0?"var(--mark)":"var(--grow)"}">${yi(sum)} 亿</b>（红进绿出${/新浪/.test(D.from||"")?"；新浪的行业分法和算法和东方财富不一样，数字差得多":""}）</p>`+body
       +`<p class="note" style="margin:4px 0 0"><a href="javascript:void 0" id="secAllL">${secAll?"只看流入 / 流出前 8":"看全部 "+R.length+" 个"}</a></p>`;bindSec()}
   function bindSec(){const es=$("liveSec");es.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{secP=b.dataset.sp;paintSec()});const a=$("secAllL");if(a)a.onclick=()=>{secAll=!secAll;paintSec()}}
   let useSnap=false;
