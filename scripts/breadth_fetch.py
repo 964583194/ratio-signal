@@ -50,12 +50,12 @@ T0 = time.time()
 
 
 def tencent(sec):
-    """备用（2026-12-01）：腾讯月K（前复权）。成交额 ≈ 成交量（手）× 收盘 × 100，只用来算集中度"""
+    """备用（2026-12-01）：腾讯月K（前复权）。只用收盘算宽度；成交额不准，不用（集中度沿用之前东方财富算的）"""
     sym = ("sh" if sec.startswith("1.") else "sz") + sec[2:]
     j = S.jget(f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},month,,,240,qfq", "https://gu.qq.com/")
     d = (j.get("data") or {}).get(sym) or {}
     k = d.get("qfqmonth") or d.get("month") or []
-    out = [[z[0][:7], float(z[2]), float(z[5]) * float(z[2]) * 100] for z in k if len(z) > 5 and z[0] >= "2009-01"]
+    out = [[z[0][:7], float(z[2]), -1] for z in k if len(z) > 2 and z[0] >= "2009-01"]   # 腾讯成交量口径不一（11-12 算出集中度 87%），成交额不用，记 -1
     if not out:
         raise ValueError("腾讯没有月线")
     return out

@@ -30,14 +30,6 @@ if __name__ == "__main__":
                 e["hi12"] += c >= max(cl[i - 12:i])
             if amt > 0:
                 e["amts"].append(amt)
-    out = {}
-    for m, e in sorted(mon.items()):
-        xs = sorted(e["amts"], reverse=True)
-        k = len(xs)
-        if m < "2009-01" or k < 500:
-            continue
-        out[m] = {"top5": round(sum(xs[:math.ceil(k * .05)]) / sum(xs), 4), "ma12": round(e["ma12"] / e["n12"], 4) if e["n12"] else None,
-                  "up": round(e["up"] / e["n"], 4) if e["n"] else None, "hi12": round(e["hi12"] / e["n12"], 4) if e["n12"] else None, "nstk": k}
     cur = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m")
     old = {}
     try:
@@ -45,6 +37,17 @@ if __name__ == "__main__":
             old = json.load(fh)
     except Exception:  # noqa: BLE001
         pass
+    out = {}
+    for m, e in sorted(mon.items()):
+        xs = sorted(e["amts"], reverse=True)
+        k = len(xs)
+        if m < "2009-01" or e["n"] < 500:
+            continue
+        # 成交额够多（东方财富月线）才重算集中度；腾讯月线没有可靠成交额，沿用之前的（2026-12-01）
+        top5 = round(sum(xs[:math.ceil(k * .05)]) / sum(xs), 4) if k >= 3000 else (old.get(m) or {}).get("top5")
+        out[m] = {"top5": top5, "ma12": round(e["ma12"] / e["n12"], 4) if e["n12"] else None,
+                  "up": round(e["up"] / e["n"], 4) if e["n"] else None, "hi12": round(e["hi12"] / e["n12"], 4) if e["n12"] else None,
+                  "nstk": k if k >= 3000 else (old.get(m) or {}).get("nstk", e["n"])}
     if cur in old and old[cur].get("partial"):     # 当月以每日快照为准，月线只有月初几天
         out[cur] = old[cur]
     else:
