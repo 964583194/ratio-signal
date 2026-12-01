@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "live.json")
 ETF = [("1.510300", "华泰柏瑞"), ("1.510310", "易方达"), ("1.510330", "华夏"), ("0.159919", "嘉实")]
 REF = "https://quote.eastmoney.com/"
+SWC = {}   # 申万一级在东方财富的板块编号，见下面
 SW1 = set(["农林牧渔","基础化工","钢铁","有色金属","电子","汽车","家用电器","食品饮料","纺织服饰","轻工制造","医药生物","公用事业","交通运输","房地产","商贸零售","社会服务","银行","非银金融","综合","建筑材料","建筑装饰","电力设备","机械设备","国防军工","计算机","传媒","通信","煤炭","石油石化","环保","美容护理"])   # 申万一级行业
 
 
@@ -118,7 +119,18 @@ def main():
             raise RuntimeError("测试备用")
         # 从流入最多、流出最多两头轮流翻页（2026-11-30：只从一头翻，中间某页拿不到时流出那头整个缺）
         rows, seen, done, ok = [], set(), {1: False, 0: False}, 0
-        for pn in range(1, 6):
+        # 先按 31 个申万一级的板块编号一次取完（2026-12-01：翻页常被限流，一页取不到就凑不齐一级行业）
+        try:
+            c = _get("/api/qt/ulist.np/get", {"fltt": 2, "invt": 2, "fields": "f12,f14,f3,f62", "ut": "fa5fd1943c7b386f172d6893dbfba10b",
+                     "secids": ",".join("90." + v for v in SWC.values())}, ("push2", "82.push2", "push2delay"))
+            rows = [r for r in ((c.get("data") or {}).get("diff") or []) if r.get("f14") in SW1]
+            seen = {r.get("f12") for r in rows}
+            ok = 1 if rows else 0
+        except Exception as e:  # noqa: BLE001
+            print("  行业按编号取失败：", e)
+        if len(rows) >= 25:
+            done = {1: True, 0: True}
+        for pn in range(1, 6 if not all(done.values()) else 1):
             for po in (1, 0):
                 if done[po]:
                     continue
