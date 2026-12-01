@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02 02:14",
+ "updated": "2026-12-02 07:48",
  "ok": true,
  "items": {
   "cyb50": {
@@ -228,31 +228,40 @@
   },
   "sh510300": {
    "name": "华泰柏瑞沪深300ETF 份额",
-   "source": "上交所",
-   "mode": "增量",
+   "source": "本地缓存",
+   "mode": "缓存",
    "last": "2026-12-01",
    "days": 2894,
-   "failed": [],
+   "failed": [
+    "上交所：RuntimeError 没有取到",
+    "AKShare：RuntimeError 没有取到"
+   ],
    "stale_days": 1,
    "ref": true
   },
   "sh510310": {
    "name": "易方达沪深300ETF 份额",
-   "source": "上交所",
-   "mode": "增量",
+   "source": "本地缓存",
+   "mode": "缓存",
    "last": "2026-12-01",
    "days": 2894,
-   "failed": [],
+   "failed": [
+    "上交所：RuntimeError 没有取到",
+    "AKShare：RuntimeError 没有取到"
+   ],
    "stale_days": 1,
    "ref": true
   },
   "sh510330": {
    "name": "华夏沪深300ETF 份额",
-   "source": "上交所",
-   "mode": "增量",
+   "source": "本地缓存",
+   "mode": "缓存",
    "last": "2026-12-01",
    "days": 2894,
-   "failed": [],
+   "failed": [
+    "上交所：RuntimeError 没有取到",
+    "AKShare：RuntimeError 没有取到"
+   ],
    "stale_days": 1,
    "ref": true
   },
@@ -372,10 +381,10 @@
    "name": "SPDR 黄金 ETF 持仓",
    "source": "AKShare",
    "mode": "增量",
-   "last": "2026-11-30",
-   "days": 2918,
+   "last": "2026-12-01",
+   "days": 2919,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "ag0": {
@@ -417,7 +426,7 @@
    "last": "2026-12-01",
    "days": 2812,
    "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
+    "东方财富：URLError <urlopen error _ssl.c:994: The handshake operation timed out"
    ],
    "stale_days": 1,
    "ref": true
