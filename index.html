@@ -1569,7 +1569,7 @@ function renderTemp(el,compact){
     const dirs=`<div class="dirs">${D.items.map(x=>`<div><span class="t">${x.name}</span><div class="v">${dirV(x,x.now)}</div>${arrow(x.up)}<div class="s">${mlab(x.prev_m)}是 ${dirV(x,x.prev)}${x.partial?"；本月至今":""}${x.now==null&&x.name==="宽度"?"；这个月还没算出来（月初晚上算，交易日收盘后每天更新），见底灯先按上个月看":""}</div></div>`).join("")}</div>`;
     el.innerHTML=`${zbar(L.z)}<div class="verdict" style="margin-top:12px">${L.verdict}</div>
       ${compact?"":`<h3 class="h3">方向（只在偏冷、底部区看，3 个都回升 = 转暖）</h3>${dirs}`}
-      <div class="temp3">${tile("t_m","见底信号灯",b+" / 6",b>=4?"底部":b>=2?"偏冷":"未到",b>=2?"g1":"c0",L.bottom.lit.join("、")||"一个没亮")}${tile("tl","见顶信号灯",t+" / 7",t>=3?"顶部":t===2?"偏热":"正常",t>=2?"h1":"c0",L.top.lit.join("、")||"一个没亮")}${e?tile("etfh","托底资金",sgn(e.latest.chg20),e.latest.zone.replace("·托底",""),e.latest.cls,"近 20 日份额"):""}</div>
+      <div class="temp3">${tile("t_m","见底信号灯",b+" / 6",b>=4?"今天够底部":`今天 ${b} 个，≥4 算底部`,b>=2?"g1":"c0",(L.bottom.lit.join("、")||"一个没亮")+(L.zone==="底部"&&b<4?"；近 20 天亮到过 4 个，所以还算底部区":""))}${tile("tl","见顶信号灯",t+" / 7",t>=3?"今天够顶部":t===2?"今天到偏热":"没到偏热（≥2）",t>=2?"h1":"c0",L.top.lit.join("、")||"一个没亮")}${e?tile("etfh","托底资金",sgn(e.latest.chg20),e.latest.zone.replace("·托底",""),e.latest.cls,"近 20 日份额"):""}</div>
       ${compact?"":`<p class="note">区间看“现在便宜还是贵、在哪个范围”，方向看“底部在不在确认”，不去猜具体哪天是底。全部只作提醒，不改定投规则和倍数；区间变化、见顶灯个数、托底资金状态变化时会发邮件。</p>`}`;
     if(!compact){$("t_date").textContent=L.date;
       el.querySelectorAll("a[data-sec]").forEach(a=>a.addEventListener("click",ev=>{ev.preventDefault();$(a.dataset.sec).scrollIntoView({behavior:"smooth",block:"start"})}))}
