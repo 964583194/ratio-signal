@@ -626,6 +626,7 @@ function stackChart(cfg){
         if(Ly.legend)s+=Ly.legend.map(([c,t],j)=>`<rect x="${W-Rr-(Ly.legend.length-j)*92}" y="${T[0]-20}" width="10" height="10" fill="${c}"/><text x="${W-Rr-(Ly.legend.length-j)*92+14}" y="${T[0]-11}" text-anchor="start">${t}</text>`).join("")}
       else if(Ly.kind==="bar"){const y0=yx(0);s+=ln(y0,"var(--muted)",.8);vs[0].v.forEach((v,i)=>{if(v==null||!v)return;const y=yx(v);s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${Math.min(y,y0)}" height="${Math.max(.5,Math.abs(y-y0))}" fill="${Ly.col?Ly.col(v):"var(--ink)"}" opacity=".85"/>`})}
       else vs.forEach(z=>{s+=`<polyline fill="none" stroke="${z.c}" stroke-width="${z.w||2}" ${z.dash?`stroke-dasharray="${z.dash}"`:""} points="${z.v.map((v,i)=>v==null?null:x(i)+","+yx(v)).filter(Boolean).join(" ")}"/>`});
+      (Ly.lines||[]).forEach(([v,c,t,lf])=>{if(t&&v>=lo&&v<=hi)s+=ln(yx(v),c,1.2,"5 4")+tx(lf===1?L+4:lf?L+(W-Rr-L)*lf:W-Rr,yx(v)-3,t,lf?"start":"end",`fill:${c};font-weight:700`)});
       const lv=Ly.kind==="stack"?vs.reduce((p,z)=>p+(z.v[n-1]||0),0):vs[0].v[n-1];if(lv!=null)s+=`<text x="${x(n-1)}" y="${yx(lv)-6}" text-anchor="end" class="t">${Ly.fmt?Ly.fmt(lv):+lv.toFixed(2)}</text>`;
     });
     const last=P[P.length-1],step=Math.ceil(n/7);D.forEach((d,i)=>{if((n-1-i)%step===0)s+=tx(x(i),last[0]+last[1]+fs+6,n>260?d.slice(2,7):d.slice(5),i===n-1?"end":"middle")});
@@ -1185,11 +1186,11 @@ function ntf3(S,G,E,TT,V,GX){
     // ⑤ 见顶灯（往上，红）/ 见底灯（往下，绿）：每天亮几个；见底灯 ≥4 = 底部，见顶灯 ≥2 偏热、≥3 顶部
     if(TT){const T4=P[4],lo4=-6,hi4=7,yb=v=>yx(v,lo4,hi4,T4);
       s+=`<text class="t" x="4" y="${T4[0]-10}">⑤ 见顶灯（上，红，7 个）/ 见底灯（下，绿，6 个）亮几个</text>`;
-      [[-4,"var(--grow)","≥4 底部"],[2,"var(--mark)","≥2 偏热"]].forEach(([v,c,t])=>{s+=`<line x1="${L}" x2="${W-Rr}" y1="${yb(v)}" y2="${yb(v)}" stroke="${c}" stroke-width="1" stroke-dasharray="5 4"/><text x="${W-Rr}" y="${v<0?yb(v)+fs:yb(v)-3}" text-anchor="end" style="fill:${c}">${t}</text>`});
       s+=`<line x1="${L}" x2="${W-Rr}" y1="${yb(0)}" y2="${yb(0)}" stroke="var(--muted)" stroke-width=".8"/>`;[[7,"7"],[0,"0"],[-6,"6"]].forEach(([v,t])=>{s+=`<text x="${L-4}" y="${yb(v)+4}" text-anchor="end">${t}</text>`});
       R.forEach((r,i)=>{const l=TM[r[0]];if(!l)return;const [bt,tp]=l;
         if(tp)s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${yb(tp)}" height="${yb(0)-yb(tp)}" fill="var(--mark)" opacity=".75"/>`;
-        if(bt)s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${yb(0)}" height="${yb(-bt)-yb(0)}" fill="var(--grow)" opacity=".75"/>`})}
+        if(bt)s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${yb(0)}" height="${yb(-bt)-yb(0)}" fill="var(--grow)" opacity=".75"/>`});
+      [[-4,"var(--grow)","≥4 底部",0],[2,"var(--mark)","≥2 偏热",1],[3,"var(--mark)","≥3 顶部",0]].forEach(([v,c,t,lf])=>{s+=`<line x1="${L}" x2="${W-Rr}" y1="${yb(v)}" y2="${yb(v)}" stroke="${c}" stroke-width="1.2" stroke-dasharray="5 4"/><text x="${lf?L+4:W-Rr}" y="${v<0?yb(v)+fs:yb(v)-3}" text-anchor="${lf?"start":"end"}" style="fill:${c};font-weight:700">${t}</text>`})}
     // ④ 每天净买入
     const stack=gm==="all"&&G&&R.every(r=>gi[r[0]]!=null);
     const GV=stack?R.map(r=>GGRP.map(([,,ms])=>ms.reduce((p,g)=>p+(G.v[g]?G.v[g][gi[r[0]]]||0:0),0))):null;
@@ -1833,8 +1834,8 @@ const ALLS={
     stackChart({id,title:"市场温度一图看懂",dates:D,layers:[
       {t:"沪深300（虚线是年线）",h:150,vs:[{v:S.map(r=>r[2]),c:"var(--ink)",w:2},{v:ma250(S.map(r=>r[2])),c:"var(--muted)",w:1.4,dash:"5 4"}],fmt:v=>Math.round(v)},
       {t:"区间（下绿 = 偏冷 / 底部，上红 = 偏热 / 顶部）",h:80,kind:"bar",v:S.map(r=>r[1]-2),lo:-2.3,hi:2.3,ticks:[[-2,"底部"],[0,"正常"],[2,"顶部"]],col:v=>v>0?"var(--mark)":"var(--grow)",fmt:v=>ZN[v+2]},
-      {t:"见底灯亮几个（6 个，≥4 底部）",h:70,kind:"bar",v:S.map(r=>r[3]),lo:0,hi:6,ticks:[[0,"0"],[2,"2"],[4,"4"],[6,"6"]],lines:[[4,"var(--grow)"]],col:v=>v>=4?"var(--grow)":"color-mix(in srgb,var(--grow) 40%,transparent)",fmt:v=>String(v)},
-      {t:"见顶灯亮几个（7 个，≥3 顶部）",h:70,kind:"bar",v:S.map(r=>r[4]),lo:0,hi:7,ticks:[[0,"0"],[3,"3"],[7,"7"]],lines:[[3,"var(--mark)"]],col:v=>v>=3?"var(--mark)":"color-mix(in srgb,var(--mark) 40%,transparent)",fmt:v=>String(v)},
+      {t:"见底灯亮几个（6 个，≥4 底部）",h:70,kind:"bar",v:S.map(r=>r[3]),lo:0,hi:6,ticks:[[0,"0"],[2,"2"],[4,"4"],[6,"6"]],lines:[[4,"var(--grow)","≥4 底部",1]],col:v=>v>=4?"var(--grow)":"color-mix(in srgb,var(--grow) 40%,transparent)",fmt:v=>String(v)},
+      {t:"见顶灯亮几个（7 个，≥3 顶部）",h:70,kind:"bar",v:S.map(r=>r[4]),lo:0,hi:7,ticks:[[0,"0"],[3,"3"],[7,"7"]],lines:[[2,"var(--mark)","≥2 偏热",.45],[3,"var(--mark)","≥3 顶部",1]],col:v=>v>=3?"var(--mark)":"color-mix(in srgb,var(--mark) 40%,transparent)",fmt:v=>String(v)},
       {t:"方向回升几个（3 个）",h:60,kind:"bar",v:S.map(r=>(r[6]||"").split("").filter(c=>c==="1").length),lo:0,hi:3,ticks:[[0,"0"],[3,"3"]],col:()=>"var(--div)",fmt:v=>String(v)}],
       tip:i=>{const r=S[i];return `<b>${r[0]}</b>：沪深300 <b>${Math.round(r[2])}</b> · 区间 <b>${ZN[r[1]]}</b><br>见底灯 ${r[3]}/6 · 见顶灯 ${r[4]}/7 · 方向回升 ${(r[6]||"").split("").filter(c=>c==="1").length}/3`}})}),
   viewRot:()=>rotAll("viewRot","rc"),
@@ -2059,8 +2060,9 @@ function divAll(d0){
       // ⑤ 便宜灯每天亮几个（0~6，≥3 便宜、≥4 很便宜）：dividend.json lamps，和 series 对齐
       const T6=P[4],LA=d.lamps&&d.lamps.length===S.length?d.lamps.slice(k0):null;
       s+=`<text class="t" x="4" y="${T6[0]-10}">⑤ 便宜灯亮几个（6 个，≥3 便宜、≥4 很便宜）</text>`;
-      if(LA){[[0,"0"],[3,"3"],[6,"6"]].forEach(([v,t])=>{const y=yx(v,0,6,T6);s+=ln(y,v===3?"var(--grow)":"var(--div)",v===3?1:.5,v===3?"5 4":"")+tx(L-4,y+4,t)});
+      if(LA){[[0,"0"],[3,"3"],[6,"6"]].forEach(([v,t])=>{const y=yx(v,0,6,T6);s+=ln(y,"var(--div)",.5,"")+tx(L-4,y+4,t)});
         LA.forEach((v,i)=>{if(!v)return;const y=yx(v,0,6,T6);s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${y}" height="${yx(0,0,6,T6)-y}" fill="var(--grow)" opacity="${v>=3?.85:.35}"/>`});
+        [[3,"≥3 便宜",.45],[4,"≥4 很便宜",1]].forEach(([v,t,lf])=>{const y=yx(v,0,6,T6);s+=ln(y,"var(--grow)",1.2,"5 4")+`<text x="${lf===1?L+4:L+(W-Rr-L)*lf}" y="${y-3}" text-anchor="${lf?"start":"end"}" style="fill:var(--grow);font-weight:700">${t}</text>`});
         s+=`<text x="${x(n-1)}" y="${yx(LA[n-1],0,6,T6)-4}" text-anchor="end" style="fill:var(--grow);font-weight:700">${LA[n-1]}</text>`}
       else s+=tx(L+4,T6[0]+T6[1]/2,"数据下次更新后显示","start");
       // ⑥ 红利 ETF 每天进出（亿元，红进绿出）
