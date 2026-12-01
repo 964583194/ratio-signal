@@ -46,7 +46,12 @@ def codes():
     return sorted(set(out))
 
 
+T0 = time.time()
+
+
 def one(sec):
+    if time.time() - T0 > 48 * 60:      # 快到时间了，剩下的不抓，先把已抓到的存下来
+        return sec, None
     q = urllib.parse.urlencode({"secid": sec, "fields1": "f1", "fields2": "f51,f53,f57", "klt": "103", "fqt": "1",
                                 "beg": "20090101", "end": "20500101", "ut": UT})
     for k in range(4):
@@ -67,14 +72,14 @@ if __name__ == "__main__":
     print("股票总数", len(cs))
     cs = cs[i::n]
     res, fail = {}, 0
-    with ThreadPoolExecutor(8) as ex:
+    with ThreadPoolExecutor(4) as ex:
         for sec, r in ex.map(one, cs):
             if r:
                 res[sec] = r
             else:
                 fail += 1
     print(f"分片 {i}/{n}：{len(cs)} 只，成功 {len(res)}，失败 {fail}")
-    if len(res) < len(cs) * 0.9:
-        raise SystemExit("失败太多")
+    if len(res) < len(cs) * 0.5:
+        raise SystemExit("失败太多")     # 一半以上没抓到就不交；合并时总数不到 4000 只也不更新
     with open(out, "w", encoding="utf-8") as fh:
         json.dump(res, fh, separators=(",", ":"))

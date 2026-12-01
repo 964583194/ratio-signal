@@ -15,22 +15,23 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]   # 2026-12-01 从 4 份改 12 份：每台机器少抓点，不容易被东方财富限流
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: 抓取这一份股票的月线
-        run: python scripts/breadth_fetch.py ${{ matrix.shard }} 4 shard_${{ matrix.shard }}.json
+        run: python scripts/breadth_fetch.py ${{ matrix.shard }} 12 shard_${{ matrix.shard }}.json
       - uses: actions/upload-artifact@v4
         with:
           name: shard-${{ matrix.shard }}
           path: shard_${{ matrix.shard }}.json
+          if-no-files-found: ignore
           retention-days: 3
 
   combine:
