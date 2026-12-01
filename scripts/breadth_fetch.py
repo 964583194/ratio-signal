@@ -49,13 +49,30 @@ def codes():
 T0 = time.time()
 
 
+def tencent(sec):
+    """备用（2026-12-01）：腾讯月K（前复权）。成交额 ≈ 成交量（手）× 收盘 × 100，只用来算集中度"""
+    sym = ("sh" if sec.startswith("1.") else "sz") + sec[2:]
+    j = S.jget(f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={sym},month,,,240,qfq", "https://gu.qq.com/")
+    d = (j.get("data") or {}).get(sym) or {}
+    k = d.get("qfqmonth") or d.get("month") or []
+    out = [[z[0][:7], float(z[2]), float(z[5]) * float(z[2]) * 100] for z in k if len(z) > 5 and z[0] >= "2009-01"]
+    if not out:
+        raise ValueError("腾讯没有月线")
+    return out
+
+
 def one(sec):
     if time.time() - T0 > 48 * 60:      # 快到时间了，剩下的不抓，先把已抓到的存下来
         return sec, None
     q = urllib.parse.urlencode({"secid": sec, "fields1": "f1", "fields2": "f51,f53,f57", "klt": "103", "fqt": "1",
                                 "beg": "20090101", "end": "20500101", "ut": UT})
-    for k in range(4):
-        for host in ("push2his", "33.push2his", "63.push2his", "91.push2his"):
+    for k in range(3):
+        # 2026-12-01：东方财富对 GitHub 的机器几乎全拒，先用腾讯，取不到再试东方财富
+        try:
+            return sec, tencent(sec)
+        except Exception:  # noqa: BLE001
+            pass
+        for host in ("push2his", "33.push2his"):
             try:
                 j = S.jget(f"https://{host}.eastmoney.com/api/qt/stock/kline/get?" + q, "https://quote.eastmoney.com/")
                 return sec, [[a.split(",")[0][:7], float(a.split(",")[1]), float(a.split(",")[2])]
