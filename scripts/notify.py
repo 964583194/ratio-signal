@@ -336,6 +336,34 @@ def bank_flow(d):
     return ("回流" if F["on"] else "无"), now, act, "bond"
 
 
+SWING = {"银行低点波段（实验）": "中证银行", "红利低点波段（实验）": "红利低波100", "纳指低点波段（实验）": "纳指100"}
+
+
+def swing_x(d, asset):
+    """低点波段雷达（实验）：比近一年高点跌 ≥1 倍自己的年化波动 + 在年线下方才算低点。
+    只在"买点（今天触发）"和"该卖"时发邮件；"持有中"是按规则的虚拟单，不是你的持仓。"""
+    a = next((x for x in d.get("assets", []) if x["name"] == asset), None)
+    if not a:
+        return "无", f"{asset}低点波段：暂无数据", "", "bond"
+    h = a.get("hist")
+    past = f"回测 {h['n']} 次，平均每次 {h['avg']:+.1f}%、{h['win']}% 赚、中途最深浮亏 {h['worst']}%" if h else "历史上没触发过"
+    tag = {"有参考": "回测证据：有参考（独立行情只有 4~6 段）", "偏弱": "回测证据：偏弱（次数少）"}.get(a["ev"], "")
+    now = f"{asset} {a['price']:g}，比近一年高点 {a['dd']:g}%，触发价 {a['trig']:g}" + (f"（还要再跌 {a['need']:g}%）" if a["need"] > 0 else "（已在线下）")
+    if a["pending"] == "买":
+        act = (f"{asset}跌到低点区（比近一年高点跌 ≥{a['sig']:g}% 且在年线下方）：想参与，明天收盘前拿一笔单独的钱买、不动定投，"
+               f"涨回约 {round((a['trig'] + a['hi']) / 2, 2):g}（触发价和一年高点的中间）或满 250 个交易日再卖。{past}，买了之后还可能再浮亏，只用能接受的钱。{tag}【实验，只提醒，不改下单】")
+        return "买点", now, act, "bond"
+    if a["pending"] == "卖":
+        o = a.get("open") or {}
+        act = (f"{asset}这笔波段到卖点，{a['status']}：按规则明天收盘卖。按规则的虚拟单 {o.get('buy', '')} 买入 {o.get('buy_px', '')}，现在 {o.get('ret', 0):+.1f}%。"
+               "【实验，只提醒，这是按规则算的虚拟单，不是你的持仓】")
+        return "该卖", now, act, "bond"
+    if a.get("open"):
+        o = a["open"]
+        return "持有中", now, f"按规则的虚拟单持有中：{o['buy']} 买入，现在 {o['ret']:+.1f}%，目标 {o['target']:g}（还差 {o['to_target']:g}%）【实验】", "bond"
+    return "无", now, "没到低点，照常定投【实验，只提醒】", "bond"
+
+
 def gold(d):
     """黄金六档：结论一变就提醒（ETF 资金恐慌撤出、涨得极端可以卖一部分 都在里面）"""
     L = d["latest"]
@@ -369,6 +397,7 @@ def collect(prev):
              ("黄金", "gold.json", gold),
              ("债基", "bond.json", bond),
              ("银行资金回流（实验）", "bank.json", bank_flow),
+             *[(n, "swing.json", (lambda a: lambda d: swing_x(d, a))(a)) for n, a in SWING.items()],
              ("海外小仓位", "overseas.json", overseas),
              ("国家队流向", "ntf.json", ntf),
              ("组合信号（实验）", "verdict.json", verdict),
@@ -463,7 +492,7 @@ def table(cur):
     for name, v in cur.items():
         if name == "数据源" and "无需处理" in v["act"]:
             continue
-        if name in ("创业板轮动预警", "科创板轮动预警", "轮动阈值重算预告") and v["state"] == "无":
+        if name in ("创业板轮动预警", "科创板轮动预警", "轮动阈值重算预告", *SWING) and v["state"] in ("无", "持有中"):
             continue      # 没触发时不占表格
         link = (f"[{name}]({PAGE}{v['tab']})" if ".html" in v["tab"] else f"[{name}]({PAGE}?go={v['tab']})") if v["tab"] else name
         w = f"（{WEIGHTS[name]:g}%）" if name in WEIGHTS else "（不占比例）" if name == "纳指100" else ""
@@ -680,6 +709,7 @@ def main():
                    and not (n == "宽基卖出 · 看国家队（实验）" and b not in ("卖出", "买回", "预警"))
                    and not (n == "轮动大顶三项（实验）" and b == "无")
                    and not (n == "银行资金回流（实验）" and b != "回流")
+                   and not (n in SWING and b not in ("买点", "该卖"))
                    and not (n in ("创业板轮动预警", "科创板轮动预警") and b == "无")
                    and not (n == "轮动阈值重算预告" and b == "无")
                    and not (n == "红利便宜灯（实验）" and b not in ("亮 3 个", "亮 4 个以上", "一个没亮"))

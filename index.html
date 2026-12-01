@@ -871,6 +871,7 @@ function loadBank(){
         <span class="action" id="bk_act">加载中</span></div><div><p class="note" id="bk_why" style="margin:0"></p></div></div>
         <div class="kv" id="bk_kv"></div><p class="concl" id="bk_link"></p></section>
       <section class="panel"><h2>银行一图看懂<button type="button" class="bigbtn" id="bk_allcbig">⤢ 横屏看大图</button></h2><div id="bk_allc"></div></section>
+      <section class="panel" id="bk_swing"><h2>银行低点波段 <span class="lv h1 expv">实验</span></h2><div id="bk_swingBox"><div class="note">加载中</div></div></section>
       <section class="panel"><h2>指标体检</h2><p class="note" style="margin:-6px 0 12px">每项 0~100，越高越便宜。</p><div class="dims" id="bk_dims"></div></section>
       <section class="panel"><h2>银行便宜指数走势</h2>${box("bk_c1",220)}<p class="note">绿色区域（≥80）很便宜，红色区域（&lt;20）偏贵。</p></section>
       <section class="panel"><h2>股息率 − 十年国债（百分点）</h2>${box("bk_c2",220)}<p class="note">银行股息率比国债高出多少。越高，银行相对国债越便宜。</p></section>
@@ -880,6 +881,26 @@ function loadBank(){
     root.c1=LineChart($("bk_c1"),{W:720,H:220,fixedY:[0,100],ticks:[0,20,40,60,80,100],bands:[{from:80,fill:"var(--grow-soft)"},{to:20,fill:"var(--mark-soft)"}]});
     root.c2=LineChart($("bk_c2"),{W:720,H:220});
   }
+  getJ("swing.json").then(w=>{
+    const box=$("bk_swingBox");if(!box)return;
+    if(!w||!w.assets||!w.assets.length){box.innerHTML='<div class="note">还没有生成波段数据，等下一次自动更新。</div>';return}
+    const px=x=>x.toLocaleString(undefined,{maximumFractionDigits:x<100?2:0}),sg=x=>(x>0?"+":"")+x+"%";
+    const A=w.assets,bk=A.find(a=>a.name==="中证银行"),mid=A.filter(a=>a.alert&&a.name!=="中证银行"),oth=A.filter(a=>!a.alert);
+    const stTxt=a=>a.pending==="买"?"今天触发：明天收盘买":a.pending==="卖"?a.status:a.open?"持有中（按规则的虚拟单）":a.status.startsWith("低点区")?a.status:"观望";
+    const hist=a=>a.hist?`${a.hist.n} 次，平均每次 ${sg(a.hist.avg)}，${a.hist.win}% 赚，平均拿 ${a.hist.days} 天，中途最深浮亏 ${a.hist.worst}%`:"历史上没触发过";
+    let h="";
+    if(bk){
+      h+=`<div class="kv"><div><div class="label">现价</div><div class="v">${px(bk.price)}</div></div><div><div class="label">触发价</div><div class="v">${px(bk.trig)}</div></div><div><div class="label">还要再跌</div><div class="v">${bk.need>0?bk.need+"%":"已到"}</div></div><div><div class="label">现在状态</div><div class="v" style="font-size:14px">${stTxt(bk)}</div></div></div>
+      <p class="note">什么叫"低点"：比近一年最高点（${px(bk.hi)}）已经跌了 ≥ 银行自己的一年波动（${bk.sig}%），并且收盘在年线（${px(bk.ma)}，现价${bk.below_ma>=0?"高出":"低于"}年线 ${Math.abs(bk.below_ma)}%）下面。到了就提醒；买一笔<b>单独的钱</b>，涨回「触发价和近一年高点的中间」就卖，最长拿 250 个交易日（约一年）。不动定投。</p>`;
+      if(bk.open)h+=`<p class="note"><b>按规则的虚拟单</b>：${bk.open.buy} 买入 ${px(bk.open.buy_px)}，现在 ${sg(bk.open.ret)}，已拿 ${bk.open.days} 天；目标 ${px(bk.open.target)}（还差 ${bk.open.to_target}%）。</p>`;
+      h+=`<p class="note"><b>回测</b>（${bk.first.slice(0,4)} 起，同一套规则）：${hist(bk)}。${bk.last.length?"最近几次："+bk.last.map(t=>`${t.buy.slice(2)} 买 → ${t.sell.slice(2)} 卖 ${sg(t.ret)}（拿 ${t.days} 天，中途最深 ${t.mae}%）`).join("；")+"。":""}</p>
+      <p class="note"><b>证据只算"有参考"</b>：43 个品种里银行最一致（27 种参数组合全赚），但十年里独立的行情只有 4~6 段，统计上差一点才算过关；所以只提醒、不进规则。亏的那次是 2022-06 买入，拿满一年才 −2.3%。按规则买之后还可能再浮亏 5%~16%，只用你能接受的钱。</p>`;
+    }
+    if(mid.length)h+=`<div class="dims">${mid.map(a=>`<div class="dim"><div class="top"><span class="name">${a.name}</span><span class="w">证据${a.ev}，也提醒</span></div><div class="row"><span class="sv" style="font-size:18px">${stTxt(a)}</span><span class="lv c0">${a.need>0?"还要再跌 "+a.need+"%":"已到触发价"}</span></div><div class="det">现价 ${px(a.price)}，触发价 ${px(a.trig)}。回测：${hist(a)}。${a.note}。</div></div>`).join("")}</div>`;
+    if(oth.length)h+=`<p class="note" style="margin-top:12px"><b>其他品种不提醒（回测里没有优势）</b>：同一套规则的历史和现在——</p>`+oth.map(a=>`<p class="note" style="margin:4px 0">· <b>${a.name}</b>：${hist(a)}；${a.open?`${a.open.buy.slice(5)} 已触发，虚拟单 ${sg(a.open.ret)}`:a.status}。${a.note}。</p>`).join("")+`<p class="note">10 月起这套规则对这几个品种都已触发、多半在浮亏：全面下跌时"自己跌多了就买"很难受，这是不给它们发提醒的原因。</p>`;
+    h+=`<p class="note" style="color:var(--muted)">${w.rule}。更新于 ${w.updated}。<b>实验，只提醒，不改下单清单。</b></p>`;
+    box.innerHTML=h;
+  });
   Promise.all([getJ("bank.json"),getJ("bond.json")]).then(([d,b])=>{
     if(!d||!d.latest){$("bk_err").hidden=false;$("bk_errMsg").textContent="还没有生成银行数据，等下一次自动更新。";return}
     const L=d.latest,sg=x=>(x>0?"+":"")+pc(x),chg=L.close/L.prev_close-1;
