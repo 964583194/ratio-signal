@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>我的记账</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="theme-color" content="#16294a">
+<meta name="robots" content="noindex">
+<meta name="description" content="私密记账：数据只存在你这台设备的浏览器里">
+<link rel="stylesheet" href="style.css?v=5">
+<style>
+.lg label{display:block;font-size:13px;color:var(--muted);margin:10px 0 3px}
+.lg input,.lg select{width:100%;box-sizing:border-box;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--mid);color:var(--ink)}
+.lg .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.lg button{font-size:15px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--mid);color:var(--ink);cursor:pointer}
+.lg button.pri{background:var(--ink);color:var(--bg,#fff);border-color:var(--ink)}
+.lg table{width:100%;border-collapse:collapse;font-size:14px}
+.lg td,.lg th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+.lg td.r,.lg th.r{text-align:right}
+.lg .big{font-size:22px;font-weight:700}
+.lg .box{background:var(--mid);border-radius:10px;padding:10px 12px;margin:8px 0}
+</style>
+</head><body><div class="wrap lg">
+<header class="top"><div class="eyebrow">交易系统 · 我的记账（私密）</div><h1>我的记账 · 转仓 / 卖出算多少钱</h1>
+<p><b>数据只存在这台设备的浏览器里</b>，不会上传，也不在公开仓库里 · <a href="./">← 回交易系统</a></p></header>
+
+<section class="panel"><h2>1. 现在的持仓（市值，元）</h2>
+<p class="note">按你手里的实际市值填，更新后自动保存。红利要分开填两块：<b>轮动红利池</b> = 因为轮动暂停、或高位卖出成长而放在红利低波100 里的钱；<b>红利打分</b> = 红利打分那一份自己的仓位。</p>
+<div class="g2">
+<div><label>创业板50 基金</label><input data-h="g1" inputmode="decimal" placeholder="0"></div>
+<div><label>科创50 基金</label><input data-h="g2" inputmode="decimal" placeholder="0"></div>
+<div><label>轮动红利池（红利低波100）</label><input data-h="rp" inputmode="decimal" placeholder="0"></div>
+<div><label>红利打分（红利低波100）</label><input data-h="dv" inputmode="decimal" placeholder="0"></div>
+<div><label>红利打分攒着的钱（债基）</label><input data-h="bd" inputmode="decimal" placeholder="0"></div>
+<div><label>A500 / 沪深300</label><input data-h="kj" inputmode="decimal" placeholder="0"></div>
+<div><label>黄金</label><input data-h="au" inputmode="decimal" placeholder="0"></div>
+<div><label>纳指 / 其他</label><input data-h="ot" inputmode="decimal" placeholder="0"></div>
+</div>
+<label>每周总预算（元，下面算本周每只买多少）</label><input data-h="wk" inputmode="decimal" placeholder="例如 1000">
+<div id="mix" class="box"></div>
+</section>
+
+<section class="panel"><h2>2. 本周这么买</h2><div id="week"><div class="note">加载中</div></div></section>
+
+<section class="panel"><h2>3. 切换金额计算</h2>
+<p class="note">信号出现、邮件提醒你转仓或卖出时，来这里算具体金额。提醒里的"1/3"指下面这几种的哪一笔，这里直接换成钱。</p>
+<div id="sig"></div>
+<div class="box"><b>红利 → 成长（极低值转仓，分 3 批）</b>
+<div class="g2"><div><label>转进哪个</label><select id="tp_g"><option value="g1">创业板50</option><option value="g2">科创50</option></select></div>
+<div><label>第几批</label><select id="tp_k"><option value="1">第1批 · 池的1/3</option><option value="2">第2批 · 剩的1/2</option><option value="3">第3批 · 全部</option></select></div></div>
+<div id="tp_out" class="note" style="margin-top:8px"></div></div>
+<div class="box"><b>成长 → 红利（高位卖出，三档）</b>
+<div class="g2"><div><label>卖哪个</label><select id="sl_g"><option value="g1">创业板50</option><option value="g2">科创50</option></select></div>
+<div><label>第几档</label><select id="sl_k"><option value="1">第1档 · 卖1/3</option><option value="2">第2档 · 剩的1/2</option><option value="3">第3档 · 全部</option></select></div></div>
+<div id="sl_out" class="note" style="margin-top:8px"></div></div>
+<p class="note">基金怎么换：同一家基金公司优先用"基金转换"（省一次赎回申购、少空档）；不同家就先赎回再申购，场外 15:00 前提交按当天净值，赎回款通常 T+2~T+4 到账。赎回费一般持有不满 7 天 1.5%、不满 30 天约 0.5%~0.75%，具体看你的基金。回测里切换成本只按 0.1% 算，赎回费高得多，所以别频繁进出。</p>
+</section>
+
+<section class="panel"><h2>4. 记一笔新投入（对照回测用）</h2>
+<p class="note">只记<b>新拿出来的钱</b>（定投、加码），不记基金之间的转换。每季度看一次你的实际年化和回测对不对得上。</p>
+<div class="g2"><div><label>日期</label><input id="f_d" type="date"></div><div><label>金额（元，投入为正，取出为负）</label><input id="f_a" inputmode="decimal" placeholder="1000"></div></div>
+<label>备注（可不填）</label><input id="f_n" placeholder="例如 本周定投">
+<div style="margin-top:10px"><button class="pri" id="f_add">记下来</button></div>
+<div id="flows" style="margin-top:12px"></div>
+<div id="xirr" class="box"></div>
+</section>
+
+<section class="panel"><h2>5. 备份</h2>
+<p class="note">清除浏览器数据或换手机会丢；点"导出"把内容复制存好，换设备时在下面粘贴"导入"。</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="ex">导出（复制）</button><button id="im">导入</button><button id="cl">清空</button></div>
+<textarea id="io" rows="4" style="width:100%;box-sizing:border-box;margin-top:8px;font-size:13px;display:none"></textarea>
+</section>
+<footer>只作记账和算数，不构成投资建议；金额不会上传、不会写进仓库。</footer>
+</div>
+<script>
+(function(){
+const $=id=>document.getElementById(id),K="ratio-ledger-v1",fmt=x=>Math.round(x).toLocaleString(),pc=(x,d=1)=>(x*100).toFixed(d)+"%";
+let S={h:{},flows:[]};
+const load=()=>{try{const t=localStorage.getItem(K);if(t)S=Object.assign({h:{},flows:[]},JSON.parse(t))}catch(e){}};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const H=k=>parseFloat(S.h[k])||0;
+const NAMES={g1:"创业板50 基金",g2:"科创50 基金",rp:"轮动红利池",dv:"红利打分",bd:"债基（攒着的钱）",kj:"A500 / 沪深300",au:"黄金",ot:"纳指 / 其他"};
+function mix(){
+  const ks=Object.keys(NAMES),tot=ks.reduce((p,k)=>p+H(k),0);
+  if(!tot){$("mix").innerHTML='<span class="note">填上面的市值后，这里显示各块占比。</span>';return}
+  const dv=H("rp")+H("dv");
+  $("mix").innerHTML=`<div>总市值 <span class="big">${fmt(tot)}</span> 元</div><table>`+ks.filter(k=>H(k)).map(k=>`<tr><td>${NAMES[k]}</td><td class="r">${fmt(H(k))}</td><td class="r">${pc(H(k)/tot)}</td></tr>`).join("")+`</table>
+  <div class="note" style="margin-top:6px">红利低波100 一共 <b>${fmt(dv)}</b> 元，占 <b>${pc(dv/tot)}</b>（轮动红利池 + 红利打分）。如果红利跌 30%，总资产约少 ${pc(dv/tot*.3)}。${dv/tot>.6?"<b>红利占比超过六成，集中度偏高</b>：回测里轮动卖出、暂停的钱都放红利，所以占比会越来越高，这是设计，但要心里有数。":""}</div>`;
+}
+let PLAN=null,R={},KC={};
+function week(){
+  const b=H("wk")||1000,box=$("week");
+  if(!PLAN){box.innerHTML='<div class="note">还没取到本周数据，稍后刷新。</div>';return}
+  const rows=PLAN.rows.map(r=>`<tr><td>${r.name}</td><td>${r.what}</td><td class="r num"><b>${fmt(r.amt*b/PLAN.base)}</b></td></tr>`).join("");
+  box.innerHTML=`<table><tr><th>板块</th><th>买什么</th><th class="r">元</th></tr>${rows}</table><p class="note">按每周 ${fmt(b)} 元换算（数据 ${PLAN.date}）；周五 15:00 前下单。加码是固定金额，不随预算变，具体看周报邮件。</p>`;
+}
+function sig(){
+  const one=(nm,d)=>{if(!d)return"";const L=d.latest,P=d.params,PL=d.plan,T=P.th;
+    return `<div class="box"><b>${nm}</b>：${PL.zone_name}（信号值 ${L.ratio}；买入线 ${T.mid}、翻倍线 ${T.dbl}、第一档卖出线 ${T.s1}）<div class="note" style="margin-top:4px">${[...PL.actions,...PL.warn].join("；")}</div></div>`};
+  $("sig").innerHTML=one("创业板50 轮动",R)+one("科创50 轮动",KC);
+}
+function calc(){
+  const pool=H("rp"),g=H($("tp_g").value),k=+$("tp_k").value,gn=$("tp_g").selectedOptions[0].text;
+  const amt=k===1?pool/3:k===2?pool/2:pool;
+  $("tp_out").innerHTML=pool?`从轮动红利池（${fmt(pool)} 元）赎回 <b>${fmt(amt)} 元</b>，申购 ${gn}。${k<3?`做完后把"轮动红利池"改成 ${fmt(pool-amt)}，下一批再来算。`:"这一批是把剩下的全部转入。"}`:"先在上面填“轮动红利池”的市值。";
+  const sg=$("sl_g").value,sh=H(sg),sk=+$("sl_k").value,sn=$("sl_g").selectedOptions[0].text;
+  const s=sk===1?sh/3:sk===2?sh/2:sh;
+  $("sl_out").innerHTML=sh?`卖出 ${sn} <b>${fmt(s)} 元</b>（现有 ${fmt(sh)} 元的${sk===1?" 1/3":sk===2?" 1/2（第 1 档已卖过的话，用卖完后剩下的市值）":"全部"}），换成红利低波100，记入"轮动红利池"（+${fmt(s)}）。做完后更新上面两栏。`:"先在上面填这只成长基金的市值。";
+}
+function flows(){
+  const F=S.flows.slice().sort((a,b)=>a.d<b.d?1:-1);
+  $("flows").innerHTML=F.length?`<table><tr><th>日期</th><th class="r">元</th><th>备注</th><th></th></tr>`+F.slice(0,40).map(f=>`<tr><td>${f.d}</td><td class="r">${fmt(f.a)}</td><td>${f.n||""}</td><td class="r"><a href="javascript:void 0" data-del="${f.id}">删</a></td></tr>`).join("")+`</table>${F.length>40?`<p class="note">只显示最近 40 条，共 ${F.length} 条。</p>`:""}`:'<p class="note">还没有记录。</p>';
+  $("flows").querySelectorAll("[data-del]").forEach(a=>a.onclick=()=>{S.flows=S.flows.filter(f=>f.id!==a.dataset.del);save();flows();xirr()});
+}
+function xirr(){
+  const tot=Object.keys(NAMES).reduce((p,k)=>p+H(k),0),F=S.flows.filter(f=>f.d&&isFinite(f.a));
+  if(F.length<2||!tot){$("xirr").innerHTML='<span class="note">记满几笔、并填好上面的总市值后，这里算你的实际年化。</span>';return}
+  const t0=new Date(F.reduce((p,f)=>f.d<p?f.d:p,F[0].d)).getTime(),cf=F.map(f=>[(new Date(f.d).getTime()-t0)/864e5/365,-f.a]);cf.push([(Date.now()-t0)/864e5/365,tot]);
+  const npv=r=>cf.reduce((p,[t,a])=>p+a/Math.pow(1+r,t),0);let lo=-.9,hi=5;if(npv(lo)*npv(hi)>0){$("xirr").innerHTML='<span class="note">算不出年化（流水太少或金额不合理）。</span>';return}
+  for(let i=0;i<80;i++){const m=(lo+hi)/2;if(npv(lo)*npv(m)<=0)hi=m;else lo=m}
+  const inv=F.reduce((p,f)=>p+f.a,0),yrs=cf[cf.length-1][0];
+  $("xirr").innerHTML=`累计投入 <b>${fmt(inv)}</b> 元，现在总市值 <b>${fmt(tot)}</b> 元，实际年化 <span class="big">${pc((lo+hi)/2)}</span>${yrs<1?'<div class="note">不满一年，年化数字参考意义很小。</div>':""}<div class="note">回测对照（整套组合，2021 起）约 16.7%，同比例普通定投 6.4%；不同起点、不同基金，只能大致对照。</div>`;
+}
+function init(){
+  load();
+  document.querySelectorAll("[data-h]").forEach(i=>{i.value=S.h[i.dataset.h]??"";i.oninput=()=>{S.h[i.dataset.h]=i.value;save();mix();week();calc();xirr()}});
+  ["tp_g","tp_k","sl_g","sl_k"].forEach(id=>$(id).onchange=calc);
+  $("f_d").value=new Date().toISOString().slice(0,10);
+  $("f_add").onclick=()=>{const a=parseFloat($("f_a").value);if(!isFinite(a)||!$("f_d").value)return;S.flows.push({id:String(Date.now()),d:$("f_d").value,a,n:$("f_n").value});$("f_a").value="";$("f_n").value="";save();flows();xirr()};
+  $("ex").onclick=()=>{const t=$("io");t.style.display="block";t.value=JSON.stringify(S);t.select();try{navigator.clipboard.writeText(t.value)}catch(e){}};
+  $("im").onclick=()=>{const t=$("io");if(t.style.display==="none"){t.style.display="block";t.value="";t.placeholder="把导出的内容粘贴到这里，再点一次\"导入\"";return}try{const o=JSON.parse(t.value);S=Object.assign({h:{},flows:[]},o);save();location.reload()}catch(e){alert("格式不对，没有导入")}};
+  $("cl").onclick=()=>{if(confirm("清空这台设备上的全部记账数据？")){S={h:{},flows:[]};save();location.reload()}};
+  mix();calc();flows();xirr();
+  const j=u=>fetch(u+"?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null);
+  Promise.all([j("data/plan.json"),j("data/ratio.json"),j("data/kc.json")]).then(([p,r,k])=>{PLAN=p;R=r;KC=k;week();sig()});
+}
+init();
+})();
+</script>
+</body></html>
