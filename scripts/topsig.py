@@ -47,8 +47,49 @@ def _save(name, obj):
         json.dump(obj, fh, ensure_ascii=False, separators=(",", ":"))
 
 
+def tencent_snapshot():
+    """2026-12-01：东方财富翻页对 GitHub 的机器常被拒，先用腾讯批量行情（每次 300 只，约 18 次）。
+    名单用 stock_prev12.json 里的股票；字段 [3] 现价、[37] 成交额（万元）"""
+    secs = list((_load("stock_prev12.json", {}).get("closes") or {}).keys())
+    out = {}
+    for k in range(0, len(secs), 300):
+        part = secs[k:k + 300]
+        q = ",".join(("sh" if c.startswith("1.") else "sz") + c[2:] for c in part)
+        txt = None
+        for t in range(3):
+            try:
+                txt = S.http("https://qt.gtimg.cn/q=" + q, "https://gu.qq.com/", raw=True).decode("gbk", "replace")
+                break
+            except Exception:  # noqa: BLE001
+                time.sleep(2 * (t + 1))
+        if not txt:
+            continue
+        for line in txt.split(";"):
+            if '="' not in line:
+                continue
+            f = line.split('="', 1)[1].split("~")
+            if len(f) < 38:
+                continue
+            code = f[2]
+            try:
+                p, a = float(f[3]), float(f[37]) * 1e4
+            except ValueError:
+                continue
+            sec = ("1." if line.strip().startswith("v_sh") else "0.") + code
+            if p > 0:
+                out[sec] = (p, a)
+        time.sleep(.3)
+    if len(out) < 3000:
+        raise RuntimeError(f"腾讯快照只有 {len(out)} 只")
+    return out
+
+
 def snapshot():
     """全部沪深 A 股当天行情：{代码: (最新价, 成交额)}"""
+    try:
+        return tencent_snapshot()
+    except Exception as e:  # noqa: BLE001
+        print("  腾讯全市场快照失败，改用东方财富：", e)
     out, miss = {}, 0
     for pn in range(1, 80):
         q = urllib.parse.urlencode({"pn": pn, "pz": 200, "po": 1, "np": 1, "fltt": 2, "invt": 2, "fid": "f12",
