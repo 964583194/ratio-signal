@@ -15,6 +15,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "live.json")
 ETF = [("1.510300", "华泰柏瑞"), ("1.510310", "易方达"), ("1.510330", "华夏"), ("0.159919", "嘉实")]
 REF = "https://quote.eastmoney.com/"
+# 宽基（2026-12-01 加）：指数本身就能取到成分股主力净额
+BIDX = [("1.000300", "沪深300"), ("1.000510", "A500"), ("1.000016", "上证50"), ("1.000905", "中证500"),
+        ("1.000852", "中证1000"), ("0.399006", "创业板指"), ("1.000688", "科创50")]
+
+
+def _m(r):
+    nb = lambda x: round(x / 1e8, 2) if isinstance(x, (int, float)) else None
+    nm = lambda x: x if isinstance(x, (int, float)) else None
+    return {"c": nm(r.get("f3")), "v": nb(r.get("f62")), "v5": nb(r.get("f164")), "v10": nb(r.get("f174")), "c5": nm(r.get("f109")), "c10": nm(r.get("f160"))}
+
+
 SWC = {"公用事业": "BK0427", "农林牧渔": "BK0433", "纺织服饰": "BK0436", "煤炭": "BK0437", "食品饮料": "BK0438", "家用电器": "BK0456", "石油石化": "BK0464", "有色金属": "BK0478", "钢铁": "BK0479", "传媒": "BK0486", "环保": "BK0728", "美容护理": "BK1035", "电力设备": "BK1200", "电子": "BK1201", "房地产": "BK1202", "非银金融": "BK1203", "国防军工": "BK1204", "机械设备": "BK1205", "基础化工": "BK1206", "计算机": "BK1207", "建筑材料": "BK1208", "建筑装饰": "BK1209", "交通运输": "BK1210", "汽车": "BK1211", "轻工制造": "BK1212", "商贸零售": "BK1213", "社会服务": "BK1214", "通信": "BK1215", "医药生物": "BK1216", "综合": "BK1217", "银行": "BK1283"}   # 申万一级在东方财富的板块编号，见下面
 SW1 = set(["农林牧渔","基础化工","钢铁","有色金属","电子","汽车","家用电器","食品饮料","纺织服饰","轻工制造","医药生物","公用事业","交通运输","房地产","商贸零售","社会服务","银行","非银金融","综合","建筑材料","建筑装饰","电力设备","机械设备","国防军工","计算机","传媒","通信","煤炭","石油石化","环保","美容护理"])   # 申万一级行业
 
@@ -113,7 +124,7 @@ def main():
         etfs.append({"code": sid[2:], "name": nm, "am": round((r.get("f6") or 0) / 1e8, 2),
                      "av": round(av, 2) if av else None})
     hs = by.get("000300", {})
-    sec, sec_time = [], None
+    sec, sec_time, broad = [], None, []
     try:
         if bk:
             raise RuntimeError("测试备用")
@@ -121,9 +132,14 @@ def main():
         rows, seen, done, ok = [], set(), {1: False, 0: False}, 0
         # 先按 31 个申万一级的板块编号一次取完（2026-12-01：翻页常被限流，一页取不到就凑不齐一级行业）
         try:
-            c = _get("/api/qt/ulist.np/get", {"fltt": 2, "invt": 2, "fields": "f12,f14,f3,f62", "ut": "fa5fd1943c7b386f172d6893dbfba10b",
-                     "secids": ",".join("90." + v for v in SWC.values())}, ("push2", "82.push2", "push2delay"))
-            rows = [r for r in ((c.get("data") or {}).get("diff") or []) if r.get("f14") in SW1]
+            c = _get("/api/qt/ulist.np/get", {"fltt": 2, "invt": 2, "fields": "f12,f14,f3,f62,f164,f174,f109,f160", "ut": "fa5fd1943c7b386f172d6893dbfba10b",
+                     "secids": ",".join(["90." + v for v in SWC.values()] + [x[0] for x in BIDX])}, ("push2", "82.push2", "push2delay"))
+            dd = (c.get("data") or {}).get("diff") or []
+            rows = [r for r in dd if r.get("f14") in SW1]
+            for sid, nm in BIDX:
+                r = next((z for z in dd if z.get("f12") == sid[2:]), None)
+                if r and isinstance(r.get("f62"), (int, float)):
+                    broad.append({"n": nm, **_m(r)})
             seen = {r.get("f12") for r in rows}
             ok = 1 if rows else 0
         except Exception as e:  # noqa: BLE001
@@ -161,7 +177,9 @@ def main():
         if not ok:
             raise RuntimeError("东方财富行业资金取不到")
         one = [r for r in rows if r.get("f14") in SW1]      # 只留申万一级 31 个行业（一二三级混在一起会重叠）
-        sec = [{"n": r["f14"], "c": r["f3"], "v": round(r["f62"] / 1e8, 2)}
+        nb = lambda x: round(x / 1e8, 2) if isinstance(x, (int, float)) else None
+        sec = [{"n": r["f14"], "c": r["f3"], "v": round(r["f62"] / 1e8, 2), "v5": nb(r.get("f164")), "v10": nb(r.get("f174")),
+                "c5": r.get("f109") if isinstance(r.get("f109"), (int, float)) else None, "c10": r.get("f160") if isinstance(r.get("f160"), (int, float)) else None}
                for r in (one if len(one) >= 20 else rows) if isinstance(r.get("f62"), (int, float))]
         if not sec:
             raise RuntimeError("东方财富行业资金没有数据")
@@ -183,7 +201,7 @@ def main():
                 src.append("行业 新浪")
             except Exception as e2:  # noqa: BLE001
                 print("  新浪行业资金也取不到：", e2)
-    out = {"time": now.strftime("%Y-%m-%d %H:%M"), "sec_time": sec_time or now.strftime("%Y-%m-%d %H:%M"), "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "sec": sec}
+    out = {"time": now.strftime("%Y-%m-%d %H:%M"), "sec_time": sec_time or now.strftime("%Y-%m-%d %H:%M"), "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "sec": sec, "broad": broad}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False)
     print("今天盘中快照：", out["time"], out["src"], "ETF", [(e["code"], e["am"], e["av"]) for e in etfs], "行业", len(sec))
