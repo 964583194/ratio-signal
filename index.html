@@ -1566,7 +1566,7 @@ function renderTemp(el,compact){
     if(!T){el.innerHTML=`<div class="note">还没有生成数据，下次自动更新后会出现</div>`;return}
     const L=T.latest,D=L.dir,b=L.bottom.count,t=L.top.count;
     const tile=(sec,tt,v,lv,cl,sub)=>`<a href="#temp" data-sec="${sec}"><span class="t">${tt}</span><span class="v">${v}</span><span class="lv ${cl}">${lv}</span><span class="s">${sub}</span></a>`;
-    const dirs=`<div class="dirs">${D.items.map(x=>`<div><span class="t">${x.name}</span><div class="v">${dirV(x,x.now)}</div>${arrow(x.up)}<div class="s">${mlab(x.prev_m)}是 ${dirV(x,x.prev)}${x.partial?"；本月至今":""}</div></div>`).join("")}</div>`;
+    const dirs=`<div class="dirs">${D.items.map(x=>`<div><span class="t">${x.name}</span><div class="v">${dirV(x,x.now)}</div>${arrow(x.up)}<div class="s">${mlab(x.prev_m)}是 ${dirV(x,x.prev)}${x.partial?"；本月至今":""}${x.now==null&&x.name==="宽度"?"；这个月还没算出来（月初晚上算，交易日收盘后每天更新），见底灯先按上个月看":""}</div></div>`).join("")}</div>`;
     el.innerHTML=`${zbar(L.z)}<div class="verdict" style="margin-top:12px">${L.verdict}</div>
       ${compact?"":`<h3 class="h3">方向（只在偏冷、底部区看，3 个都回升 = 转暖）</h3>${dirs}`}
       <div class="temp3">${tile("t_m","见底信号灯",b+" / 6",b>=4?"底部":b>=2?"偏冷":"未到",b>=2?"g1":"c0",L.bottom.lit.join("、")||"一个没亮")}${tile("tl","见顶信号灯",t+" / 7",t>=3?"顶部":t===2?"偏热":"正常",t>=2?"h1":"c0",L.top.lit.join("、")||"一个没亮")}${e?tile("etfh","托底资金",sgn(e.latest.chg20),e.latest.zone.replace("·托底",""),e.latest.cls,"近 20 日份额"):""}</div>
@@ -1615,7 +1615,7 @@ function renderDir(T){
   const drow=k=>{const v=DS[k];if(!v)return"";return `<tr><td>${k} 回升</td><td class="r num">${v.up.days}</td><td class="r num">${st6(v.up)}</td><td class="r num">${pc(v.up.dd)}</td></tr><tr><td>${k} 走弱</td><td class="r num">${v.down.days}</td><td class="r num">${st6(v.down)}</td><td class="r num">${pc(v.down.dd)}</td></tr>`};
   const cold=L.z<=1;
   $("t_dirBody").innerHTML=`<p class="note" style="margin:-6px 0 8px">便宜了不等于马上涨。在偏冷、底部区，再看这 3 样有没有回升：宽度（场内企稳）、M1（钱开始活起来）、信贷脉冲（实体经济借钱的势头）。偏热、顶部区里它们没用，那时不管宏观好坏之后都偏弱。</p>
-    <div class="dirs">${D.items.map(x=>`<div><span class="t">${x.name}</span><div class="v">${dirV(x,x.now)}</div>${arrow(x.up)}<div class="s">${mlab(x.now_m)}，${mlab(x.prev_m)}是 ${dirV(x,x.prev)}${x.partial?"；本月至今，月底定稿":""}</div></div>`).join("")}</div>
+    <div class="dirs">${D.items.map(x=>`<div><span class="t">${x.name}</span><div class="v">${dirV(x,x.now)}</div>${arrow(x.up)}<div class="s">${mlab(x.now_m)}，${mlab(x.prev_m)}是 ${dirV(x,x.prev)}${x.partial?"；本月至今，月底定稿":""}${x.now==null&&x.name==="宽度"?"；这个月还没算出来（月初晚上算，交易日收盘后每天更新），见底灯先按上个月看":""}</div></div>`).join("")}</div>
     <p class="concl"><b>结论：</b>现在方向${D.label}：${D.text||"—"}。历史上在偏冷、底部区，信贷脉冲回升时之后半年平均最多再跌 ${dd("信贷脉冲","up")}，还在走弱时 ${dd("信贷脉冲","down")}；M1 是 ${dd("M1","up")} 对 ${dd("M1","down")}；宽度是 ${dd("宽度","up")} 对 ${dd("宽度","down")}。<b>→ ${!cold?`现在在${L.zone}区，方向只作参考`:D.label==="转暖"?"三个都回升，底部在确认，分批买可以按节奏走":D.label==="走平"?"有回升也有走弱，底部还在磨，分批买节奏别快":"三个都还在走弱，底部可能还要磨一段，慢一点、留足子弹"}。</b></p>
     <h3 class="h3">M1 同比、信贷脉冲与沪深300（月度）${big("t_c2","M1 同比、信贷脉冲（左轴 %）与沪深300（右轴）")}</h3>
     <p class="note" style="margin:0 0 6px"><span style="color:var(--div);font-weight:700">——</span> M1 同比（%）　<span style="color:var(--grow);font-weight:700">——</span> 信贷脉冲（%）　<span style="color:var(--ink);font-weight:700">——</span> 沪深300（右轴）</p>

@@ -99,8 +99,13 @@ def run():
         if a and b:
             imp[mo] = a / b - 1
 
-    def wid(mo):
-        return (B.get(mo) or {}).get("ma12")
+    mo_last = max(B) if B else None
+
+    def wid(mo, fb=True):
+        v = (B.get(mo) or {}).get("ma12")
+        if fb and v is None and mo_last and mo >= mo_last:      # 2026-12-01：月初当月宽度还没算出来时先沿用上个月，别让"宽度低"灯平白灭掉
+            v = (B.get(mback(mo, 1)) or {}).get("ma12")
+        return v
 
     def seen(d):          # 交易日 d 当时能看到的最新宏观月份（月底后约 45 天公布）
         t = dt.date.fromisoformat(d) - dt.timedelta(days=45)
@@ -126,7 +131,8 @@ def run():
                p_pe is not None and p_pe <= .15, w is not None and w < .20, p_bf is not None and p_bf <= .15]
         mo = seen(d)
         wp = wid(mback(d[:7], 1))
-        dirs = [None if w is None or wp is None else w > wp, up(m1, mo), up(imp, mo)]
+        w0 = wid(d[:7], False)
+        dirs = [None if w0 is None or wp is None else w0 > wp, up(m1, mo), up(imp, mo)]
         rows.append({"d": d, "lit": lit, "v": v, "top": top_cnt.get(d, 0), "dir": dirs})
     for i, r in enumerate(rows):
         b = max(sum(x["lit"]) for x in rows[max(0, i - 19):i + 1])
@@ -167,7 +173,7 @@ def run():
     L = rows[-1]
     mo_now = L["d"][:7]
     m1k, ik = sorted(m1), sorted(imp)
-    w_now, w_prev = wid(mo_now), wid(mback(mo_now, 1))
+    w_now, w_prev = wid(mo_now, False), wid(mback(mo_now, 1))
     dnow = []
     dnow.append({"name": "宽度", "up": None if w_now is None or w_prev is None else w_now > w_prev,
                  "now": w_now, "prev": w_prev, "now_m": mo_now, "prev_m": mback(mo_now, 1), "fmt": "pct",

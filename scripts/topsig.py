@@ -49,20 +49,27 @@ def _save(name, obj):
 
 def snapshot():
     """全部沪深 A 股当天行情：{代码: (最新价, 成交额)}"""
-    out = {}
+    out, miss = {}, 0
     for pn in range(1, 80):
         q = urllib.parse.urlencode({"pn": pn, "pz": 200, "po": 1, "np": 1, "fltt": 2, "invt": 2, "fid": "f12",
                                     "fs": "m:0 t:6,m:0 t:80,m:1 t:2,m:1 t:23", "fields": "f2,f6,f12,f13", "ut": UT})
         d = None
-        for k in range(3):
+        for k in range(4):      # 2026-12-01：东方财富连着翻页常被拒（11 月只成功 6 天），换着主机、等久一点
             try:
-                d = S.jget("https://push2.eastmoney.com/api/qt/clist/get?" + q, "https://quote.eastmoney.com/")
+                h = ("push2", "push2delay", "82.push2", "push2")[k]
+                d = S.jget(f"https://{h}.eastmoney.com/api/qt/clist/get?" + q, "https://quote.eastmoney.com/")
                 break
             except Exception:  # noqa: BLE001
-                time.sleep(2 * (k + 1))
+                time.sleep(3 * (k + 1))
+        if d is None:           # 这一页取不到，跳过接着翻，别整个放弃
+            miss += 1
+            if miss > 6:
+                break
+            continue
         rows = ((d or {}).get("data") or {}).get("diff") or []
         if not rows:
             break
+        time.sleep(.6)
         for r in rows:
             p, a = r.get("f2"), r.get("f6")
             if isinstance(p, (int, float)) and isinstance(a, (int, float)):
