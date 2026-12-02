@@ -27,6 +27,8 @@ def _m(r):
 
 
 SWC = {"公用事业": "BK0427", "农林牧渔": "BK0433", "纺织服饰": "BK0436", "煤炭": "BK0437", "食品饮料": "BK0438", "家用电器": "BK0456", "石油石化": "BK0464", "有色金属": "BK0478", "钢铁": "BK0479", "传媒": "BK0486", "环保": "BK0728", "美容护理": "BK1035", "电力设备": "BK1200", "电子": "BK1201", "房地产": "BK1202", "非银金融": "BK1203", "国防军工": "BK1204", "机械设备": "BK1205", "基础化工": "BK1206", "计算机": "BK1207", "建筑材料": "BK1208", "建筑装饰": "BK1209", "交通运输": "BK1210", "汽车": "BK1211", "轻工制造": "BK1212", "商贸零售": "BK1213", "社会服务": "BK1214", "通信": "BK1215", "医药生物": "BK1216", "综合": "BK1217", "银行": "BK1283"}   # 申万一级在东方财富的板块编号，见下面
+XB = {"BK0473": "券商", "BK0474": "保险", "BK1036": "半导体", "BK1037": "消费电子", "BK1106": "创新药", "BK0963": "商业航天", "BK0732": "黄金股"}   # 2026-12-02 盘中也拆细（编号已在东方财富核对）；已包含在对应一级行业里，不能相加
+PAR = {"电子": "电子（含半导体）", "非银金融": "非银金融（含券商、保险）", "医药生物": "医药生物（含创新药）", "国防军工": "国防军工（含商业航天）", "有色金属": "有色金属（含黄金股）"}
 SW1 = set(["农林牧渔","基础化工","钢铁","有色金属","电子","汽车","家用电器","食品饮料","纺织服饰","轻工制造","医药生物","公用事业","交通运输","房地产","商贸零售","社会服务","银行","非银金融","综合","建筑材料","建筑装饰","电力设备","机械设备","国防军工","计算机","传媒","通信","煤炭","石油石化","环保","美容护理"])   # 申万一级行业
 
 
@@ -133,9 +135,9 @@ def main():
         # 先按 31 个申万一级的板块编号一次取完（2026-12-01：翻页常被限流，一页取不到就凑不齐一级行业）
         try:
             c = _get("/api/qt/ulist.np/get", {"fltt": 2, "invt": 2, "fields": "f12,f14,f3,f62,f164,f174,f109,f160", "ut": "fa5fd1943c7b386f172d6893dbfba10b",
-                     "secids": ",".join(["90." + v for v in SWC.values()] + [x[0] for x in BIDX])}, ("push2", "82.push2", "push2delay"))
+                     "secids": ",".join(["90." + v for v in list(SWC.values()) + list(XB)] + [x[0] for x in BIDX])}, ("push2", "82.push2", "push2delay"))
             dd = (c.get("data") or {}).get("diff") or []
-            rows = [r for r in dd if r.get("f14") in SW1]
+            rows = [r for r in dd if r.get("f14") in SW1 or r.get("f12") in XB]
             for sid, nm in BIDX:
                 r = next((z for z in dd if z.get("f12") == sid[2:]), None)
                 if r and isinstance(r.get("f62"), (int, float)):
@@ -176,9 +178,9 @@ def main():
                 break
         if not ok:
             raise RuntimeError("东方财富行业资金取不到")
-        one = [r for r in rows if r.get("f14") in SW1]      # 只留申万一级 31 个行业（一二三级混在一起会重叠）
+        one = [r for r in rows if r.get("f14") in SW1 or r.get("f12") in XB]      # 只留申万一级 31 个行业（一二三级混在一起会重叠）
         nb = lambda x: round(x / 1e8, 2) if isinstance(x, (int, float)) else None
-        sec = [{"n": r["f14"], "c": r["f3"], "v": round(r["f62"] / 1e8, 2), "v5": nb(r.get("f164")), "v10": nb(r.get("f174")),
+        sec = [{"n": XB.get(r.get("f12")) or PAR.get(r["f14"]) or r["f14"], "c": r["f3"], "v": round(r["f62"] / 1e8, 2), "v5": nb(r.get("f164")), "v10": nb(r.get("f174")),
                 "c5": r.get("f109") if isinstance(r.get("f109"), (int, float)) else None, "c10": r.get("f160") if isinstance(r.get("f160"), (int, float)) else None}
                for r in (one if len(one) >= 20 else rows) if isinstance(r.get("f62"), (int, float))]
         if not sec:

@@ -1323,6 +1323,7 @@ function sfChart(Q){const X=Q.series;if(!X||!X.dates)return;$("sfSec").hidden=fa
 const BIDX=[["1.000300","沪深300"],["1.000510","A500"],["1.000016","上证50"],["1.000905","中证500"],["1.000852","中证1000"],["0.399006","创业板指"],["1.000688","科创50"]];
 const mapR=r=>({c:r.f3,v:r.f62/1e8,v5:typeof r.f164==="number"?r.f164/1e8:null,v10:typeof r.f174==="number"?r.f174/1e8:null,c5:typeof r.f109==="number"?r.f109:null,c10:typeof r.f160==="number"?r.f160:null});
 const SWC={"公用事业": "BK0427", "农林牧渔": "BK0433", "纺织服饰": "BK0436", "煤炭": "BK0437", "食品饮料": "BK0438", "家用电器": "BK0456", "石油石化": "BK0464", "有色金属": "BK0478", "钢铁": "BK0479", "传媒": "BK0486", "环保": "BK0728", "美容护理": "BK1035", "电力设备": "BK1200", "电子": "BK1201", "房地产": "BK1202", "非银金融": "BK1203", "国防军工": "BK1204", "机械设备": "BK1205", "基础化工": "BK1206", "计算机": "BK1207", "建筑材料": "BK1208", "建筑装饰": "BK1209", "交通运输": "BK1210", "汽车": "BK1211", "轻工制造": "BK1212", "商贸零售": "BK1213", "社会服务": "BK1214", "通信": "BK1215", "医药生物": "BK1216", "综合": "BK1217", "银行": "BK1283"};   // 申万一级在东方财富的板块编号
+const XB={"BK0473":"券商","BK0474":"保险","BK1036":"半导体","BK1037":"消费电子","BK1106":"创新药","BK0963":"商业航天","BK0732":"黄金股"},PAR={"电子":"电子（含半导体）","非银金融":"非银金融（含券商、保险）","医药生物":"医药生物（含创新药）","国防军工":"国防军工（含商业航天）","有色金属":"有色金属（含黄金股）"};   // 2026-12-02 盘中也拆细：细分板块（东方财富编号已核对）；它们已包含在对应一级行业里，不能相加
 const SW1=["农林牧渔","基础化工","钢铁","有色金属","电子","汽车","家用电器","食品饮料","纺织服饰","轻工制造","医药生物","公用事业","交通运输","房地产","商贸零售","社会服务","银行","非银金融","综合","建筑材料","建筑装饰","电力设备","机械设备","国防军工","计算机","传媒","通信","煤炭","石油石化","环保","美容护理"];   // 申万一级行业
 // 今天盘中（实验，2026-11-30）：先用 JSONP 直接从东方财富取实时数据；手机取不到时改读服务器尾盘快照 data/live.json（scripts/live.py）
 const LIVE=(()=>{let n=0,timer=null,avg=null,avgDay="";const bj=t=>new Date((t||Date.now())+(480+new Date().getTimezoneOffset())*6e4);
@@ -1351,15 +1352,15 @@ const LIVE=(()=>{let n=0,timer=null,avg=null,avgDay="";const bj=t=>new Date((t||
     let broad=[];
     const cc=(async()=>{const all=[],seen=new Set(),done={1:false,0:false};let ok=0;
       // 先按 31 个申万一级的板块编号一次取完（2026-12-01：翻页常被拒，一页取不到就凑不齐一级行业，只能显示二三级细分类）
-      try{const d=await jp("/api/qt/ulist.np/get",`fltt=2&invt=2&fields=f12,f14,f3,f62,f164,f174,f109,f160&secids=${Object.values(SWC).map(c=>"90."+c).concat(BIDX.map(x=>x[0])).join(",")}&ut=fa5fd1943c7b386f172d6893dbfba10b`,["push2","82.push2","push2delay"]);
-        const dd=(d.data&&d.data.diff)||[];dd.filter(r=>SW1.includes(r.f14)).forEach(r=>{seen.add(r.f12);all.push(r)});
+      try{const d=await jp("/api/qt/ulist.np/get",`fltt=2&invt=2&fields=f12,f14,f3,f62,f164,f174,f109,f160&secids=${Object.values(SWC).concat(Object.keys(XB)).map(c=>"90."+c).concat(BIDX.map(x=>x[0])).join(",")}&ut=fa5fd1943c7b386f172d6893dbfba10b`,["push2","82.push2","push2delay"]);
+        const dd=(d.data&&d.data.diff)||[];dd.filter(r=>SW1.includes(r.f14)||XB[r.f12]).forEach(r=>{seen.add(r.f12);all.push(r)});
         broad=BIDX.map(([id,nm])=>{const r=dd.find(z=>z.f12===id.slice(2));return r&&typeof r.f62==="number"?{n:nm,...mapR(r)}:null}).filter(Boolean);if(all.length)ok=1}catch(e){}
       if(all.length>=25){done[1]=done[0]=true}
       for(let pn=1;pn<=5&&!(done[1]&&done[0]);pn++){for(const po of [1,0]){if(done[po])continue;let d=null;for(let t=0;t<2&&!d;t++){try{d=await jp("/api/qt/clist/get",`pn=${pn}&pz=100&po=${po}&np=1&fltt=2&invt=2&fid=f62&fs=m:90+t:2&fields=f12,f14,f3,f62&ut=b2884a393a59ad64002292a3e90d46a5`,["push2","82.push2","push2delay"])}catch(e){await new Promise(r=>setTimeout(r,600))}}
         await new Promise(r=>setTimeout(r,250));if(!d){done[po]=true;continue}ok++;const x=(d.data&&d.data.diff)||[];x.forEach(r=>{const k=r.f12||r.f14;if(!seen.has(k)){seen.add(k);all.push(r)}});if(x.length<100)done[po]=true}
         if(done[1]&&done[0]||new Set(all.map(r=>r.f14).filter(n=>SW1.includes(n))).size>=SW1.length)break}
       if(!ok)throw new Error("行业取不到");
-      const one=all.filter(r=>SW1.includes(r.f14));return {data:{diff:one.length>=20?one:all},n1:one.length}})();
+      const one=all.filter(r=>SW1.includes(r.f14)||XB[r.f12]);return {data:{diff:one.length>=20?one:all},n1:one.length}})();
     qq.catch(()=>{});cc.catch(()=>{});   // 先挂上，免得别的先失败时这两个变成没人接的报错
     const src=[];let by={};
     try{const q=await qq;((q&&q.data&&q.data.diff)||[]).forEach(r=>by[r.f12]=r);if(!Object.keys(by).length)throw new Error("没有数据");src.push("行情 东方财富")}
@@ -1368,7 +1369,7 @@ const LIVE=(()=>{let n=0,timer=null,avg=null,avgDay="";const bj=t=>new Date((t||
         try{const d=await jp("/api/qt/stock/kline/get",`secid=${id}&fields1=f1&fields2=f51,f57&klt=101&fqt=0&lmt=22&ut=fa5fd1943c7b386f172d6893dbfba10b`,["push2his","33.push2his"]);
           const k=((d&&d.data&&d.data.klines)||[]).map(z=>z.split(",")).filter(z=>z[0]<today).slice(-20);if(!k.length)throw 0;return k.reduce((p,z)=>p+ +z[1],0)/k.length/1e8}
         catch(e){try{return await tqAvg(id.slice(2),today)}catch(e2){return null}}}));avgDay=today}
-    let sec=[];try{const c=await cc;sec=((c&&c.data&&c.data.diff)||[]).filter(r=>typeof r.f62==="number").map(r=>({n:r.f14,...mapR(r)}));if(!sec.length)throw 0;src.push("行业 东方财富")}
+    let sec=[];try{const c=await cc;sec=((c&&c.data&&c.data.diff)||[]).filter(r=>typeof r.f62==="number").map(r=>({n:XB[r.f12]||PAR[r.f14]||r.f14,...mapR(r)}));if(!sec.length)throw 0;src.push("行业 东方财富")}
     catch(e){try{const S2=await snap();sec=S2.sec||[];src.push(`行业 服务器 ${S2.time||""} 快照${/新浪/.test(S2.from||"")?"（新浪）":""}`)}catch(e2){}}
     const hs=by["000300"]||{};
     return {src:"实时",from:src.join("、"),t:bj(),hs:{p:hs.f2,c:hs.f3},etfs:ETF.map(([id,nm],i)=>({code:id.slice(2),name:nm,am:(+(by[id.slice(2)]||{}).f6||0)/1e8,av:avg[i]})),sec,broad}}
