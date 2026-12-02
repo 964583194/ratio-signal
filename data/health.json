@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02 15:27",
+ "updated": "2026-12-02 17:11",
  "ok": true,
  "items": {
   "cyb50": {
@@ -112,11 +112,13 @@
   },
   "hs300": {
    "name": "沪深300 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-02",
-   "days": 5330,
-   "failed": [],
+   "days": 5331,
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 0,
    "ref": false
   },
@@ -400,10 +402,10 @@
    "name": "白银期货主力",
    "source": "新浪",
    "mode": "增量",
-   "last": "2026-12-01",
-   "days": 3543,
+   "last": "2026-12-02",
+   "days": 3544,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "etf513100": {
