@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02 20:09",
+ "updated": "2026-12-02 21:53",
  "ok": true,
  "items": {
   "cyb50": {
@@ -19,7 +19,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-02",
-   "days": 4117,
+   "days": 4118,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -29,7 +29,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-02",
-   "days": 2336,
+   "days": 2337,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -39,7 +39,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-02",
-   "days": 4117,
+   "days": 4118,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -49,7 +49,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-02",
-   "days": 4111,
+   "days": 4112,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -59,7 +59,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-02",
-   "days": 3162,
+   "days": 3163,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -69,7 +69,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-02",
-   "days": 4111,
+   "days": 4112,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -127,7 +127,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-02",
-   "days": 3691,
+   "days": 3692,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -137,7 +137,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-02",
-   "days": 550,
+   "days": 551,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -248,31 +248,40 @@
   },
   "sh510300": {
    "name": "华泰柏瑞沪深300ETF 份额",
-   "source": "上交所",
-   "mode": "增量",
+   "source": "本地缓存",
+   "mode": "缓存",
    "last": "2026-12-01",
    "days": 2894,
-   "failed": [],
+   "failed": [
+    "上交所：RuntimeError 没有取到",
+    "AKShare：RuntimeError 没有取到"
+   ],
    "stale_days": 1,
    "ref": true
   },
   "sh510310": {
    "name": "易方达沪深300ETF 份额",
-   "source": "上交所",
-   "mode": "增量",
+   "source": "本地缓存",
+   "mode": "缓存",
    "last": "2026-12-01",
    "days": 2894,
-   "failed": [],
+   "failed": [
+    "上交所：RuntimeError 没有取到",
+    "AKShare：RuntimeError 没有取到"
+   ],
    "stale_days": 1,
    "ref": true
   },
   "sh510330": {
    "name": "华夏沪深300ETF 份额",
-   "source": "上交所",
-   "mode": "增量",
+   "source": "本地缓存",
+   "mode": "缓存",
    "last": "2026-12-01",
    "days": 2894,
-   "failed": [],
+   "failed": [
+    "上交所：RuntimeError 没有取到",
+    "AKShare：RuntimeError 没有取到"
+   ],
    "stale_days": 1,
    "ref": true
   },
@@ -290,52 +299,49 @@
    "name": "510300 单位净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-01",
-   "days": 3543,
+   "last": "2026-12-02",
+   "days": 3544,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "unav510310": {
    "name": "510310 单位净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-01",
-   "days": 3343,
+   "last": "2026-12-02",
+   "days": 3344,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "unav510330": {
    "name": "510330 单位净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-01",
-   "days": 3385,
+   "last": "2026-12-02",
+   "days": 3386,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "unav159919": {
    "name": "159919 单位净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-01",
-   "days": 3543,
+   "last": "2026-12-02",
+   "days": 3544,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "cap300": {
    "name": "沪深300 流通市值",
-   "source": "本地缓存",
-   "mode": "缓存",
+   "source": "东方财富",
+   "mode": "增量",
    "last": "2026-12-02",
    "days": 22,
-   "failed": [
-    "东方财富：RuntimeError 没有取到",
-    "按沪深300 涨跌推算：没有数据"
-   ],
+   "failed": [],
    "stale_days": 0,
    "ref": true
   },
@@ -427,10 +433,10 @@
    "name": "纳指ETF 513100 净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-11-30",
-   "days": 3264,
+   "last": "2026-12-01",
+   "days": 3265,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "bank": {
@@ -450,7 +456,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-02",
-   "days": 2816,
+   "days": 2817,
    "failed": [],
    "stale_days": 0,
    "ref": true
@@ -459,10 +465,10 @@
    "name": "中证银行 全收益（银行ETF 复权净值）",
    "source": "天天基金 512800",
    "mode": "增量",
-   "last": "2026-12-01",
-   "days": 2283,
+   "last": "2026-12-02",
+   "days": 2284,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "nav006555": {
@@ -479,10 +485,10 @@
    "name": "建信新兴市场混合 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-11-30",
-   "days": 3562,
+   "last": "2026-12-01",
+   "days": 3563,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "nav007280": {
