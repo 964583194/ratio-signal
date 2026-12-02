@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, "data", "raw", "sec_etf.json")
 OUT = os.path.join(ROOT, "data", "secflow.json")
 SINCE = "2025-06-02"
-PER_RUN, TOP = int(os.environ.get("SEC_PER_RUN", 40)), 5
+PER_RUN, TOP = int(os.environ.get("SEC_PER_RUN", 40)), 10   # 2026-12-02 每组取份额最大的 5 只改 10 只（拆分后小 ETF 没算进规模）；份额 <0.5 亿份的不算
 SKIP = ("标普", "海外", "美国", "印度", "德国", "法国", "沙特", "东南亚",
         "债", "货币", "现金", "短融", "豆粕", "能源化工", "有色金属期货")
 GROUPS = [  # 先匹配到的算（顺序有讲究：港股最先，"港股通红利"算港股不算红利；行业在宽基前，"创业板人工智能"算人工智能；机器人在人工智能前，半导体在电子前）
@@ -183,7 +183,7 @@ def _tops(Z):
     for c, nm in Z.get("names", {}).items():
         g = group_of(nm)
         s = Z["shares"].get(c) or {}
-        if g and s:
+        if g and s and s[max(s)] >= 5e7:
             out.setdefault(g, []).append((s[max(s)], c))
     return {g: [c for _, c in sorted(v, reverse=True)[:TOP]] for g, v in out.items()}
 
@@ -240,7 +240,7 @@ def run():
                 lvl *= 1 + num / den
             px[i] = round(lvl, 2)
         px[0] = 100.0
-        G[g] = {"flow": flow, "size": size, "px": px, "etfs": [Z["names"][c] for c in cs]}
+        G[g] = {"flow": flow, "size": size, "px": px, "etfs": [Z["names"][c] for c in cs[:5]]}   # 页面只列前 5 只名字
     i = n - 1
     while i > 0 and all(not G[g]["flow"][i] for g in G):
         i -= 1
