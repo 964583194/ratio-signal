@@ -703,6 +703,12 @@ CATALOG = {
         ("腾讯", lambda s: tx_kline("sh000688", _year(s, 2019))),
         ("新浪(近1000天)", lambda s: sina_kline("sh000688", 120 if s else 1000)),
     ]),
+    "zz1000": ("中证1000 收盘", 3500, [      # 2026-12-02 并入宽基页（和 A500 / 沪深300 并列）
+        ("东方财富", lambda s: em_kline("1.000852", _ymd(s, "20120101"))),
+        ("中证指数官网", lambda s: cs_perf("000852", "close", _ymd(s, "20120101"))),
+        ("新浪(近1000天)", lambda s: sina_kline("sh000852", 120 if s else 1000)),
+        ("腾讯", lambda s: tx_kline("sh000852", _year(s, 2014))),
+    ]),
     "a500": ("中证A500 收盘", 3000, [
         ("东方财富", lambda s: em_kline("1.000510", _ymd(s, "20050101"))),
         ("中证指数官网", lambda s: cs_perf("000510", "close", _ymd(s, "20100101"))),

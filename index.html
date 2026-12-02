@@ -27,6 +27,7 @@
   <p id="subF" hidden>钱最近流到哪个板块、国家队和红利谁在进谁在出 · 只作参考 · 数据 <span class="num" id="f_date">—</span></p>
   <p id="subT" hidden>现在在哪个区间、往哪个方向走 · 只作提醒，不改定投规则 · 数据 <span class="num" id="t_date">—</span></p>
   <p id="subH" hidden>沪深300（000300）· 2005 年以来真实行情 · 估值：市盈率与十年国债 · 数据更新于 <span class="num" id="h_updated">—</span></p>
+  <p id="subZ" hidden>中证1000（000852）· 估值：沪深300 市盈率与十年国债（不是它自己的估值）· 数据更新于 <span class="num" id="z_updated">—</span></p>
   <p id="subA" hidden>价格：中证A500（000510）· 估值：沪深300 市盈率与十年国债 · 数据更新于 <span class="num" id="a_updated">—</span></p>
   <p id="subN" hidden>纳斯达克100 指数（美元计价）· 回撤、年线与国内 ETF 溢价率 · 数据更新于 <span class="num" id="n_updated">—</span></p>
   <p id="subG" hidden>黄金ETF（518880）· 压舱石：平时照常买，便宜多入一点，涨得极端卖一部分 · 数据更新于 <span class="num" id="g_updated">—</span></p>
@@ -271,11 +272,12 @@
 
 <div id="viewBroad" hidden>
 <section class="panel" style="padding-bottom:12px">
-  <div class="ranges" role="group" aria-label="切换指数" id="broadSw" style="margin:0 0 8px"><button type="button" data-b="a500" aria-pressed="true">中证A500</button><button type="button" data-b="hs300">沪深300</button></div>
-  <p class="note" style="margin:0">两个指数用同一个便宜指数（都看沪深300 的市盈率和十年国债），结论总是一样，<b>买其中一个就行</b>。A500 覆盖更广；沪深300 有 2005 年以来的真实行情，用来验证规则。</p>
+  <div class="ranges" role="group" aria-label="切换指数" id="broadSw" style="margin:0 0 8px"><button type="button" data-b="a500" aria-pressed="true">中证A500</button><button type="button" data-b="hs300">沪深300</button><button type="button" data-b="zz1000">中证1000</button></div>
+  <p class="note" style="margin:0">三个指数用同一个便宜指数（都看沪深300 的市盈率和十年国债）。A500、沪深300 结论总是一样，<b>买其中一个就行</b>；A500 覆盖更广，沪深300 有 2005 年以来的真实行情，用来验证规则。<b>中证1000（2026-12-02 加）</b>是小盘股，波动更大：同一套规则 2016 起 7.5% / 回撤 −38%，2021、2023 起只有 1.8%、2.9%（沪深300 / A500 约 3~5%、回撤 −22%~−29%），便宜指数是大盘的、不是它自己的估值，只作参考，不占组合比例。</p>
 </section>
 <div id="viewA" hidden></div>
 <div id="viewH" hidden></div>
+<div id="viewZ" hidden></div>
 </div>
 <div id="viewG" hidden></div>
 <div id="viewB" hidden></div>
@@ -678,7 +680,7 @@ function bankAll2(d,b,Q){
     tip:i=>`<b>${D[i]}</b>：中证银行 <b>${Math.round(P[i]).toLocaleString()}</b>${M[i]?`（${P[i]>=M[i]?"年线上方":"年线下方"} ${((P[i]/M[i]-1)*100).toFixed(1)}%）`:""} · 便宜指数 <b>${Math.round(C[i])}</b>（${zn(C[i])}）<br>利差 ${SP[i]!=null?SP[i].toFixed(2)+"pp":"—"} · 十年国债 ${Y[i]!=null?Y[i].toFixed(3)+"%":"—"}${LA[i]!=null?` · 便宜灯 <b>${LA[i]}/4</b>`:""}`});
 }
 function Val(view,file,kind){
-  const root=$(view),P=kind==="a500"?"a_":kind==="hs300"?"h_":kind==="gold"?"g_":kind==="bond"?"b_":"n_",isV=kind==="a500"||kind==="hs300",isG=kind==="gold",isB=kind==="bond";
+  const root=$(view),P=kind==="a500"?"a_":kind==="hs300"?"h_":kind==="zz1000"?"z_":kind==="gold"?"g_":kind==="bond"?"b_":"n_",isV=kind==="a500"||kind==="hs300"||kind==="zz1000",isG=kind==="gold",isB=kind==="bond";
   const sec=(t,body,cls="",id="")=>`<section class="panel ${cls}"${id?` id="${id}"`:""}>${t?`<h2>${t}</h2>`:""}${body}</section>`;
   const chartBox=(id,h)=>`<div class="ranges" role="group" aria-label="时间范围" data-for="${id}"><button type="button" data-r="1y">近1年</button><button type="button" data-r="3y">近3年</button><button type="button" data-r="all" aria-pressed="true">全部</button></div>
     <div class="chartwrap"><svg class="chart" id="${id}" viewBox="0 0 720 ${h}" role="img" style="touch-action:pan-y"></svg><div class="tip" hidden></div></div>
@@ -810,7 +812,7 @@ function Val(view,file,kind){
     q("bt").innerHTML=Object.entries(names).filter(([k])=>d.backtest[k]).map(([k,n])=>{const b=d.backtest[k];
       return `<tr class="${k===best?"hl":""}"><td>${n}</td><td class="r num">${pc(b.xirr,2)}</td><td class="r num">${pc(b.mdd)}</td><td class="r num">${b.final.toLocaleString()}</td><td class="r num">${b.pool.toLocaleString()}</td></tr>`}).join("");
     q("btNote").textContent=isB?`${d.bt_start} 起，每周 1000 元。指数按“票息 + 久期 ${d.latest.dur} 年 × 利率变化”用十年国债估算，和实际基金会有差距。这些年利率一路下行，按利率高低调整金额反而略差，所以照常定投就好，利率只作加仓参考。`:isG?`${d.bt_start} 起（ETF 2013 年上市，头一年用来算年线），每周首个交易日 1000 元。现行规则：比年线高 25% 以上暂停，钱放红利低波100；回撤 15% 以上买 2 倍。黄金不分红。`:(isV
-      ?`${d.bt_start} 起，每周首个交易日拿出 1000 元${kind==="a500"?"（A500 在 2024 年 9 月发布，之前的价格是按规则倒推的回测数据，真实行情的验证请切换到上面的“沪深300”）":"（全部为真实行情）"}；便宜指数 ≥80 / 60~80 / 40~60 / 20~40 / <20 分别买 3 / 2 / 1 / 0.6 / 0.3 倍，钱不够就买池子里有的，股息率按 2.5% 加回。旧方案没买的进现金池（年化 1.5%）；现行方案没买的放红利低波100，并且在偏贵区间（<40）持仓盈利 ≥50% 卖 1/3、≥100% 再卖一半，卖出的钱回红利。`
+      ?`${d.bt_start} 起，每周首个交易日拿出 1000 元${kind==="a500"?"（A500 在 2024 年 9 月发布，之前的价格是按规则倒推的回测数据，真实行情的验证请切换到上面的“沪深300”）":kind==="zz1000"?"（中证1000 在 2014 年 10 月发布，之前的价格是回算的）":"（全部为真实行情）"}；便宜指数 ≥80 / 60~80 / 40~60 / 20~40 / <20 分别买 3 / 2 / 1 / 0.6 / 0.3 倍，钱不够就买池子里有的，股息率按 2.5% 加回。旧方案没买的进现金池（年化 1.5%）；现行方案没买的放红利低波100，并且在偏贵区间（<40）持仓盈利 ≥50% 卖 1/3、≥100% 再卖一半，卖出的钱回红利。`
       :`${d.bt_start} 起，美元计价，未计汇率与溢价。股息率按 0.7% 加回。纳指过去十年强势上涨，攒钱等回撤反而少赚，普通定投最好；跌破年线就清仓会错过反弹，收益最差。`);
     if(q("ma"))q("ma").innerHTML=d.ma_events.slice().reverse().map(([a,b,n])=>`<tr><td class="num">${a}</td><td class="num">${b||"至今未站回"}</td><td class="r num">${n}</td></tr>`).join("");
     q("rules").innerHTML=(isV
@@ -855,6 +857,7 @@ function pxChart2(id,rows){
 
 const aView=Val("viewA","data/a500.json","a500");
 const hView=Val("viewH","data/hs300.json","hs300");
+const zView=Val("viewZ","data/zz1000.json","zz1000");
 const nView=Val("viewN","data/ndx.json","ndx");
 const bView=Val("viewB","data/bond.json","bond");
 
@@ -1853,11 +1856,10 @@ const LOADERS={overview:loadOverview,flow:loadFlow,temp:loadTemp,rotation:rotVie
 // A500 / 沪深300 合并成一个页签；旧链接 #a500、#hs300 仍然能打开对应的那一个
 let BROAD="a500";const BLOADED={};
 function setBroad(b){
-  BROAD=b;const a=b==="a500";
-  $("viewA").hidden=!a;$("viewH").hidden=a;
-  $("subA").hidden=!a;$("subH").hidden=a;
+  BROAD=b;
+  [["a500","viewA","subA"],["hs300","viewH","subH"],["zz1000","viewZ","subZ"]].forEach(([k,v,s])=>{$(v).hidden=b!==k;$(s).hidden=b!==k});
   document.querySelectorAll("#broadSw button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.b===b));
-  if(!BLOADED[b]){BLOADED[b]=true;(a?aView:hView).load()}
+  if(!BLOADED[b]){BLOADED[b]=true;({a500:aView,hs300:hView,zz1000:zView})[b].load()}
 }
 document.querySelectorAll("#broadSw button").forEach(x=>x.addEventListener("click",()=>setBroad(x.dataset.b)));
 
@@ -1890,6 +1892,7 @@ const ALLS={
   viewKc:()=>rotAll("viewKc","rk"),
   viewA:()=>broadAll("viewA","ba"),
   viewH:()=>broadAll("viewH","bh"),
+  viewZ:()=>broadAll("viewZ","bz"),
   viewG:()=>Promise.all([getJ("goldmodel.json"),getJ("gold.json"),secQ()]).then(([M,g,Q])=>{if(!M||!M.series)return;const S=M.series,D=S.map(r=>r[0]),DD={};(g&&g.series||[]).forEach(r=>DD[r[0]]=r[1]);
     const id=mkAll("viewG","g","黄金一图看懂","① 黄金（虚线是年线）；② 离年线多远（高 25% 以上暂停、30% 以上卖 1/3；低 5% 以上 1.5 倍）；③ 离最高点多远（≥15% 且在 10 个月线下方先等等）；④ SPDR 黄金 ETF 持仓（吨，60 日减少 ≥8% 是恐慌撤出、可以多买）；⑤ 波动率（≥30% 先少买）。");if(!id)return;
     const P=S.map(r=>r[1]),MA=S.map(r=>r[2]),DV=S.map(r=>r[2]?(r[1]/r[2]-1)*100:null),DDv=D.map(t=>DD[t]??null);
@@ -1941,18 +1944,18 @@ function rotAll(root,key){return Promise.all([getJ("ratio.json"),getJ("kc.json")
     {t:"离中位数多远（%，<0 在买入区；黑 = 创业板，蓝 = 科创板）",h:100,vs:[{v:C.dist,c:"var(--ink)",w:1.8},{v:K.dist,c:"#3b6fb6",w:1.8}],lines:[[0,"var(--muted)"]],fmt:pctf},
     flowLayer(Q,D,["创业板"],"创业板 ETF 每天净申购",70),flowLayer(Q,D,["科创50"],"科创50 ETF 每天净申购",70)],
     tip:i=>`<b>${D[i]}</b>：创业板 <b>${C.V[i]!=null?C.V[i].toFixed(4):"—"}</b> → ${zone(C.V[i],C.T[i])}${C.dist[i]!=null?`（离中位数 ${pctf(C.dist[i])}）`:""}<br>科创板 <b>${K.V[i]!=null?K.V[i].toFixed(4):"—"}</b> → ${zone(K.V[i],K.T[i])}${K.dist[i]!=null?`（离中位数 ${pctf(K.dist[i])}）`:""}`})})}
-function broadAll(root,key){return Promise.all([getJ("a500.json"),getJ("hs300.json"),getJ("etf300.json"),secQ()]).then(([A,H,E,Q])=>{if(!H||!H.series)return;
-  const m=(arr,f=1)=>{const M={};(arr||[]).forEach(r=>M[r[0]]=r[1]*f);return M};const CA=m(A&&A.series),CH=m(H.series),DA=m(A&&A.dev_series,100),DH=m(H.dev_series,100),EP=m(H.erp_series),PX={},NT={};
+function broadAll(root,key){return Promise.all([getJ("a500.json"),getJ("hs300.json"),getJ("etf300.json"),secQ(),getJ("zz1000.json")]).then(([A,H,E,Q,Z])=>{if(!H||!H.series)return;
+  const m=(arr,f=1)=>{const M={};(arr||[]).forEach(r=>M[r[0]]=r[1]*f);return M};const CA=m(A&&A.series),CH=m(H.series),DZ=m(Z&&Z.dev_series,100),DA=m(A&&A.dev_series,100),DH=m(H.dev_series,100),EP=m(H.erp_series),PX={},NT={};
   (E&&E.series||[]).forEach(r=>{PX[r[0]]=r[4];NT[r[0]]=r[2]});const D=H.series.map(r=>r[0]),g=M=>D.map(t=>M[t]??null);
-  const id=mkAll(root,key,"宽基一图看懂（A500 + 沪深300）","① 沪深300；② 便宜指数（黑 = 沪深300，蓝 = A500；≥80 3 倍、60~80 2 倍、40~60 1 倍、20~40 0.6 倍、<20 0.3 倍）；③ 股债利差（越高越便宜）；④ 离年线多远（黑 = 沪深300，蓝 = A500）；⑤ 国家队手里的量排位（2023 起，≤20 少、看国家队卖）。两个指数结论总是一样，买其中一个就行。");if(!id)return;
+  const id=mkAll(root,key,"宽基一图看懂（A500 + 沪深300 + 中证1000）","① 沪深300；② 便宜指数（黑 = 沪深300，蓝 = A500；≥80 3 倍、60~80 2 倍、40~60 1 倍、20~40 0.6 倍、<20 0.3 倍）；③ 股债利差（越高越便宜）；④ 离年线多远（黑 = 沪深300，蓝 = A500，绿 = 中证1000）；⑤ 国家队手里的量排位（2023 起，≤20 少、看国家队卖）。两个指数结论总是一样，买其中一个就行。");if(!id)return;
   stackChart({id,title:"宽基一图看懂",dates:D,layers:[
     {t:"沪深300（虚线是年线）",h:140,vs:[{v:g(PX),c:"var(--ink)",w:2},{v:(()=>{const P=g(PX);let l=null;const f=P.map(v=>(l=v??l));const m=ma250(f.map(v=>v??0));return m.map((v,i)=>P[i]==null||f.slice(0,i+1).filter(x=>x!=null).length<250?null:v)})(),c:"var(--muted)",w:1.4,dash:"5 4"}],fmt:v=>Math.round(v)},
     {t:"便宜指数（0~100；黑 = 沪深300，蓝 = A500）",h:100,vs:[{v:g(CH),c:"var(--ink)",w:1.8},{v:g(CA),c:"#3b6fb6",w:1.8}],lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[40,"40"],[60,"60"],[80,"80"],[100,"100"]],bands:[[80,100,"var(--grow)","3 倍"],[0,20,"var(--mark)","0.3 倍"]],fmt:v=>Math.round(v)},
     {t:"股债利差（%，越高越便宜）",h:80,v:g(EP),c:"var(--grow)",fmt:v=>v.toFixed(1)},
-    {t:"离年线多远（%，0 线以上 = 在年线上方；黑 = 沪深300，蓝 = A500）",h:80,vs:[{v:g(DH),c:"var(--ink)",w:1.6},{v:g(DA),c:"#3b6fb6",w:1.6}],lines:[[0,"var(--muted)"]],fmt:pctf},
+    {t:"离年线多远（%，0 线以上 = 在年线上方；黑 = 沪深300，蓝 = A500，绿 = 中证1000）",h:80,vs:[{v:g(DH),c:"var(--ink)",w:1.6},{v:g(DA),c:"#3b6fb6",w:1.6},{v:g(DZ),c:"var(--grow)",w:1.4}],lines:[[0,"var(--muted)"]],fmt:pctf},
     {t:"国家队手里的量排位（0~100，≤20 少）",h:70,v:g(NT),c:"var(--ink)",lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[40,"40"],[100,"100"]],lines:[[20,"var(--mark)"],[40,"var(--grow)"]],fmt:v=>Math.round(v)},
-    flowLayer(Q,D,["沪深300","A500"],"沪深300 + A500 ETF 每天净申购")],
-    tip:i=>{const t=D[i],f=(M,k)=>M[t]!=null?k(M[t]):"—";return `<b>${t}</b>：沪深300 <b>${f(PX,Math.round)}</b> · 利差 ${f(EP,v=>v.toFixed(2)+"%")}<br>便宜指数 沪深300 <b>${f(CH,Math.round)}</b> / A500 <b>${f(CA,Math.round)}</b> · 离年线 ${f(DH,pctf)} / ${f(DA,pctf)}${NT[t]!=null?`<br>国家队手里的量排位 ${Math.round(NT[t])}`:""}`}})})}
+    flowLayer(Q,D,["沪深300","A500","中证1000"],"沪深300 + A500 + 中证1000 ETF 每天净申购")],
+    tip:i=>{const t=D[i],f=(M,k)=>M[t]!=null?k(M[t]):"—";return `<b>${t}</b>：沪深300 <b>${f(PX,Math.round)}</b> · 利差 ${f(EP,v=>v.toFixed(2)+"%")}<br>便宜指数 沪深300 <b>${f(CH,Math.round)}</b> / A500 <b>${f(CA,Math.round)}</b> · 离年线 ${f(DH,pctf)} / ${f(DA,pctf)} / 中证1000 ${f(DZ,pctf)}${NT[t]!=null?`<br>国家队手里的量排位 ${Math.round(NT[t])}`:""}`}})})}
 setInterval(()=>Object.keys(ALLS).forEach(v=>{const V=$(v);if(V&&V.offsetParent&&!V.__all){V.__all=1;try{ALLS[v]()}catch(e){console.error(e)}}}),500);
 
 const TIDY={
@@ -1967,6 +1970,7 @@ const TIDY={
   viewRot:{ready:"规则速查",fold:[["更多图","信号区间尺、信号走势",["信号区间尺","信号走势"]],["规则速查","平衡版规则",["规则速查"]]]},
   viewKc:{ready:"规则速查",fold:[["更多图","信号区间尺、信号走势",["信号区间尺","信号走势"]],["规则速查","平衡版规则",["规则速查"]]]},
   viewA:{ready:"指标体检",fold:[["更多图和指标","指标体检、便宜指数走势、偏离年线",["指标体检","便宜指数走势","偏离年线"]],["规则速查","",["规则速查"]]]},
+  viewZ:{ready:"指标体检",fold:[["更多图和指标","指标体检、便宜指数走势、偏离年线",["指标体检","便宜指数走势","偏离年线"]],["规则速查","",["规则速查"]]]},
   viewH:{ready:"指标体检",fold:[["更多图和指标","指标体检、便宜指数走势、偏离年线",["指标体检","便宜指数走势","偏离年线"]],["规则速查","",["规则速查"]]]},
   viewN:{ready:"指标体检",fold:[["更多图和指标","指标体检、离最高点的回撤、偏离年线",["指标体检","离最高点的回撤","偏离年线"]],["规则速查","",["规则速查"]]]},
   viewG:{ready:"波动率",fold:[["更多图","每天的结论走势、ETF 资金、波动率",["走势和每天的结论","ETF 资金","波动率"]]]},
@@ -1991,9 +1995,9 @@ setInterval(()=>Object.keys(TIDY).forEach(v=>{const V=$(v);if(V&&V.offsetParent)
 function showView(){
   let hk=location.hash.slice(1);
   if(hk==="overseas"){location.replace("funds.html#os");return}   // 海外小仓位已并入“我的基金”
-  if(hk==="a500"||hk==="hs300"){BROAD=hk;hk="broad"}
+  if(hk==="a500"||hk==="hs300"||hk==="zz1000"){BROAD=hk;hk="broad"}
   const k=VIEWS[hk]?hk:"overview";
-  $("subH").hidden=true;
+  $("subH").hidden=true;$("subZ").hidden=true;
   renderTop(k);
   Object.entries(VIEWS).forEach(([key,[v,t,s]])=>{const on=key===k;$(v).hidden=!on;$(s).hidden=!on});
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.id===VIEWS[k][1]));
@@ -2018,7 +2022,7 @@ function foldHist(id){
   secs.forEach(x=>d.appendChild(x));v.appendChild(d);
   d.addEventListener("toggle",()=>dispatchEvent(new Event("resize")));
 }
-["viewRot","viewKc","viewDiv","viewA","viewH","viewN","viewG","viewB"].forEach(foldHist);
+["viewRot","viewKc","viewDiv","viewA","viewH","viewZ","viewN","viewG","viewB"].forEach(foldHist);
 // 每次打开网站默认总览（2026-11-29）：网址里留着上次的页签（#dividend 等）也回到总览；只有从"我的基金"等本站页面点链接过来时才直接去对应页签
 try{const nv=(performance.getEntriesByType("navigation")[0]||{}).type,fromSite=document.referrer&&new URL(document.referrer).origin===location.origin&&!/\/(index\.html)?$/.test(new URL(document.referrer).pathname);
   // 邮件里的链接用 ?go=页签（2026-11-30）：点邮件直接去对应页签；用完把 go 去掉，之后刷新或再打开还是回总览

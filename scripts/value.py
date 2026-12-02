@@ -452,7 +452,7 @@ def _bond_fund(dates, idx, code="017837"):
 
 
 def run():
-    for f in (run_a500, lambda: run_a500("hs300", "沪深300", "hs300", "hs300.json"), run_ndx, run_gold, run_bond):
+    for f in (run_a500, lambda: run_a500("hs300", "沪深300", "hs300", "hs300.json"), lambda: run_a500("zz1000", "中证1000", "zz1000", "zz1000.json"), run_ndx, run_gold, run_bond):
         try:
             f()
         except Exception as e:  # noqa: BLE001
