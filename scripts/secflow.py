@@ -159,6 +159,31 @@ def fetch(Z):
                     n0 += 1
                 Z["szse_last"] = str(df["日期"].max())[:10]
                 print(f"  深交所：{d0} 起 {n0} 条，到 {Z['szse_last']}")
+    # 2026-12-02 补深交所历史：上面只取最近半年，2025-06 到 2026-07 的深交所 ETF（159 开头）份额一直是空的；
+    # 和红利 ETF 一样按月补，每次最多 12 个月（取不到就停，下次再补；当月不算补完）
+    if ak:
+        mdone, cur_m = set(Z.setdefault("szse_months", [])), dt.date.today().strftime("%Y-%m")
+        for m in [m for m in sorted({d[:7] for d in wd}, reverse=True) if m not in mdone and m < cur_m][:12]:
+            a0 = dt.date.fromisoformat(m + "-01")
+            b0 = (a0.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
+            try:
+                df = _timed(lambda: ak.fund_scale_daily_szse(start_date=a0.strftime("%Y%m%d"), end_date=b0.strftime("%Y%m%d")), 90)
+                if df is None:
+                    print("  深交所", m, "超时，下次再补")
+                    break
+                col = "基金简称" if "基金简称" in df.columns else [c for c in df.columns if "简称" in c][0]
+                n1 = 0
+                for _, r in df[df[col].astype(str).map(lambda x: group_of(x) is not None)].iterrows():
+                    c = str(r["基金代码"]).zfill(6)
+                    names[c] = str(r[col])
+                    sh.setdefault(c, {})[str(r["日期"])[:10]] = float(r["基金份额"])
+                    n1 += 1
+                mdone.add(m)
+                print(f"  深交所补历史 {m}：{n1} 条")
+            except Exception as e:  # noqa: BLE001
+                print("  深交所", m, e)
+                break
+        Z["szse_months"] = sorted(mdone)
     _szse_backup(Z, lambda nm: group_of(nm) is not None)
     # 每组份额最大的几只拿净值
     top = _tops(Z)
