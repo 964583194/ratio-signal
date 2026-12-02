@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-02 14:42",
+ "updated": "2026-12-02 14:54",
  "ok": true,
  "items": {
   "cyb50": {
@@ -78,6 +78,16 @@
    "mode": "增量",
    "last": "2026-12-02",
    "days": 1685,
+   "failed": [],
+   "stale_days": 0,
+   "ref": false
+  },
+  "zz1000": {
+   "name": "中证1000 收盘",
+   "source": "东方财富",
+   "mode": "全量",
+   "last": "2026-12-02",
+   "days": 3621,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -194,11 +204,13 @@
   },
   "mkt_amt": {
    "name": "两市成交额",
-   "source": "东方财富",
-   "mode": "增量",
+   "source": "本地缓存",
+   "mode": "缓存",
    "last": "2026-12-02",
    "days": 4107,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 0,
    "ref": true
   },
@@ -476,13 +488,11 @@
   },
   "etf159687": {
    "name": "亚太精选ETF 159687 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-02",
    "days": 945,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 0,
    "ref": true
   },
