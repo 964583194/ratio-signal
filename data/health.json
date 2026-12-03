@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-03 20:16",
+ "updated": "2026-12-03 21:30",
  "ok": true,
  "items": {
   "cyb50": {
@@ -27,7 +27,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-03",
-   "days": 2338,
+   "days": 2339,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -57,7 +57,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-03",
-   "days": 3164,
+   "days": 3165,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -117,7 +117,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-03",
-   "days": 3693,
+   "days": 3694,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -127,7 +127,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-03",
-   "days": 552,
+   "days": 553,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -164,13 +164,11 @@
   },
   "gold": {
    "name": "黄金ETF 518880 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-03",
    "days": 3246,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 0,
    "ref": false
   },
@@ -206,14 +204,12 @@
   },
   "mkt_amt": {
    "name": "两市成交额",
-   "source": "本地缓存",
-   "mode": "缓存",
-   "last": "2026-12-02",
-   "days": 4107,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "source": "东方财富",
+   "mode": "增量",
+   "last": "2026-12-03",
+   "days": 4108,
+   "failed": [],
+   "stale_days": 0,
    "ref": true
   },
   "pe_cyb": {
@@ -280,30 +276,30 @@
    "name": "510300 单位净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-02",
-   "days": 3544,
+   "last": "2026-12-03",
+   "days": 3545,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "unav510310": {
    "name": "510310 单位净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-02",
-   "days": 3344,
+   "last": "2026-12-03",
+   "days": 3345,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "unav510330": {
    "name": "510330 单位净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-02",
-   "days": 3386,
+   "last": "2026-12-03",
+   "days": 3387,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "unav159919": {
@@ -400,13 +396,11 @@
   },
   "etf513100": {
    "name": "纳指ETF 513100 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-03",
    "days": 659,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 0,
    "ref": false
   },
@@ -414,21 +408,19 @@
    "name": "纳指ETF 513100 净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-01",
-   "days": 3265,
+   "last": "2026-12-02",
+   "days": 3266,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "bank": {
    "name": "中证银行 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-03",
    "days": 2816,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 0,
    "ref": true
   },
@@ -437,7 +429,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-03",
-   "days": 2818,
+   "days": 2819,
    "failed": [],
    "stale_days": 0,
    "ref": true
@@ -446,10 +438,10 @@
    "name": "中证银行 全收益（银行ETF 复权净值）",
    "source": "天天基金 512800",
    "mode": "增量",
-   "last": "2026-12-02",
-   "days": 2284,
+   "last": "2026-12-03",
+   "days": 2285,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "nav006555": {
@@ -466,10 +458,10 @@
    "name": "建信新兴市场混合 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-01",
-   "days": 3563,
+   "last": "2026-12-02",
+   "days": 3564,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "nav007280": {
@@ -486,21 +478,19 @@
    "name": "南方亚太精选ETF联接 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-01",
-   "days": 598,
+   "last": "2026-12-02",
+   "days": 599,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "etf159687": {
    "name": "亚太精选ETF 159687 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-03",
    "days": 946,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 0,
    "ref": true
   },
