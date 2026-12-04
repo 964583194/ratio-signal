@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05 03:52",
+ "updated": "2026-12-05 05:38",
  "ok": true,
  "items": {
   "cyb50": {
@@ -164,13 +164,11 @@
   },
   "gold": {
    "name": "黄金ETF 518880 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-04",
    "days": 3247,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 1,
    "ref": false
   },
@@ -328,21 +326,25 @@
   },
   "buffett": {
    "name": "巴菲特指标（总市值÷GDP）",
-   "source": "乐咕乐股",
+   "source": "东方财富流通市值（折算）",
    "mode": "增量",
    "last": "2026-12-04",
    "days": 5253,
-   "failed": [],
+   "failed": [
+    "乐咕乐股：JSONDecodeError Expecting value: line 1 column 1 (char 0)"
+   ],
    "stale_days": 1,
    "ref": true
   },
   "mkt_cap": {
    "name": "A 股总市值",
-   "source": "乐咕乐股",
+   "source": "东方财富流通市值（折算）",
    "mode": "增量",
    "last": "2026-12-04",
    "days": 5253,
-   "failed": [],
+   "failed": [
+    "乐咕乐股：JSONDecodeError Expecting value: line 1 column 1 (char 0)"
+   ],
    "stale_days": 1,
    "ref": false
   },
