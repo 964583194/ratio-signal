@@ -401,6 +401,63 @@ def ak_spdr(since):
     return out
 
 
+SPDR_ARCHIVE = "https://api.spdrgoldshares.com/api/v1/historical-archive?product=gld&exchange=NYSE&lang=en"
+
+
+def spdr_official(since):
+    """SPDR 黄金 ETF 持仓（吨），官网历史档案 XLSX 直连（2026-12-07 加的备用源）。
+
+    文件是 spdrgoldshares.com 上 "Historical Archive (XLSX)" 那个下载，含自 2004 年上市以来
+    每个交易日的 Tonnes of Gold。用标准库解 XLSX（zip + xml），不加新依赖；
+    和 AKShare 的重叠段已核对：2919 天，最大差 0.01 吨（四舍五入）。
+    """
+    import xml.etree.ElementTree as ET  # noqa: PLC0415
+    import zipfile  # noqa: PLC0415
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
+          "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+          "pr": "http://schemas.openxmlformats.org/package/2006/relationships"}
+    z = zipfile.ZipFile(io.BytesIO(http(SPDR_ARCHIVE, timeout=60, raw=True)))
+    shared = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        root = ET.fromstring(z.read("xl/sharedStrings.xml"))
+        shared = ["".join(t.text or "" for t in si.iter(f"{{{ns['m']}}}t")) for si in root]
+    wb = ET.fromstring(z.read("xl/workbook.xml"))
+    rels = {e.get("Id"): e.get("Target") for e in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
+    target = None
+    for sh in wb.iter(f"{{{ns['m']}}}sheet"):
+        if "Historical Archive" in (sh.get("name") or ""):
+            target = rels[sh.get(f"{{{ns['r']}}}id")]
+            break
+    if not target:
+        raise RuntimeError("官网档案里找不到 Historical Archive 表")
+    path = target.lstrip("/")
+    if not path.startswith("xl/"):
+        path = "xl/" + path
+    out = {}
+    for row in ET.fromstring(z.read(path)).iter(f"{{{ns['m']}}}row"):
+        d = t = None
+        for c in row.iter(f"{{{ns['m']}}}c"):
+            col = re.match(r"[A-Z]+", c.get("r") or "")
+            v = c.find(f"{{{ns['m']}}}v")
+            if v is None or col is None:
+                continue
+            if col.group() == "A":
+                d = shared[int(v.text)] if c.get("t") == "s" else v.text
+            elif col.group() == "J" and c.get("t") != "s":     # Tonnes of Gold（节假日行是字符串，跳过）
+                try:
+                    t = float(v.text)
+                except (TypeError, ValueError):
+                    t = None
+        if d and t:
+            try:
+                out[dt.datetime.strptime(d.strip(), "%d-%b-%Y").strftime("%Y-%m-%d")] = t
+            except ValueError:
+                continue
+    if not out:
+        raise RuntimeError("没有取到")
+    return out
+
+
 def ak_ag0(since):
     """上期所白银主力合约收盘（元/千克），经 AKShare"""
     import akshare as ak  # noqa: PLC0415
@@ -774,7 +831,7 @@ CATALOG = {
     "loan": ("新增人民币贷款", 100, [("东方财富", ak_loan)]),     # 另一个接口（金十）口径不同，对不上，不用
     # ---- 黄金分析页
     "real10": ("美国 10 年期实际利率", 1000, [("美国财政部", ust_real10)]),
-    "spdr": ("SPDR 黄金 ETF 持仓", 1000, [("AKShare", ak_spdr)]),
+    "spdr": ("SPDR 黄金 ETF 持仓", 1000, [("AKShare", ak_spdr), ("SPDR 官网", spdr_official)]),
     "ag0": ("白银期货主力", 1000, [("新浪", ak_ag0), ("上金所 Ag(T+D)", sge_ag)]),
     "etf513100": ("纳指ETF 513100 收盘", 100, [
         ("东方财富", lambda s: em_kline("1.513100", _ymd(s, "20240101"))),
