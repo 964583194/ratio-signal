@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08 11:09",
+ "updated": "2026-12-08 17:53",
  "ok": true,
  "items": {
   "cyb50": {
@@ -386,19 +386,21 @@
    "name": "白银期货主力",
    "source": "新浪",
    "mode": "增量",
-   "last": "2026-12-07",
-   "days": 3547,
+   "last": "2026-12-08",
+   "days": 3548,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "etf513100": {
    "name": "纳指ETF 513100 收盘",
-   "source": "东方财富",
+   "source": "腾讯",
    "mode": "增量",
    "last": "2026-12-08",
    "days": 662,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 0,
    "ref": false
   },
@@ -414,11 +416,13 @@
   },
   "bank": {
    "name": "中证银行 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-08",
    "days": 2820,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 0,
    "ref": true
   },
@@ -484,11 +488,13 @@
   },
   "etf159687": {
    "name": "亚太精选ETF 159687 收盘",
-   "source": "东方财富",
+   "source": "腾讯",
    "mode": "增量",
    "last": "2026-12-08",
    "days": 949,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 0,
    "ref": true
   },
