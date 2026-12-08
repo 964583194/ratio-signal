@@ -1,15 +1,15 @@
 {
- "updated": "2026-12-08 08:38",
+ "updated": "2026-12-08 11:09",
  "ok": true,
  "items": {
   "cyb50": {
    "name": "创业板50 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-07",
-   "days": 4012,
+   "last": "2026-12-08",
+   "days": 4013,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl100": {
@@ -76,40 +76,40 @@
    "name": "科创50 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-07",
-   "days": 1691,
+   "last": "2026-12-08",
+   "days": 1692,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "zz1000": {
    "name": "中证1000 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-07",
-   "days": 3626,
+   "last": "2026-12-08",
+   "days": 3627,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "a500": {
    "name": "中证A500 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-07",
-   "days": 4119,
+   "last": "2026-12-08",
+   "days": 4120,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hs300": {
    "name": "沪深300 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-07",
-   "days": 5336,
+   "last": "2026-12-08",
+   "days": 5337,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "pe300": {
@@ -156,20 +156,20 @@
    "name": "纳指100 收盘",
    "source": "腾讯",
    "mode": "增量",
-   "last": "2026-12-04",
-   "days": 3241,
+   "last": "2026-12-07",
+   "days": 3242,
    "failed": [],
-   "stale_days": 4,
+   "stale_days": 1,
    "ref": false
   },
   "gold": {
    "name": "黄金ETF 518880 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-07",
-   "days": 3248,
+   "last": "2026-12-08",
+   "days": 3249,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "pb_below": {
@@ -186,32 +186,30 @@
    "name": "两市融资余额",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-04",
-   "days": 4052,
+   "last": "2026-12-07",
+   "days": 4053,
    "failed": [],
-   "stale_days": 4,
+   "stale_days": 1,
    "ref": true
   },
   "margin_ratio": {
    "name": "融资余额占流通市值",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-04",
-   "days": 4052,
+   "last": "2026-12-07",
+   "days": 4053,
    "failed": [],
-   "stale_days": 4,
+   "stale_days": 1,
    "ref": true
   },
   "mkt_amt": {
    "name": "两市成交额",
-   "source": "本地缓存",
-   "mode": "缓存",
-   "last": "2026-12-07",
-   "days": 4110,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "source": "东方财富",
+   "mode": "增量",
+   "last": "2026-12-08",
+   "days": 4111,
+   "failed": [],
+   "stale_days": 0,
    "ref": true
   },
   "pe_cyb": {
@@ -396,14 +394,12 @@
   },
   "etf513100": {
    "name": "纳指ETF 513100 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-07",
-   "days": 661,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-08",
+   "days": 662,
+   "failed": [],
+   "stale_days": 0,
    "ref": false
   },
   "nav513100": {
@@ -418,14 +414,12 @@
   },
   "bank": {
    "name": "中证银行 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-07",
-   "days": 2819,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-08",
+   "days": 2820,
+   "failed": [],
+   "stale_days": 0,
    "ref": true
   },
   "bank_pe": {
@@ -490,14 +484,12 @@
   },
   "etf159687": {
    "name": "亚太精选ETF 159687 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-07",
-   "days": 948,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-08",
+   "days": 949,
+   "failed": [],
+   "stale_days": 0,
    "ref": true
   },
   "nav159687": {
