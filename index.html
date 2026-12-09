@@ -426,6 +426,12 @@
   <div class="legend"><span><i style="border-color:var(--mark)"></i><b id="dfLg" style="font-weight:400">每周净流入（亿元，左轴）</b></span><span><i style="border-color:var(--grow)"></i>净流出</span><span><i style="border-color:var(--div)"></i>红利低波100（右轴）</span></div>
   <p class="note">A 股红利类 ETF（名字带"红利"，不含港股、海外）每天份额变化 × 当天净值，按周加总。<b>只作参考，不改买卖</b>：2023 年起看是越跌越买、越涨越卖（2026-06 红利见底、科创见顶时一个月净流入约 140 亿，7~8 月反弹时流出），所以流入不是买点，只说明"跌的时候有人在接"。<span id="dfCover"></span></p>
 </section>
+<section class="panel" id="dipPanel" hidden>
+  <h2>红利低波抄底信号 <span class="exptag">实验</span></h2>
+  <p class="concl" id="dipNow"></p>
+  <div id="dipBody"></div>
+  <p class="note">规则：红利低波100 收盘比近一年（252 个交易日）最高收盘跌 ≥9%，区内出现止跌阳线（指数没有开盘价，用收盘比昨天高近似），且当天红利评分 ≥9 → 买点；持有后评分跌回 9 以下 → 卖点，进出同一把尺子。触发解除后重新待命，持有期间不理新信号。这里的"持有中"是按规则算的虚拟单（7 成仓），不是你的真实持仓。样本只有十几笔，且评分是在这段历史上打磨的（主场），成绩打折看；2018 年之前没有评分、验不了，慢熊和股灾里这类买法胜率只有约五成。<b>只提醒，不改下单</b>：信号响了，可以把本来就要买红利的钱提前买；卖出仍按红利打分主规则。</p>
+</section>
 <section class="panel">
   <h2>四维体检</h2>
   <p class="note" style="margin:-6px 0 12px">每项 0~100，分越高越便宜。条越长越便宜。</p>
@@ -2251,6 +2257,12 @@ function renderDiv(d){
       $("djTab").tBodies[0].innerHTML=J.stats.map(s=>`<tr><td>${s.n}</td><td class="r num">+${s.y1}%</td><td class="r num">${s.up}%</td><td class="r num">${s.dd}% / ${s.worst}%</td><td class="r num">${s.p10}%</td></tr>`).join("");
       $("dFlow").innerHTML=`综合判断（实验）：便宜灯 <b>${J.n}/6</b> → ${J.head} <a href="#djPanel">看 ›</a>`;$("dFlow").style.display=""});
     // 实验：红利 ETF 资金
+    getJ("dip.json").then(D=>{if(!D||!D.date)return;$("dipPanel").hidden=false;
+      const st=D.status||"";
+      $("dipNow").innerHTML=`<span class="lv ${D.pending==="买"?"g2":D.pending==="卖"?"r1":"c0"}">${st}</span> <span class="note" style="margin:0">· ${D.date} · 评分 ${D.score}</span>`;
+      const rows=(D.last||[]).slice().reverse().map(t=>`<tr><td>${t.buy}</td><td>${t.sell}</td><td class="r num">${t.ret>0?"+":""}${t.ret}%</td><td class="r num">${t.days} 天</td></tr>`).join("");
+      $("dipBody").innerHTML=`<p style="margin:6px 0">红利低波100 <b class="num">${D.price}</b>，比近一年高点 <b class="num">${D.dd}%</b>${D.in_zone?"，<b>已在触发区</b>":`，还要再跌 <b class="num">${D.need}%</b> 到触发线`}。${D.open?`虚拟单持有中：${D.open.buy} 买入，现在 <b class="num">${D.open.ret>0?"+":""}${D.open.ret}%</b>（${D.open.days} 天）。`:""}${D.hist?`回测（${D.first} 起）：${D.hist.n} 笔，胜率 ${D.hist.win}%，平均每笔 ${D.hist.avg>0?"+":""}${D.hist.avg}%，最差一笔 ${D.hist.worst}%，平均持有 ${D.hist.days} 天；账户口径年化 <b class="num">${D.bt.ann>0?"+":""}${D.bt.ann}%</b>、最大回撤 ${D.bt.mdd}%。`:""}</p>`
+        +(rows?`<div class="scroll"><table><thead><tr><th>买入</th><th>卖出</th><th class="r">收益</th><th class="r">持有</th></tr></thead><tbody>${rows}</tbody></table></div>`:"");});
     getJ("divflow.json").then(F=>{if(!F||!F.dates)return;const L2=F.latest,yi=v=>`${v>0?"+":""}${Math.round(v).toLocaleString()} 亿`;$("dfPanel").hidden=false;
 
       $("dfNow").innerHTML=`近 20 个交易日（到 ${L2.date}）：${L2.n} 只红利 ETF 合计净流入 <b>${yi(L2.f20)}</b>（规模 ${L2.size.toLocaleString()} 亿的 ${L2.pct20>0?"+":""}${L2.pct20}%），红利低波100 ${L2.h20>0?"+":""}${L2.h20}% → <b>${L2.tag}</b>：${L2.text}。`;
