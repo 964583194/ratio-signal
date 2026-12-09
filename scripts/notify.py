@@ -364,6 +364,29 @@ def swing_x(d, asset):
     return "无", now, "没到低点，照常定投【实验，只提醒】", "bond"
 
 
+def dip_x(d):
+    """红利低波抄底信号（实验）：跌破一年高点 9% + 止跌阳线 + 红利评分 ≥9 才算买点；评分跌回 ≤9 卖。
+    只在"买点（今天触发）"和"卖点（今天触发）"时提醒；"持有中"是按规则算的虚拟单，不是你的持仓。"""
+    if not d or not d.get("date"):
+        return "无", "红利低波抄底：暂无数据", "", "dividend"
+    h = d.get("hist") or {}
+    past = (f"回测 2018 起 {h['n']} 笔，{h['win']}% 赚、平均每次 {h['avg']:+.1f}%；账户口径年化 {d['bt']['ann']:+.1f}%、"
+            f"最大回撤 {d['bt']['mdd']:.1f}%（样本少、评分是主场拟合，打折看）") if h else "历史上没触发过"
+    now = (f"红利低波100 {d['price']:g}，比近一年高点 {d['dd']:g}%，评分 {d['score']}"
+           + (f"（还要再跌 {d['need']:g}% 到触发线）" if d["need"] > 0 else "（已在触发区）"))
+    if d.get("pending") == "买":
+        act = (f"抄底信号触发（跌够 9% + 止跌阳线 + 评分 ≥9）：想参与，拿一笔单独的钱买、不动定投，评分跌回 9 以下就走。"
+               f"{past}【实验，只提醒，不改下单】")
+        return "买点", now, act, "dividend"
+    if d.get("pending") == "卖":
+        act = "抄底虚拟单到卖点（评分跌回 9 以下）：按规则卖出。【实验，只提醒，这是按规则算的虚拟单，不是你的持仓】"
+        return "该卖", now, act, "dividend"
+    if d.get("open"):
+        o = d["open"]
+        return "持有中", now, f"按规则的虚拟单持有中：{o['buy']} 买入，现在 {o['ret']:+.1f}%【实验】", "dividend"
+    return "无", now, "没触发抄底信号，照常定投【实验，只提醒】", "dividend"
+
+
 def gold(d):
     """黄金六档：结论一变就提醒（ETF 资金恐慌撤出、涨得极端可以卖一部分 都在里面）"""
     L = d["latest"]
@@ -398,6 +421,7 @@ def collect(prev):
              ("债基", "bond.json", bond),
              ("银行资金回流（实验）", "bank.json", bank_flow),
              *[(n, "swing.json", (lambda a: lambda d: swing_x(d, a))(a)) for n, a in SWING.items()],
+             ("红利低波抄底（实验）", "dip.json", dip_x),
              ("海外小仓位", "overseas.json", overseas),
              ("国家队流向", "ntf.json", ntf),
              ("组合信号（实验）", "verdict.json", verdict),
