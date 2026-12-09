@@ -118,9 +118,10 @@ def backtest(dates, px, div, mult=None, exit_flags=None):
             "invested": inv, "final": round(final), "pool": round(pool)}
 
 
-def backtest2(dates, px, div, mult, tp=True):
+def backtest2(dates, px, div, mult, tp=True, sell_flags=None):
     """现行规则：每周 1000 元进“红利池”（红利低波100 全收益），按倍数从池子里买；
-    tp=True 时加目标止盈：偏贵区间（倍数 <1）持仓盈利 ≥50% 卖 1/3、≥100% 再卖一半，卖出的钱回红利池。"""
+    tp=True 时加目标止盈：偏贵区间（倍数 <1）持仓盈利 ≥50% 卖 1/3、≥100% 再卖一半，卖出的钱回红利池。
+    sell_flags 不为 None 时：信号为真那周的周五卖 1/3 持仓回红利池，每段连续信号只卖一次（黄金“比年线高 30% 卖 1/3”）。"""
     tr, _ = S.get_series("hl100_tr")
     tk = sorted(tr)
     H = [on_or_before(tr, tk, d.isoformat()) for d in dates]
@@ -128,6 +129,7 @@ def backtest2(dates, px, div, mult, tp=True):
     nav = peak = 1.0
     mdd, prev, nsell = 0.0, 0.0, 0
     cfs, last_wk, hit = [], None, set()
+    sold_ep = False  # 本段卖出信号里是否已卖过 1/3
     for i, d in enumerate(dates):
         if i:
             hold *= px[i] / px[i - 1] * (1 + div / 252)
@@ -137,6 +139,8 @@ def backtest2(dates, px, div, mult, tp=True):
             nav *= cur / prev
             peak = max(peak, nav)
             mdd = min(mdd, nav / peak - 1)
+        if sell_flags is not None and not sell_flags[max(0, i - 1)]:
+            sold_ep = False
         if (dates[i + 1].isocalendar()[:2] != d.isocalendar()[:2]) if i + 1 < len(dates) else d.weekday() >= 4:   # 每周最后一个交易日（周五）买
             pool += WEEKLY
             cfs.append((d, -WEEKLY))
@@ -145,6 +149,15 @@ def backtest2(dates, px, div, mult, tp=True):
             hold += amt * (1 - FEE)
             pool -= amt
             cost += amt
+            if sell_flags is not None:
+                if sell_flags[max(0, i - 1)]:  # 用前一交易日（周四）收盘的信号
+                    if not sold_ep and hold > 0:
+                        sv = hold / 3
+                        hold -= sv
+                        cost *= 2 / 3
+                        pool += sv * (1 - 2 * FEE)
+                        sold_ep = True
+                        nsell += 1
             if tp and cost > 0:
                 if m >= 1:
                     hit.clear()
@@ -364,7 +377,8 @@ def run_gold():
     P, DD = px[i0:], dd[i0:]
     mult = [GM.SMAP[k][2] for k, _ in ST[i0:]]
     old = [g_mult_old(a, b) for a, b in zip(DD, dev[i0:])]
-    bt = {"plain": backtest(D, P, 0.0), "value": backtest2(D, P, 0.0, mult, tp=False), "old": backtest2(D, P, 0.0, old, tp=False)}
+    sell_flags = [k == "sell" for k, _ in ST[i0:]]
+    bt = {"plain": backtest(D, P, 0.0), "value": backtest2(D, P, 0.0, mult, tp=False, sell_flags=sell_flags), "old": backtest2(D, P, 0.0, old, tp=False)}
     fwd = forward(P, [(lab, (lambda k: lambda i: ST[i0 + i][0] == k)(k)) for k, lab, *_ in GM.STATES] + [("全部交易日", lambda i: True)])
     i = len(dates) - 1
     key, why = ST[i]
