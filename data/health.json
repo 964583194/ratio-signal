@@ -1,17 +1,15 @@
 {
- "updated": "2026-12-10 08:35",
+ "updated": "2026-12-10 09:36",
  "ok": true,
  "items": {
   "cyb50": {
    "name": "创业板50 收盘",
-   "source": "国证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 4014,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-10",
+   "days": 4015,
+   "failed": [],
+   "stale_days": 0,
    "ref": false
   },
   "hl100": {
@@ -76,50 +74,42 @@
   },
   "kc50": {
    "name": "科创50 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 1694,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-10",
+   "days": 1695,
+   "failed": [],
+   "stale_days": 0,
    "ref": false
   },
   "zz1000": {
    "name": "中证1000 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 3629,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-10",
+   "days": 3630,
+   "failed": [],
+   "stale_days": 0,
    "ref": false
   },
   "a500": {
    "name": "中证A500 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 4122,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-10",
+   "days": 4123,
+   "failed": [],
+   "stale_days": 0,
    "ref": false
   },
   "hs300": {
    "name": "沪深300 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 5339,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-10",
+   "days": 5340,
+   "failed": [],
+   "stale_days": 0,
    "ref": false
   },
   "pe300": {
@@ -174,14 +164,12 @@
   },
   "gold": {
    "name": "黄金ETF 518880 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 3250,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-10",
+   "days": 3251,
+   "failed": [],
+   "stale_days": 0,
    "ref": false
   },
   "pb_below": {
@@ -198,20 +186,20 @@
    "name": "两市融资余额",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-08",
-   "days": 4054,
+   "last": "2026-12-09",
+   "days": 4055,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "margin_ratio": {
    "name": "融资余额占流通市值",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-08",
-   "days": 4054,
+   "last": "2026-12-09",
+   "days": 4055,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "mkt_amt": {
@@ -408,13 +396,11 @@
   },
   "etf513100": {
    "name": "纳指ETF 513100 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-09",
    "days": 663,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 1,
    "ref": false
   },
@@ -430,14 +416,12 @@
   },
   "bank": {
    "name": "中证银行 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 2822,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-10",
+   "days": 2823,
+   "failed": [],
+   "stale_days": 0,
    "ref": true
   },
   "bank_pe": {
@@ -502,14 +486,12 @@
   },
   "etf159687": {
    "name": "亚太精选ETF 159687 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 950,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-10",
+   "days": 951,
+   "failed": [],
+   "stale_days": 0,
    "ref": true
   },
   "nav159687": {
