@@ -1,13 +1,13 @@
 {
- "updated": "2026-12-10 21:40",
+ "updated": "2026-12-11 11:03",
  "ok": true,
  "items": {
   "cyb50": {
    "name": "创业板50 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-10",
-   "days": 4015,
+   "last": "2026-12-11",
+   "days": 4016,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -19,7 +19,7 @@
    "last": "2026-12-10",
    "days": 4128,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "hl100_pe": {
@@ -27,9 +27,9 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-10",
-   "days": 2346,
+   "days": 2347,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "hl100_tr": {
@@ -39,7 +39,7 @@
    "last": "2026-12-10",
    "days": 4128,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "hl50": {
@@ -49,7 +49,7 @@
    "last": "2026-12-10",
    "days": 4122,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "hl50_pe": {
@@ -57,9 +57,9 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-10",
-   "days": 3172,
+   "days": 3173,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "hl50_tr": {
@@ -69,15 +69,15 @@
    "last": "2026-12-10",
    "days": 4122,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "kc50": {
    "name": "科创50 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-10",
-   "days": 1696,
+   "last": "2026-12-11",
+   "days": 1697,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -86,8 +86,8 @@
    "name": "中证1000 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-10",
-   "days": 3631,
+   "last": "2026-12-11",
+   "days": 3632,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -96,8 +96,8 @@
    "name": "中证A500 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-10",
-   "days": 4124,
+   "last": "2026-12-11",
+   "days": 4125,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -106,8 +106,8 @@
    "name": "沪深300 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-10",
-   "days": 5340,
+   "last": "2026-12-11",
+   "days": 5341,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -117,9 +117,9 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-10",
-   "days": 3701,
+   "days": 3702,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "pe_a500": {
@@ -127,9 +127,9 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-10",
-   "days": 560,
+   "days": 561,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "cn10y": {
@@ -139,15 +139,15 @@
    "last": "2026-12-10",
    "days": 4240,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "us10y": {
    "name": "美国十年国债",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 4242,
+   "last": "2026-12-10",
+   "days": 4243,
    "failed": [],
    "stale_days": 1,
    "ref": false
@@ -159,15 +159,15 @@
    "last": "2026-12-09",
    "days": 3244,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 2,
    "ref": false
   },
   "gold": {
    "name": "黄金ETF 518880 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-10",
-   "days": 3251,
+   "last": "2026-12-11",
+   "days": 3252,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -176,8 +176,8 @@
    "name": "全A破净率",
    "source": "乐咕乐股(AKShare)",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 5310,
+   "last": "2026-12-10",
+   "days": 5311,
    "failed": [],
    "stale_days": 1,
    "ref": false
@@ -186,8 +186,8 @@
    "name": "两市融资余额",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 4055,
+   "last": "2026-12-10",
+   "days": 4056,
    "failed": [],
    "stale_days": 1,
    "ref": true
@@ -196,8 +196,8 @@
    "name": "融资余额占流通市值",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 4055,
+   "last": "2026-12-10",
+   "days": 4056,
    "failed": [],
    "stale_days": 1,
    "ref": true
@@ -206,8 +206,8 @@
    "name": "两市成交额",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-10",
-   "days": 4113,
+   "last": "2026-12-11",
+   "days": 4114,
    "failed": [],
    "stale_days": 0,
    "ref": true
@@ -219,7 +219,7 @@
    "last": "2026-12-10",
    "days": 559,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "pe_kc": {
@@ -229,15 +229,15 @@
    "last": "2026-12-10",
    "days": 377,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "sh510300": {
    "name": "华泰柏瑞沪深300ETF 份额",
    "source": "上交所",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 2900,
+   "last": "2026-12-10",
+   "days": 2901,
    "failed": [],
    "stale_days": 1,
    "ref": true
@@ -246,8 +246,8 @@
    "name": "易方达沪深300ETF 份额",
    "source": "上交所",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 2900,
+   "last": "2026-12-10",
+   "days": 2901,
    "failed": [],
    "stale_days": 1,
    "ref": true
@@ -256,8 +256,8 @@
    "name": "华夏沪深300ETF 份额",
    "source": "上交所",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 2900,
+   "last": "2026-12-10",
+   "days": 2901,
    "failed": [],
    "stale_days": 1,
    "ref": true
@@ -266,8 +266,8 @@
    "name": "嘉实沪深300ETF 份额",
    "source": "深交所日频",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 2880,
+   "last": "2026-12-10",
+   "days": 2881,
    "failed": [],
    "stale_days": 1,
    "ref": true
@@ -279,7 +279,7 @@
    "last": "2026-12-10",
    "days": 3550,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "unav510310": {
@@ -289,7 +289,7 @@
    "last": "2026-12-10",
    "days": 3350,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "unav510330": {
@@ -299,7 +299,7 @@
    "last": "2026-12-10",
    "days": 3392,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "unav159919": {
@@ -309,15 +309,15 @@
    "last": "2026-12-10",
    "days": 3550,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "cap300": {
    "name": "沪深300 流通市值",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-10",
-   "days": 29,
+   "last": "2026-12-11",
+   "days": 30,
    "failed": [],
    "stale_days": 0,
    "ref": true
@@ -329,7 +329,7 @@
    "last": "2026-12-10",
    "days": 5257,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "mkt_cap": {
@@ -339,7 +339,7 @@
    "last": "2026-12-10",
    "days": 5257,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": false
   },
   "m1": {
@@ -349,7 +349,7 @@
    "last": "2026-10-01",
    "days": 226,
    "failed": [],
-   "stale_days": 70,
+   "stale_days": 71,
    "ref": true
   },
   "loan": {
@@ -359,15 +359,15 @@
    "last": "2026-10-01",
    "days": 226,
    "failed": [],
-   "stale_days": 70,
+   "stale_days": 71,
    "ref": true
   },
   "real10": {
    "name": "美国 10 年期实际利率",
    "source": "美国财政部",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 4236,
+   "last": "2026-12-10",
+   "days": 4237,
    "failed": [],
    "stale_days": 1,
    "ref": true
@@ -379,7 +379,7 @@
    "last": "2026-12-09",
    "days": 2924,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 2,
    "ref": true
   },
   "ag0": {
@@ -389,15 +389,15 @@
    "last": "2026-12-10",
    "days": 3550,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "etf513100": {
    "name": "纳指ETF 513100 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-10",
-   "days": 664,
+   "last": "2026-12-11",
+   "days": 665,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -409,15 +409,15 @@
    "last": "2026-12-09",
    "days": 3271,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 2,
    "ref": false
   },
   "bank": {
    "name": "中证银行 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-10",
-   "days": 2824,
+   "last": "2026-12-11",
+   "days": 2825,
    "failed": [],
    "stale_days": 0,
    "ref": true
@@ -427,9 +427,9 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-10",
-   "days": 2826,
+   "days": 2827,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "bank_tr2": {
@@ -439,7 +439,7 @@
    "last": "2026-12-10",
    "days": 2290,
    "failed": [],
-   "stale_days": 0,
+   "stale_days": 1,
    "ref": true
   },
   "nav006555": {
@@ -449,7 +449,7 @@
    "last": "2026-12-09",
    "days": 1900,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 2,
    "ref": true
   },
   "nav539002": {
@@ -459,15 +459,15 @@
    "last": "2026-12-09",
    "days": 3569,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 2,
    "ref": true
   },
   "nav007280": {
    "name": "摩根日本精选 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-09",
-   "days": 1760,
+   "last": "2026-12-10",
+   "days": 1761,
    "failed": [],
    "stale_days": 1,
    "ref": true
@@ -479,15 +479,15 @@
    "last": "2026-12-09",
    "days": 604,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 2,
    "ref": true
   },
   "etf159687": {
    "name": "亚太精选ETF 159687 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-10",
-   "days": 951,
+   "last": "2026-12-11",
+   "days": 952,
    "failed": [],
    "stale_days": 0,
    "ref": true
@@ -499,7 +499,7 @@
    "last": "2026-12-09",
    "days": 961,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 2,
    "ref": true
   }
  }
