@@ -457,7 +457,7 @@ def collect(prev):
         pb = ""
         if m:
             pb = f"；破净率 {m['extra']['pb_val'] * 100:.1f}%（{'已到' if m['pb_hot'] else '未到'}见底标准，轮动{'可以' if m['pb_hot'] else '暂不'}加码）"
-        out["市场温度"] = {"state": L["zone"], "tab": "temp", "date": L["date"],
+        out["市场温度"] = {"state": f"{L['zone']}·见底{L['bottom']['count']}", "tab": "temp", "date": L["date"],
                        "now": f"{L['zone']}区：见底灯 {L['bottom']['count']}/6，见顶灯 {L['top']['count']}/7，方向{L['dir']['label']}（{L['dir']['text']}）",
                        "act": L["action"] + "（只作提醒，不改规则）" + pb}
     h = load("health.json") or {}
