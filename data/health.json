@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15 15:18",
+ "updated": "2026-12-15 16:50",
  "ok": true,
  "items": {
   "cyb50": {
@@ -86,21 +86,25 @@
   },
   "zz1000": {
    "name": "中证1000 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-15",
    "days": 3634,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 0,
    "ref": false
   },
   "a500": {
    "name": "中证A500 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-15",
    "days": 4127,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 0,
    "ref": false
   },
@@ -215,7 +219,8 @@
    "last": "2026-12-11",
    "days": 4114,
    "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
+    "东方财富：RemoteDisconnected Remote end closed connection without response",
+    "腾讯（当天）：和缓存最新值差 21%，无法核对"
    ],
    "stale_days": 4,
    "ref": true
@@ -244,30 +249,30 @@
    "name": "华泰柏瑞沪深300ETF 份额",
    "source": "上交所",
    "mode": "增量",
-   "last": "2026-12-11",
-   "days": 2902,
+   "last": "2026-12-14",
+   "days": 2903,
    "failed": [],
-   "stale_days": 4,
+   "stale_days": 1,
    "ref": true
   },
   "sh510310": {
    "name": "易方达沪深300ETF 份额",
    "source": "上交所",
    "mode": "增量",
-   "last": "2026-12-11",
-   "days": 2902,
+   "last": "2026-12-14",
+   "days": 2903,
    "failed": [],
-   "stale_days": 4,
+   "stale_days": 1,
    "ref": true
   },
   "sh510330": {
    "name": "华夏沪深300ETF 份额",
    "source": "上交所",
    "mode": "增量",
-   "last": "2026-12-11",
-   "days": 2902,
+   "last": "2026-12-14",
+   "days": 2903,
    "failed": [],
-   "stale_days": 4,
+   "stale_days": 1,
    "ref": true
   },
   "sz159919": {
@@ -394,10 +399,10 @@
    "name": "白银期货主力",
    "source": "新浪",
    "mode": "增量",
-   "last": "2026-12-14",
-   "days": 3552,
+   "last": "2026-12-15",
+   "days": 3553,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "etf513100": {
