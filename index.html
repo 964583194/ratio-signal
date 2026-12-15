@@ -1422,6 +1422,17 @@ const LIVE=(()=>{let n=0,timer=null,avg=null,avgDay="";const bj=t=>new Date((t||
   return {start(){go();clearInterval(timer);timer=setInterval(()=>{if(document.hidden||$("viewF").hidden||!fracAt(bj()).open)return;go()},60000);const b=$("liveGo");if(b&&!b.__on){b.__on=1;b.onclick=()=>{useSnap=false;go()}}}}})();
 function loadFlow(){
   try{LIVE.start()}catch(e){console.error(e)}
+  getJ("livehist.json").then(H=>{if(!H||!H.days||!H.days.length)return;$("flowHist").hidden=false;
+      const days=H.days.slice(-5),names=[...new Set(days.flatMap(d=>Object.keys(d.sec)))];
+      const last=days[days.length-1].sec;
+      const sel=names.sort((a,b)=>(last[b]??-1e9)-(last[a]??-1e9));
+      const show=sel.slice(0,8).concat(sel.slice(-8));
+      const mx=Math.max(...show.flatMap(n=>days.map(d=>Math.abs(d.sec[n]||0))),1);
+      const bars=n=>`<div style="display:flex;gap:3px;align-items:center">${days.map(d=>{const v=d.sec[n]||0,w=Math.max(3,Math.min(46,Math.abs(v)/mx*46));
+        return `<div title="${d.date} ${v>0?"+":""}${v}亿" style="width:48px;display:flex;justify-content:${v>0?"flex-start":"flex-end"};background:var(--mid);border-radius:3px;height:14px"><div style="width:${w}px;background:${v>0?"var(--mark)":"var(--grow)"};border-radius:3px"></div></div>`}).join("")}</div>`;
+      const rows=show.map(n=>{const tot=days.reduce((a,d)=>a+(d.sec[n]||0),0);
+        return `<tr><td style="white-space:nowrap">${n}</td><td>${bars(n)}</td><td class="r num" style="font-weight:700;color:${tot>0?"var(--mark)":"var(--grow)"}">${tot>0?"+":""}${Math.round(tot)}亿</td></tr>`}).join("");
+      $("flowHistBody").innerHTML=`<div class="scroll"><table><thead><tr><th>行业</th><th>${days[0].date.slice(5)} → ${days[days.length-1].date.slice(5)}</th><th class="r">${days.length}日合计</th></tr></thead><tbody>${rows}</tbody></table></div>`;});
   if(!$("etfh"))getJ("hs300.json").then(d=>loadEtf300($("viewF"),d&&d.latest));   // 国家队资金（集中大买、分指数等）放在资金页最下面
   getJ("overall.json").then(O=>{if(!O)return;
     const Fw=O.flows;if(!Fw||!Fw.weeks.length)return;$("ovFt").textContent=O.ftext;$("f_date").textContent=O.date;
@@ -2278,18 +2289,7 @@ function renderDiv(d){
         +`</div>`
         +(D.hist?`<div class="kv"><div><div class="v">${D.hist.n} 笔</div><div class="s">回测交易（${D.first.slice(0,7)} 起）</div></div><div><div class="v">${D.hist.win}%</div><div class="s">胜率 · 平均每笔 ${D.hist.avg>0?"+":""}${D.hist.avg}%</div></div><div><div class="v">${D.bt.ann>0?"+":""}${D.bt.ann}%</div><div class="s">年化（7 成仓虚拟单）</div></div><div><div class="v">${D.bt.mdd}%</div><div class="s">最大回撤 · 最差一笔 ${D.hist.worst}%</div></div></div>`:"")
         +(rows?`<div class="scroll" style="margin-top:14px"><table><thead><tr><th>最近交易（虚拟单）</th><th>卖出</th><th class="r">收益</th><th class="r">持有</th></tr></thead><tbody>${rows}</tbody></table></div>`:"");});
-getJ("livehist.json").then(H=>{if(!H||!H.days||!H.days.length)return;$("flowHist").hidden=false;
-      const days=H.days.slice(-5),names=[...new Set(days.flatMap(d=>Object.keys(d.sec)))];
-      const last=days[days.length-1].sec;
-      const sel=names.sort((a,b)=>(last[b]??-1e9)-(last[a]??-1e9));
-      const show=sel.slice(0,8).concat(sel.slice(-8));
-      const mx=Math.max(...show.flatMap(n=>days.map(d=>Math.abs(d.sec[n]||0))),1);
-      const bars=n=>`<div style="display:flex;gap:3px;align-items:center">${days.map(d=>{const v=d.sec[n]||0,w=Math.max(3,Math.min(46,Math.abs(v)/mx*46));
-        return `<div title="${d.date} ${v>0?"+":""}${v}亿" style="width:48px;display:flex;justify-content:${v>0?"flex-start":"flex-end"};background:var(--mid);border-radius:3px;height:14px"><div style="width:${w}px;background:${v>0?"var(--mark)":"var(--grow)"};border-radius:3px"></div></div>`}).join("")}</div>`;
-      const rows=show.map(n=>{const tot=days.reduce((a,d)=>a+(d.sec[n]||0),0);
-        return `<tr><td style="white-space:nowrap">${n}</td><td>${bars(n)}</td><td class="r num" style="font-weight:700;color:${tot>0?"var(--mark)":"var(--grow)"}">${tot>0?"+":""}${Math.round(tot)}亿</td></tr>`}).join("");
-      $("flowHistBody").innerHTML=`<div class="scroll"><table><thead><tr><th>行业</th><th>${days[0].date.slice(5)} → ${days[days.length-1].date.slice(5)}</th><th class="r">${days.length}日合计</th></tr></thead><tbody>${rows}</tbody></table></div>`;});
-    getJ("divflow.json").then(F=>{if(!F||!F.dates)return;const L2=F.latest,yi=v=>`${v>0?"+":""}${Math.round(v).toLocaleString()} 亿`;$("dfPanel").hidden=false;
+getJ("divflow.json").then(F=>{if(!F||!F.dates)return;const L2=F.latest,yi=v=>`${v>0?"+":""}${Math.round(v).toLocaleString()} 亿`;$("dfPanel").hidden=false;
 
       $("dfNow").innerHTML=`近 20 个交易日（到 ${L2.date}）：${L2.n} 只红利 ETF 合计净流入 <b>${yi(L2.f20)}</b>（规模 ${L2.size.toLocaleString()} 亿的 ${L2.pct20>0?"+":""}${L2.pct20}%），红利低波100 ${L2.h20>0?"+":""}${L2.h20}% → <b>${L2.tag}</b>：${L2.text}。`;
       $("dfCover").textContent=L2.cover<.95?`历史数据还在补（已补 ${Math.round(L2.cover*100)}%，平时每周只有一天的数，每次更新补一批），没补的那几天的进出算在下一个有数的日子里。`:"";
