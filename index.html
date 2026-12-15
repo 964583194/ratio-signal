@@ -292,6 +292,10 @@
   <div id="liveSec" class="note">加载中</div>
   <details class="sub"><summary>怎么看 ▾</summary><p class="note">① 国家队：510300 / 510310 / 510330 / 159919 今天已成交的金额，和近 20 天每天平均比，按已过的交易时间折算成"全天大概是平时的几倍"（尾盘成交本来就多，14:30 以后才比较准）。大盘跌、这几只放量到 2 倍以上，多半是国家队在买；以前测过"放量托底日"之后 60 天没有明显优势，所以只当看热闹，真正的买卖第二天看份额（下面的图）。② 行业主力资金是东方财富按大单 / 小单估出来的（不是真实申购），噪音大，回测不能预测涨跌，只看今天钱往哪跑。都不改任何买卖。</p></details>
 </section>
+<section class="panel" id="flowHist" hidden><h2>行业主力资金 · 近5天条形 <span class="exptag">实验</span></h2>
+  <p class="note" style="margin:0 0 8px">每行小条从左到右是近5天尾盘快照：红条向右=流入，绿条向左=流出，条越长金额越大。只列最近一天流入/流出靠前的16个行业；数据从 2026-12-15 起逐日积累，攒满5天就是完整对比。</p>
+  <div id="flowHistBody"></div>
+</section>
 <section class="panel"><h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>钱流到哪个板块 <span class="exptag">实验</span></span><button type="button" class="bigbtn" id="secBig">⤢ 横屏看大图</button></h2>
   <p class="concl" id="secNow"></p>
   <div class="ranges" role="group" aria-label="看多久" data-for="secW"><button type="button" data-w="w1">近1周</button><button type="button" data-w="w4" aria-pressed="true">近4周</button><button type="button" data-w="w13">近3个月</button></div>
@@ -2274,6 +2278,17 @@ function renderDiv(d){
         +`</div>`
         +(D.hist?`<div class="kv"><div><div class="v">${D.hist.n} 笔</div><div class="s">回测交易（${D.first.slice(0,7)} 起）</div></div><div><div class="v">${D.hist.win}%</div><div class="s">胜率 · 平均每笔 ${D.hist.avg>0?"+":""}${D.hist.avg}%</div></div><div><div class="v">${D.bt.ann>0?"+":""}${D.bt.ann}%</div><div class="s">年化（7 成仓虚拟单）</div></div><div><div class="v">${D.bt.mdd}%</div><div class="s">最大回撤 · 最差一笔 ${D.hist.worst}%</div></div></div>`:"")
         +(rows?`<div class="scroll" style="margin-top:14px"><table><thead><tr><th>最近交易（虚拟单）</th><th>卖出</th><th class="r">收益</th><th class="r">持有</th></tr></thead><tbody>${rows}</tbody></table></div>`:"");});
+getJ("livehist.json").then(H=>{if(!H||!H.days||!H.days.length)return;$("flowHist").hidden=false;
+      const days=H.days.slice(-5),names=[...new Set(days.flatMap(d=>Object.keys(d.sec)))];
+      const last=days[days.length-1].sec;
+      const sel=names.sort((a,b)=>(last[b]??-1e9)-(last[a]??-1e9));
+      const show=sel.slice(0,8).concat(sel.slice(-8));
+      const mx=Math.max(...show.flatMap(n=>days.map(d=>Math.abs(d.sec[n]||0))),1);
+      const bars=n=>`<div style="display:flex;gap:3px;align-items:center">${days.map(d=>{const v=d.sec[n]||0,w=Math.max(3,Math.min(46,Math.abs(v)/mx*46));
+        return `<div title="${d.date} ${v>0?"+":""}${v}亿" style="width:48px;display:flex;justify-content:${v>0?"flex-start":"flex-end"};background:var(--mid);border-radius:3px;height:14px"><div style="width:${w}px;background:${v>0?"var(--mark)":"var(--grow)"};border-radius:3px"></div></div>`}).join("")}</div>`;
+      const rows=show.map(n=>{const tot=days.reduce((a,d)=>a+(d.sec[n]||0),0);
+        return `<tr><td style="white-space:nowrap">${n}</td><td>${bars(n)}</td><td class="r num" style="font-weight:700;color:${tot>0?"var(--mark)":"var(--grow)"}">${tot>0?"+":""}${Math.round(tot)}亿</td></tr>`}).join("");
+      $("flowHistBody").innerHTML=`<div class="scroll"><table><thead><tr><th>行业</th><th>${days[0].date.slice(5)} → ${days[days.length-1].date.slice(5)}</th><th class="r">${days.length}日合计</th></tr></thead><tbody>${rows}</tbody></table></div>`;});
     getJ("divflow.json").then(F=>{if(!F||!F.dates)return;const L2=F.latest,yi=v=>`${v>0?"+":""}${Math.round(v).toLocaleString()} 亿`;$("dfPanel").hidden=false;
 
       $("dfNow").innerHTML=`近 20 个交易日（到 ${L2.date}）：${L2.n} 只红利 ETF 合计净流入 <b>${yi(L2.f20)}</b>（规模 ${L2.size.toLocaleString()} 亿的 ${L2.pct20>0?"+":""}${L2.pct20}%），红利低波100 ${L2.h20>0?"+":""}${L2.h20}% → <b>${L2.tag}</b>：${L2.text}。`;

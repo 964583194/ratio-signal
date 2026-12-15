@@ -206,6 +206,19 @@ def main():
     out = {"time": now.strftime("%Y-%m-%d %H:%M"), "sec_time": sec_time or now.strftime("%Y-%m-%d %H:%M"), "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "sec": sec, "broad": broad}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False)
+    # 行业资金逐日留档（2026-12-15 加）：尾盘那份存进 livehist.json，资金页做近5天条形对比；只留最近 30 天
+    if sec and "行业 东方财富" in out["src"] and now.hour * 60 + now.minute >= 14 * 60 + 30:
+        hp = os.path.join(ROOT, "data", "livehist.json")
+        try:
+            hist = json.load(open(hp, encoding="utf-8")).get("days") or []
+        except Exception:  # noqa: BLE001
+            hist = []
+        hist = [d for d in hist if d.get("date") != today]
+        hist.append({"date": today, "time": out["sec_time"][11:],
+                     "sec": {x["n"]: x["v"] for x in sec if isinstance(x.get("v"), (int, float))}})
+        hist = sorted(hist, key=lambda d: d["date"])[-30:]
+        with open(hp, "w", encoding="utf-8") as fh:
+            json.dump({"days": hist}, fh, ensure_ascii=False)
     print("今天盘中快照：", out["time"], out["src"], "ETF", [(e["code"], e["am"], e["av"]) for e in etfs], "行业", len(sec))
 
 
