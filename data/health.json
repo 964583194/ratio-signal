@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15 17:53",
+ "updated": "2026-12-15 19:07",
  "ok": true,
  "items": {
   "cyb50": {
@@ -14,12 +14,14 @@
   },
   "hl100": {
    "name": "红利低波100 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-14",
-   "days": 4130,
-   "failed": [],
-   "stale_days": 1,
+   "last": "2026-12-15",
+   "days": 4131,
+   "failed": [
+    "中证指数官网：最新只到 2026-12-14"
+   ],
+   "stale_days": 0,
    "ref": false
   },
   "hl100_pe": {
@@ -28,7 +30,10 @@
    "mode": "增量",
    "last": "2026-12-14",
    "days": 2349,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-12-14",
+    "中证日度指标：最新只到 2026-12-14"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -38,7 +43,10 @@
    "mode": "增量",
    "last": "2026-12-14",
    "days": 4130,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-12-14",
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -48,7 +56,10 @@
    "mode": "增量",
    "last": "2026-12-14",
    "days": 4124,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-12-14",
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -58,7 +69,10 @@
    "mode": "增量",
    "last": "2026-12-14",
    "days": 3175,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-12-14",
+    "中证日度指标：与已有数据对不上（19/20 天差异过大）"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -68,7 +82,10 @@
    "mode": "增量",
    "last": "2026-12-14",
    "days": 4124,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-12-14",
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -126,7 +143,10 @@
    "mode": "增量",
    "last": "2026-12-14",
    "days": 3704,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-12-14",
+    "中证日度指标（折算）：最新只到 2026-12-14"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -136,7 +156,10 @@
    "mode": "增量",
    "last": "2026-12-14",
    "days": 563,
-   "failed": [],
+   "failed": [
+    "中证指数官网：最新只到 2026-12-14",
+    "中证日度指标（折算）：最新只到 2026-12-14"
+   ],
    "stale_days": 1,
    "ref": false
   },
@@ -144,10 +167,10 @@
    "name": "中国十年国债",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-14",
-   "days": 4242,
+   "last": "2026-12-15",
+   "days": 4243,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "us10y": {
@@ -229,20 +252,20 @@
    "name": "创业板指市盈率(周)",
    "source": "蛋卷基金",
    "mode": "增量",
-   "last": "2026-12-14",
-   "days": 561,
+   "last": "2026-12-15",
+   "days": 564,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "pe_kc": {
    "name": "科创50市盈率(周)",
    "source": "蛋卷基金",
    "mode": "增量",
-   "last": "2026-12-14",
-   "days": 379,
+   "last": "2026-12-15",
+   "days": 380,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "sh510300": {
@@ -339,20 +362,20 @@
    "name": "巴菲特指标（总市值÷GDP）",
    "source": "乐咕乐股",
    "mode": "增量",
-   "last": "2026-12-14",
-   "days": 5259,
+   "last": "2026-12-15",
+   "days": 5260,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "mkt_cap": {
    "name": "A 股总市值",
    "source": "乐咕乐股",
    "mode": "增量",
-   "last": "2026-12-14",
-   "days": 5259,
+   "last": "2026-12-15",
+   "days": 5260,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "m1": {
@@ -431,22 +454,22 @@
    "name": "中证银行 收盘",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-14",
-   "days": 2826,
+   "last": "2026-12-15",
+   "days": 2827,
    "failed": [
     "东方财富：RemoteDisconnected Remote end closed connection without response"
    ],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "bank_pe": {
    "name": "中证银行 市盈率",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-14",
-   "days": 2829,
+   "last": "2026-12-15",
+   "days": 2830,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "bank_tr2": {
