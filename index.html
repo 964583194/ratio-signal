@@ -2258,11 +2258,22 @@ function renderDiv(d){
       $("dFlow").innerHTML=`综合判断（实验）：便宜灯 <b>${J.n}/6</b> → ${J.head} <a href="#djPanel">看 ›</a>`;$("dFlow").style.display=""});
     // 实验：红利 ETF 资金
     getJ("dip.json").then(D=>{if(!D||!D.date)return;$("dipPanel").hidden=false;
-      const st=D.status||"";
-      $("dipNow").innerHTML=`<span class="lv ${D.pending==="买"?"g2":D.pending==="卖"?"r1":"c0"}">${st}</span> <span class="note" style="margin:0">· ${D.date} · 评分 ${D.score}</span>`;
+      const st=D.status||"",buy=D.pending==="买"||st.includes("买点"),sell=D.pending==="卖"||st.includes("卖点");
+      const why=buy?"三个条件齐了，今天是买点。":sell?"评分跌回 9 以下，虚拟单该卖了。":D.open?`虚拟单持有中，${D.open.buy} 买入，现在 ${D.open.ret>0?"+":""}${D.open.ret}%（${D.open.days} 天），等评分跌回 9 以下卖。`:D.in_zone?`已跌进触发区，等止跌阳线 + 评分 ≥9（现在 ${D.score} 分）。`:`还没跌够：比一年高点 ${D.dd}%，评分 ${D.score}，照常定投。`;
+      $("dipNow").innerHTML=`<span class="lv ${buy?"g2":sell?"r1":"c0"}">${st}</span> ${why}`;
+      const w1=Math.min(100,Math.max(0,-D.dd/9*100)),w2=Math.min(100,Math.max(0,D.score/9*100));
+      const light=(on,name,txt)=>`<div style="${on?"background:var(--grow-soft);border-color:var(--grow)":""}"><div class="hd"><span class="dot" style="${on?"background:var(--grow)":""}"></span><b style="font-size:14px">${name}</b><span class="note" style="margin:0 0 0 auto">${on?"亮":"未亮"}</span></div><div class="note">${txt}</div></div>`;
       const rows=(D.last||[]).slice().reverse().map(t=>`<tr><td>${t.buy}</td><td>${t.sell}</td><td class="r num">${t.ret>0?"+":""}${t.ret}%</td><td class="r num">${t.days} 天</td></tr>`).join("");
-      $("dipBody").innerHTML=`<p style="margin:6px 0">红利低波100 <b class="num">${D.price}</b>，比近一年高点 <b class="num">${D.dd}%</b>${D.in_zone?"，<b>已在触发区</b>":`，还要再跌 <b class="num">${D.need}%</b> 到触发线`}。${D.open?`虚拟单持有中：${D.open.buy} 买入，现在 <b class="num">${D.open.ret>0?"+":""}${D.open.ret}%</b>（${D.open.days} 天）。`:""}${D.hist?`回测（${D.first} 起）：${D.hist.n} 笔，胜率 ${D.hist.win}%，平均每笔 ${D.hist.avg>0?"+":""}${D.hist.avg}%，最差一笔 ${D.hist.worst}%，平均持有 ${D.hist.days} 天；账户口径年化 <b class="num">${D.bt.ann>0?"+":""}${D.bt.ann}%</b>、最大回撤 ${D.bt.mdd}%。`:""}</p>`
-        +(rows?`<div class="scroll"><table><thead><tr><th>买入</th><th>卖出</th><th class="r">收益</th><th class="r">持有</th></tr></thead><tbody>${rows}</tbody></table></div>`:"");});
+      $("dipBody").innerHTML=`<div class="readout" style="margin-top:14px"><div><div class="label">红利低波100 · ${D.date}</div><div class="big num">${Math.round(D.price).toLocaleString()}<span class="delta" style="color:var(--mark)">${D.dd}%</span></div><div class="note" style="margin-top:2px">距近一年最高收盘 ${Math.round(D.hi).toLocaleString()}</div></div>`
+        +`<div class="dist"><div class="drow"><div class="top"><span>距触发线（跌 9%）</span><b class="num">${D.in_zone?"已在触发区":`还要再跌 ${D.need}%`}</b></div><div class="bar"><i style="width:${w1}%;background:var(--mark)"></i></div></div>`
+        +`<div class="drow"><div class="top"><span>评分距买点线（≥9 分）</span><b class="num">${D.score>=9?"已过线":`差 ${(9-D.score).toFixed(2)} 分`}</b></div><div class="bar"><i style="width:${w2}%;background:var(--div)"></i></div></div></div></div>`
+        +`<div class="lights" style="grid-template-columns:repeat(3,1fr)">`
+        +light(D.in_zone,"跌够 9%",`现在 ${D.dd}%，线在 −9%：跌得够深才算机会。`)
+        +light(buy,"止跌阳线","进入触发区后，第一天收盘比昨天高才算（指数无开盘价，用收盘近似）。")
+        +light(D.score>=9,"评分 ≥9",`现在 ${D.score} 分：价格跌得多 ≠ 真便宜，要评分说便宜才算数。`)
+        +`</div>`
+        +(D.hist?`<div class="kv"><div><div class="v">${D.hist.n} 笔</div><div class="s">回测交易（${D.first.slice(0,7)} 起）</div></div><div><div class="v">${D.hist.win}%</div><div class="s">胜率 · 平均每笔 ${D.hist.avg>0?"+":""}${D.hist.avg}%</div></div><div><div class="v">${D.bt.ann>0?"+":""}${D.bt.ann}%</div><div class="s">年化（7 成仓虚拟单）</div></div><div><div class="v">${D.bt.mdd}%</div><div class="s">最大回撤 · 最差一笔 ${D.hist.worst}%</div></div></div>`:"")
+        +(rows?`<div class="scroll" style="margin-top:14px"><table><thead><tr><th>最近交易（虚拟单）</th><th>卖出</th><th class="r">收益</th><th class="r">持有</th></tr></thead><tbody>${rows}</tbody></table></div>`:"");});
     getJ("divflow.json").then(F=>{if(!F||!F.dates)return;const L2=F.latest,yi=v=>`${v>0?"+":""}${Math.round(v).toLocaleString()} 亿`;$("dfPanel").hidden=false;
 
       $("dfNow").innerHTML=`近 20 个交易日（到 ${L2.date}）：${L2.n} 只红利 ETF 合计净流入 <b>${yi(L2.f20)}</b>（规模 ${L2.size.toLocaleString()} 亿的 ${L2.pct20>0?"+":""}${L2.pct20}%），红利低波100 ${L2.h20>0?"+":""}${L2.h20}% → <b>${L2.tag}</b>：${L2.text}。`;

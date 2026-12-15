@@ -172,6 +172,24 @@ def mkt_amount(since=None):
     return {d: round(a[d] + b[d], 2) for d in a if d in b}
 
 
+def tx_mkt_amount(since=None):
+    """沪深两市成交额（亿元），腾讯行情快照：只有当天，东方财富断连时顶上，
+    缺口等东方财富恢复后增量补齐（和 em_cap300 同样是只有当天）。"""
+    txt = http("https://qt.gtimg.cn/q=sh000001,sz399001", "https://gu.qq.com/")
+    out, total, day = {}, 0.0, None
+    for line in txt.split(";"):
+        if "~" not in line:
+            continue
+        f = line.split('"')[1].split("~")
+        total += float(f[37]) / 1e4        # 成交额（万元）→ 亿元
+        day = f[30][:8]
+    if day and total > 0:
+        out[f"{day[:4]}-{day[4:6]}-{day[6:8]}"] = round(total, 2)
+    if not out:
+        raise RuntimeError("没有取到")
+    return out
+
+
 _MARGIN = {}
 
 
@@ -812,7 +830,7 @@ CATALOG = {
     "pb_below": ("全A破净率", 2000, [("乐咕乐股(AKShare)", ak_pb_below), ("东方财富快照自算", em_pb_snapshot)]),
     "margin": ("两市融资余额", 2000, [("东方财富", lambda s: em_margin("RZYE", s)), ("上交所+深交所", ex_margin)]),
     "margin_ratio": ("融资余额占流通市值", 2000, [("东方财富", lambda s: em_margin("ratio", s))]),
-    "mkt_amt": ("两市成交额", 2000, [("东方财富", mkt_amount)]),
+    "mkt_amt": ("两市成交额", 2000, [("东方财富", mkt_amount), ("腾讯（当天）", tx_mkt_amount)]),
     "pe_cyb": ("创业板指市盈率(周)", 400, [("蛋卷基金", lambda s: dj_pe("SZ399006"))]),
     "pe_kc": ("科创50市盈率(周)", 250, [("蛋卷基金", lambda s: dj_pe("SH000688")), ("中证日度指标（折算）", calibrated("pe_kc", csi_value("000688")))]),
     "sh510300": ("华泰柏瑞沪深300ETF 份额", 200, [("上交所", lambda s: sse_shares("510300", s)), ("AKShare", lambda s: ak_sse_shares("510300", s))]),
