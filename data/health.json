@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-16 14:50",
+ "updated": "2026-12-16 17:53",
  "ok": true,
  "items": {
   "cyb50": {
@@ -16,10 +16,10 @@
    "name": "红利低波100 收盘",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-15",
-   "days": 4131,
+   "last": "2026-12-16",
+   "days": 4132,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl100_pe": {
@@ -36,10 +36,10 @@
    "name": "红利低波100 全收益",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-15",
-   "days": 4131,
+   "last": "2026-12-16",
+   "days": 4132,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl50": {
@@ -66,22 +66,20 @@
    "name": "红利低波50 全收益",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-15",
-   "days": 4125,
+   "last": "2026-12-16",
+   "days": 4126,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "kc50": {
    "name": "科创50 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-15",
-   "days": 1699,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-16",
+   "days": 1700,
+   "failed": [],
+   "stale_days": 0,
    "ref": false
   },
   "zz1000": {
@@ -166,13 +164,11 @@
   },
   "gold": {
    "name": "黄金ETF 518880 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-16",
    "days": 3255,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 0,
    "ref": false
   },
@@ -214,7 +210,7 @@
    "days": 4114,
    "failed": [
     "东方财富：RemoteDisconnected Remote end closed connection without response",
-    "腾讯（当天）：和缓存最新值差 25%，无法核对"
+    "腾讯（当天）：和缓存最新值差 18%，无法核对"
    ],
    "stale_days": 5,
    "ref": true
@@ -321,14 +317,11 @@
   },
   "cap300": {
    "name": "沪深300 流通市值",
-   "source": "本地缓存",
-   "mode": "缓存",
+   "source": "东方财富",
+   "mode": "增量",
    "last": "2026-12-16",
    "days": 34,
-   "failed": [
-    "东方财富：RuntimeError 没有取到",
-    "按沪深300 涨跌推算：没有数据"
-   ],
+   "failed": [],
    "stale_days": 0,
    "ref": true
   },
@@ -396,10 +389,10 @@
    "name": "白银期货主力",
    "source": "新浪",
    "mode": "增量",
-   "last": "2026-12-15",
-   "days": 3553,
+   "last": "2026-12-16",
+   "days": 3554,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "etf513100": {
@@ -426,11 +419,13 @@
   },
   "bank": {
    "name": "中证银行 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-16",
-   "days": 2828,
-   "failed": [],
+   "days": 2829,
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 0,
    "ref": true
   },
@@ -496,11 +491,13 @@
   },
   "etf159687": {
    "name": "亚太精选ETF 159687 收盘",
-   "source": "东方财富",
+   "source": "腾讯",
    "mode": "增量",
    "last": "2026-12-16",
    "days": 955,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 0,
    "ref": true
   },
