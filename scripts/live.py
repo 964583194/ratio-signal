@@ -89,10 +89,13 @@ def sina_sec():
     return out
 
 
-def _daykline(bk):
-    """东方财富逐日历史：{日期: 主力净流入亿元}（收盘值）。自愈补缺用。"""
+def _daykline(bk, close=False):
+    """东方财富逐日历史：{日期: 主力净流入亿元}（收盘值）。自愈补缺用。
+    close=True 时返回 {日期: (主力净流入亿元, 板块收盘价)}，补涨跌用（f62 为收盘价，
+    滞后 1/5/10 个交易日的涨幅与东财 f3/f109/f160 逐项一致，2026-12-17 核实）。"""
     q = urllib.parse.urlencode({"secid": "90." + bk, "klt": "101", "fields1": "f1,f2,f3,f7",
-                                "fields2": "f51,f52", "ut": "b2884a393a59ad64002292a3e90d46a5"})
+                                "fields2": "f51,f52,f62" if close else "f51,f52",
+                                "ut": "b2884a393a59ad64002292a3e90d46a5"})
     last = None
     for h in ("push2his", "82.push2his", "91.push2his", "63.push2his", "33.push2his", "push2delay"):
         try:
@@ -100,12 +103,82 @@ def _daykline(bk):
                                   "https://data.eastmoney.com/", tries=1, timeout=15))
             kl = (j.get("data") or {}).get("klines") or []
             if kl:
+                if close:
+                    return {p[0]: (round(float(p[1]) / 1e8, 2), float(p[2]))
+                            for p in (x.split(",") for x in kl) if len(p) > 2}
                 return {x.split(",")[0]: round(float(x.split(",")[1]) / 1e8, 2) for x in kl}
             last = RuntimeError("逐日历史没有数据")
         except Exception as e:  # noqa: BLE001
             last = e
         time.sleep(1)
     raise last
+
+
+def _chg_from_close(series, date):
+    """series={日期:(净额,收盘价)}，算 date 当日/5日/10日涨跌%（滞后1/5/10个交易日）。"""
+    dates = sorted(series)
+    if date not in series:
+        return None
+    i = dates.index(date)
+    out = {}
+    for k, lag in (("c", 1), ("c5", 5), ("c10", 10)):
+        if i - lag >= 0 and series[dates[i - lag]][1]:
+            out[k] = round((series[date][1] / series[dates[i - lag]][1] - 1) * 100, 2)
+    return out or None
+
+
+def _fill_chg(sec, sec_date=""):
+    """给缺涨跌的行（概念细分回填时只填了净额，c/c5/c10 为 null）补涨跌。
+    按净额与逐日历史对齐日期：sec_date 已知就用它，未知则找净额逐项相等的日期；
+    对不齐就不填，宁缺毋错。返回 (补好的行数, 对齐到的日期集合)。"""
+    codes = {PAR.get(n, n): bk for n, bk in SWC.items()}
+    codes.update({n: bk for bk, n in XB.items()})
+    filled, aligned = 0, set()
+    for r in sec or []:
+        if all(isinstance(r.get(k), (int, float)) for k in ("c", "c5", "c10")):
+            continue
+        bk = codes.get(r.get("n"))
+        if not bk:
+            continue
+        try:
+            series = _daykline(bk, close=True)
+        except Exception as e:  # noqa: BLE001
+            print("  补涨跌取不到：", r.get("n"), bk, e)
+            continue
+        date = sec_date if sec_date in series else None
+        if date and isinstance(r.get("v"), (int, float)) and abs(series[date][0] - r["v"]) > 0.05:
+            date = None          # 日期对不上净额（盘中值/旧快照），再按净额找
+        if not date and isinstance(r.get("v"), (int, float)):
+            cand = [d for d, (v, _c) in series.items() if abs(v - r["v"]) <= 0.01]
+            date = cand[-1] if cand else None
+        chg = _chg_from_close(series, date) if date else None
+        if chg:
+            for k, v in chg.items():
+                if not isinstance(r.get(k), (int, float)):
+                    r[k] = v
+            filled += 1
+            aligned.add(date)
+        time.sleep(0.3)
+    return filled, aligned
+
+
+def _patch_live_chg():
+    """晚间自愈：live.json 里缺涨跌的行用逐日历史补齐（尾盘快照没跑/回填缺数时兜底）。
+    只补缺、不改已有金额；补到就写回并记 sec_date。"""
+    try:
+        d = json.load(open(OUT, encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return
+    sec = d.get("sec") or []
+    if not any(not isinstance(r.get("c"), (int, float)) for r in sec):
+        return
+    filled, aligned = _fill_chg(sec, d.get("sec_date") or "")
+    if filled:
+        if len(aligned) == 1 and not d.get("sec_date"):
+            d["sec_date"] = aligned.pop()
+        with open(OUT, "w", encoding="utf-8") as fh:
+            json.dump(d, fh, ensure_ascii=False)
+        print("  live.json 补涨跌：", filled, "行，数据日期", d.get("sec_date"))
 
 
 def _heal_hist(hist, today, include_today):
@@ -170,6 +243,10 @@ def run_hist(sec=None, src="", sec_time=""):
     if hist:
         with open(hp, "w", encoding="utf-8") as fh:
             json.dump({"days": hist}, fh, ensure_ascii=False)
+    try:
+        _patch_live_chg()   # livehist 只存净额不存涨跌（条形图不用）；涨跌缺口在 live.json 补
+    except Exception as e:  # noqa: BLE001
+        print("  live.json 补涨跌失败（不影响留档）：", e)
     return hist
 
 
@@ -211,7 +288,7 @@ def main():
         etfs.append({"code": sid[2:], "name": nm, "am": round((r.get("f6") or 0) / 1e8, 2),
                      "av": round(av, 2) if av else None})
     hs = by.get("000300", {})
-    sec, sec_time, broad = [], None, []
+    sec, sec_time, broad, sec_date = [], None, [], ""
     try:
         if bk:
             raise RuntimeError("测试备用")
@@ -219,9 +296,12 @@ def main():
         rows, seen, done, ok = [], set(), {1: False, 0: False}, 0
         # 先按 31 个申万一级的板块编号一次取完（2026-12-01：翻页常被限流，一页取不到就凑不齐一级行业）
         try:
-            c = _get("/api/qt/ulist.np/get", {"fltt": 2, "invt": 2, "fields": "f12,f14,f3,f62,f164,f174,f109,f160", "ut": "fa5fd1943c7b386f172d6893dbfba10b",
+            c = _get("/api/qt/ulist.np/get", {"fltt": 2, "invt": 2, "fields": "f12,f14,f3,f62,f164,f174,f109,f160,f124", "ut": "fa5fd1943c7b386f172d6893dbfba10b",
                      "secids": ",".join(["90." + v for v in list(SWC.values()) + list(XB)] + [x[0] for x in BIDX])}, ("push2", "82.push2", "push2delay"))
             dd = (c.get("data") or {}).get("diff") or []
+            ts = [r["f124"] for r in dd if isinstance(r.get("f124"), (int, float))]
+            if ts:   # f124=数据时间戳（UTC秒）：开盘前/休市取到的是上个交易日收盘，记真实数据日期，页面据此标注不冒充今日
+                sec_date = (dt.datetime.utcfromtimestamp(max(ts)) + dt.timedelta(hours=8)).date().isoformat()
             rows = [r for r in dd if r.get("f14") in SW1 or r.get("f12") in XB]
             for sid, nm in BIDX:
                 r = next((z for z in dd if z.get("f12") == sid[2:]), None)
@@ -265,12 +345,16 @@ def main():
             raise RuntimeError("东方财富行业资金取不到")
         one = [r for r in rows if r.get("f14") in SW1 or r.get("f12") in XB]      # 只留申万一级 31 个行业（一二三级混在一起会重叠）
         nb = lambda x: round(x / 1e8, 2) if isinstance(x, (int, float)) else None
-        sec = [{"n": XB.get(r.get("f12")) or PAR.get(r["f14"]) or r["f14"], "c": r["f3"], "v": round(r["f62"] / 1e8, 2), "v5": nb(r.get("f164")), "v10": nb(r.get("f174")),
-                "c5": r.get("f109") if isinstance(r.get("f109"), (int, float)) else None, "c10": r.get("f160") if isinstance(r.get("f160"), (int, float)) else None}
+        nm = lambda x: x if isinstance(x, (int, float)) else None
+        sec = [{"n": XB.get(r.get("f12")) or PAR.get(r["f14"]) or r["f14"], "c": nm(r.get("f3")), "v": round(r["f62"] / 1e8, 2), "v5": nb(r.get("f164")), "v10": nb(r.get("f174")),
+                "c5": nm(r.get("f109")), "c10": nm(r.get("f160"))}
                for r in (one if len(one) >= 20 else rows) if isinstance(r.get("f62"), (int, float))]
         if not sec:
             raise RuntimeError("东方财富行业资金没有数据")
         src.append("行业 东方财富")
+        filled, _al = _fill_chg(sec, sec_date)   # 概念行涨跌偶尔取不到（null），用逐日收盘价同源补齐
+        if filled:
+            print("  行业涨跌补齐：", filled, "行")
     except Exception as e:  # noqa: BLE001
         print("  东方财富行业资金取不到：", e)
         # 先用今天上一次取到的申万一级（新浪的行业分法不一样，看着对不上，只在今天一次都没取到时才用）
@@ -282,13 +366,17 @@ def main():
             sec = old["sec"]
             src.append("行业 东方财富（" + (old.get("sec_time") or old["time"])[11:] + " 的）")
             sec_time = old.get("sec_time") or old["time"]
+            sec_date = old.get("sec_date") or ""
+            _fill_chg(sec, sec_date)
         else:
             try:
                 sec = sina_sec()
+                sec_date = today
                 src.append("行业 新浪")
             except Exception as e2:  # noqa: BLE001
                 print("  新浪行业资金也取不到：", e2)
-    out = {"time": now.strftime("%Y-%m-%d %H:%M"), "sec_time": sec_time or now.strftime("%Y-%m-%d %H:%M"), "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "sec": sec, "broad": broad}
+    # time/sec_time 均为北京时间（utcnow+8）；sec_date 是行业数据本身的日期（休市时为上个交易日）
+    out = {"time": now.strftime("%Y-%m-%d %H:%M"), "sec_time": sec_time or now.strftime("%Y-%m-%d %H:%M"), "sec_date": sec_date or today, "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "sec": sec, "broad": broad}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False)
     run_hist(sec, out["src"], out["sec_time"])

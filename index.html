@@ -284,11 +284,11 @@
 <div id="viewN" hidden></div>
 
 <div id="viewF" hidden>
-<section class="panel" id="liveBox"><h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>今天盘中 <span class="exptag">实验</span></span><button type="button" class="bigbtn" id="liveGo">↻ 刷新</button></h2>
+<section class="panel" id="liveBox"><h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><span id="liveTitle">今天盘中</span> <span class="exptag">实验</span></span><button type="button" class="bigbtn" id="liveGo">↻ 刷新</button></h2>
   <p class="note" id="liveT" style="margin:0 0 6px">打开资金页时从东方财富取实时数据；取不到时显示服务器尾盘抓的快照</p>
-  <h3 style="margin:6px 0 4px;font-size:15px">国家队尾盘：4 只沪深300 ETF 今天放没放量 <span class="srcb idx">指数维度</span></h3>
+  <h3 style="margin:6px 0 4px;font-size:15px"><span id="liveNtH">国家队尾盘：4 只沪深300 ETF 今天放没放量</span> <span class="srcb idx">指数维度</span></h3>
   <div id="liveNt" class="note">加载中</div>
-  <h3 style="margin:12px 0 4px;font-size:15px">行业主力资金：今天钱进了哪、出了哪 <span class="srcb em">东财主力</span></h3>
+  <h3 style="margin:12px 0 4px;font-size:15px"><span id="liveSecH">行业主力资金：今天钱进了哪、出了哪</span> <span class="srcb em">东财主力</span></h3>
   <div id="liveSec" class="note">加载中</div>
   <details class="sub"><summary>怎么看 ▾</summary><p class="note">① 国家队：510300 / 510310 / 510330 / 159919 今天已成交的金额，和近 20 天每天平均比，按已过的交易时间折算成"全天大概是平时的几倍"（尾盘成交本来就多，14:30 以后才比较准）。大盘跌、这几只放量到 2 倍以上，多半是国家队在买；以前测过"放量托底日"之后 60 天没有明显优势，所以只当看热闹，真正的买卖第二天看份额（下面的图）。② 行业主力资金是东方财富按大单 / 小单估出来的（不是真实申购），噪音大，回测不能预测涨跌，只看今天钱往哪跑。都不改任何买卖。</p></details>
 </section>
@@ -1351,6 +1351,7 @@ const CHILD={"电子（含半导体）":["半导体","PCB","MLCC","消费电子"
 const SW1=["农林牧渔","基础化工","钢铁","有色金属","电子","汽车","家用电器","食品饮料","纺织服饰","轻工制造","医药生物","公用事业","交通运输","房地产","商贸零售","社会服务","银行","非银金融","综合","建筑材料","建筑装饰","电力设备","机械设备","国防军工","计算机","传媒","通信","煤炭","石油石化","环保","美容护理"];   // 申万一级行业
 // 今天盘中（实验，2026-11-30）：先用 JSONP 直接从东方财富取实时数据；手机取不到时改读服务器尾盘快照 data/live.json（scripts/live.py）
 const LIVE=(()=>{let n=0,timer=null,avg=null,avgDay="";const bj=t=>new Date((t||Date.now())+(480+new Date().getTimezoneOffset())*6e4);
+  const bjD=t=>{const d=bj(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};   // 北京时间日期（不用 toISOString，那是 UTC）
   const jp1=(url,ms)=>new Promise((ok,no)=>{const cb="__lv"+(++n)+"_"+Date.now(),sc=document.createElement("script");let t;
     const done=()=>{clearTimeout(t);try{delete window[cb]}catch(e){window[cb]=undefined}sc.remove()};
     window[cb]=d=>{done();ok(d)};t=setTimeout(()=>{done();no(new Error("超时"))},ms);
@@ -1369,15 +1370,16 @@ const LIVE=(()=>{let n=0,timer=null,avg=null,avgDay="";const bj=t=>new Date((t||
     if(wd===0||wd===6||m<555)return {f:1,open:false};if(m<570)return {f:1,open:false,pre:true};const a=Math.max(0,Math.min(m,690)-570),b=Math.max(0,Math.min(m,900)-780);return {f:Math.max(.02,(a+b)/240),open:m<=900&&!(m>690&&m<780)}};
   const yi=v=>(v>=0?"+":"")+(Math.abs(v)>=100?Math.round(v):v.toFixed(1));
   async function direct(){const today=bj().toISOString().slice(0,10);
-    const qq=jp("/api/qt/ulist.np/get",`fltt=2&invt=2&fields=f12,f14,f2,f3,f6&secids=${ETF.map(e=>e[0]).join(",")},1.000300&ut=fa5fd1943c7b386f172d6893dbfba10b`,["push2","82.push2","push2delay"]);
+    const qq=jp("/api/qt/ulist.np/get",`fltt=2&invt=2&fields=f12,f14,f2,f3,f6,f124&secids=${ETF.map(e=>e[0]).join(",")},1.000300&ut=fa5fd1943c7b386f172d6893dbfba10b`,["push2","82.push2","push2delay"]);
     // 行业：东方财富的行业板块里一级、二级、三级混在一起（电子 / 半导体 / 数字芯片设计…互相重叠），一页最多 100 个、只拿到流入最多的那头；
     // 2026-11-30 改：翻页拿全，只留申万一级 31 个行业，流入、流出都有，互相不重叠
     // 某一页取不到就重试一次、再不行用已经拿到的（东方财富连着翻页有时会拒，2026-11-30）
-    let broad=[];
+    let broad=[],secDate="";
     const cc=(async()=>{const all=[],seen=new Set(),done={1:false,0:false};let ok=0;
       // 先按 31 个申万一级的板块编号一次取完（2026-12-01：翻页常被拒，一页取不到就凑不齐一级行业，只能显示二三级细分类）
-      try{const d=await jp("/api/qt/ulist.np/get",`fltt=2&invt=2&fields=f12,f14,f3,f62,f164,f174,f109,f160&secids=${Object.values(SWC).concat(Object.keys(XB)).map(c=>"90."+c).concat(BIDX.map(x=>x[0])).join(",")}&ut=fa5fd1943c7b386f172d6893dbfba10b`,["push2","82.push2","push2delay"]);
-        const dd=(d.data&&d.data.diff)||[];dd.filter(r=>SW1.includes(r.f14)||XB[r.f12]).forEach(r=>{seen.add(r.f12);all.push(r)});
+      try{const d=await jp("/api/qt/ulist.np/get",`fltt=2&invt=2&fields=f12,f14,f3,f62,f164,f174,f109,f160,f124&secids=${Object.values(SWC).concat(Object.keys(XB)).map(c=>"90."+c).concat(BIDX.map(x=>x[0])).join(",")}&ut=fa5fd1943c7b386f172d6893dbfba10b`,["push2","82.push2","push2delay"]);
+        const dd=(d.data&&d.data.diff)||[];const ts=dd.map(r=>r.f124).filter(x=>typeof x==="number");if(ts.length)secDate=bjD(Math.max(...ts)*1000);   // f124 数据时间戳：休市时是上个交易日，标题据此标注
+        dd.filter(r=>SW1.includes(r.f14)||XB[r.f12]).forEach(r=>{seen.add(r.f12);all.push(r)});
         broad=BIDX.map(([id,nm])=>{const r=dd.find(z=>z.f12===id.slice(2));return r&&typeof r.f62==="number"?{n:nm,...mapR(r)}:null}).filter(Boolean);if(all.length)ok=1}catch(e){}
       if(all.length>=25){done[1]=done[0]=true}
       for(let pn=1;pn<=5&&!(done[1]&&done[0]);pn++){for(const po of [1,0]){if(done[po])continue;let d=null;for(let t=0;t<2&&!d;t++){try{d=await jp("/api/qt/clist/get",`pn=${pn}&pz=100&po=${po}&np=1&fltt=2&invt=2&fid=f62&fs=m:90+t:2&fields=f12,f14,f3,f62&ut=b2884a393a59ad64002292a3e90d46a5`,["push2","82.push2","push2delay"])}catch(e){await new Promise(r=>setTimeout(r,600))}}
@@ -1394,15 +1396,23 @@ const LIVE=(()=>{let n=0,timer=null,avg=null,avgDay="";const bj=t=>new Date((t||
           const k=((d&&d.data&&d.data.klines)||[]).map(z=>z.split(",")).filter(z=>z[0]<today).slice(-20);if(!k.length)throw 0;return k.reduce((p,z)=>p+ +z[1],0)/k.length/1e8}
         catch(e){try{return await tqAvg(id.slice(2),today)}catch(e2){return null}}}));avgDay=today}
     let sec=[];try{const c=await cc;sec=((c&&c.data&&c.data.diff)||[]).filter(r=>typeof r.f62==="number").map(r=>({n:XB[r.f12]||PAR[r.f14]||r.f14,...mapR(r)}));if(!sec.length)throw 0;src.push("行业 东方财富")}
-    catch(e){try{const S2=await snap();sec=S2.sec||[];src.push(`行业 服务器 ${S2.time||""} 快照${/新浪/.test(S2.from||"")?"（新浪）":""}`)}catch(e2){}}
+    catch(e){try{const S2=await snap();sec=S2.sec||[];secDate=S2.secDate||secDate;src.push(`行业 服务器 ${S2.time||""} 快照${/新浪/.test(S2.from||"")?"（新浪）":""}`)}catch(e2){}}
     const hs=by["000300"]||{};
-    return {src:"实时",from:src.join("、"),t:bj(),hs:{p:hs.f2,c:hs.f3},etfs:ETF.map(([id,nm],i)=>({code:id.slice(2),name:nm,am:(+(by[id.slice(2)]||{}).f6||0)/1e8,av:avg[i]})),sec,broad}}
+    return {src:"实时",from:src.join("、"),t:bj(),secDate:secDate||(typeof hs.f124==="number"?bjD(hs.f124*1000):""),hs:{p:hs.f2,c:hs.f3},etfs:ETF.map(([id,nm],i)=>({code:id.slice(2),name:nm,am:(+(by[id.slice(2)]||{}).f6||0)/1e8,av:avg[i]})),sec,broad}}
   async function snap(){const r=await fetch("data/live.json?_="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("服务器还没有快照");const d=await r.json();
-    return {src:"服务器",from:d.src||"",time:(d.time||"").slice(11),t:new Date(d.time.replace(" ","T")+":00"),hs:d.hs300,etfs:d.etfs,sec:d.sec,broad:d.broad||[]}}
-  function show(D,err){const fr=fracAt(D.t),f=fr.f,el=$("liveNt"),hs=D.hs||{},tm=D.t.toTimeString?`${String(D.t.getHours()).padStart(2,"0")}:${String(D.t.getMinutes()).padStart(2,"0")}`:"";
+    const m=(d.time||"").match(/(\d+)-(\d+)-(\d+) (\d+):(\d+)/);   // live.json 的 time 是北京时间墙钟时间，按 +08:00 解析再转回北京时间显示，不随手机时区漂
+    const t=m?bj(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5])-8*36e5):bj();
+    return {src:"服务器",from:d.src||"",time:(d.time||"").slice(11),t,secDate:d.sec_date||(d.time||"").slice(0,10),hs:d.hs300,etfs:d.etfs,sec:d.sec,broad:d.broad||[]}}
+  function show(D,err){const fr=fracAt(D.t),el=$("liveNt"),hs=D.hs||{},tm=D.t.toTimeString?`${String(D.t.getHours()).padStart(2,"0")}:${String(D.t.getMinutes()).padStart(2,"0")}`:"";
     const day=`${D.t.getMonth()+1}-${D.t.getDate()}`;
-    $("liveT").innerHTML=D.src==="实时"?`北京时间 ${tm} 直接取的（${D.from}）${fr.open?"，交易时间每分钟自动刷新":"（不在交易时间，是上一个交易日收盘的数）"}`
-      :`<b>手机直接取不到东方财富（${err||""}），这是服务器 ${day} ${tm} 抓的快照</b>（${D.from||"东方财富"}；尾盘 14:30~15:05 抓几次，不是实时）`;
+    const dd=D.secDate||"",isToday=!dd||dd===bjD(),dl=dd?`${+dd.slice(5,7)}月${+dd.slice(8,10)}日`:"";
+    const f=isToday?fr.f:1;   // 非今日数据是整天收盘值，不按抓取时刻折算倍数
+    $("liveTitle").textContent=isToday?"今天盘中":`盘中数据 · ${dl}（非今日）`;
+    $("liveNtH").textContent=isToday?"国家队尾盘：4 只沪深300 ETF 今天放没放量":`国家队尾盘：4 只沪深300 ETF ${dl}放没放量`;
+    $("liveSecH").textContent=isToday?"行业主力资金：今天钱进了哪、出了哪":`行业主力资金：${dl}钱进了哪、出了哪`;
+    $("liveT").innerHTML=(isToday?"":`<b style="color:var(--mark)">下面是 ${dd} 的数据，不是今天的</b>（休市或快照还没更新）。`)
+      +(D.src==="实时"?`北京时间 ${tm} 直接取的（${D.from}）${fr.open?"，交易时间每分钟自动刷新":"（不在交易时间，是上一个交易日收盘的数）"}`
+      :`<b>手机直接取不到东方财富（${err||""}），这是服务器北京时间 ${day} ${tm} 抓的快照</b>（${D.from||"东方财富"}；尾盘 14:30~15:05 抓几次，不是实时）`);
     if(D.src==="实时"&&fr.pre){el.innerHTML="9:15~9:30 集合竞价中，成交还没开始算，9:30 开盘后再看"}
     else{let tot=0,ta=0;const rows=D.etfs.map(r=>{tot+=r.am||0;ta+=r.av||0;return {...r,x:r.av?r.am/f/r.av:null}});
       const X=ta?tot/f/ta:null,dn=+hs.c<0,hot=X!=null&&X>=2;
@@ -1474,7 +1484,9 @@ function loadFlow(){
       // 2026-11-30 改：分成"流入最多""流出最多"两块，每行写清楚类别、占规模多少、多少亿；去掉分类按钮（类别直接写在名字后面）
       // 2026-12-17 分类统一：宽基（指数维度）/ 行业（申万一级大类+缩进概念细分）/ 其他维度（红利·黄金·港股·海外·大消费·金融科技）分开；金额数字与改前完全一致，只改分组呈现
       const ECH={"电子（含半导体）":["半导体"],"通信":["CPO"],"计算机（含软件服务）":["人工智能","软件服务"],"机械设备（含机器人）":["机器人"],"医药生物（含创新药）":["创新药"],"有色金属（含黄金股）":["黄金股"],"国防军工（含商业航天）":["商业航天"],"非银金融（含券商、保险）":["券商"]};
-      const NOETF={"电子（含半导体）":"PCB/MLCC","通信":"CPO","计算机（含软件服务）":"算力租赁","机械设备（含机器人）":"物理AI","医药生物（含创新药）":"CRO/脑机接口"};
+      const NOETF={"电子（含半导体）":["PCB","MLCC"],"通信":["CPO"],"计算机（含软件服务）":["算力租赁"],"机械设备（含机器人）":["物理AI"],"医药生物（含创新药）":["CRO","脑机接口"]};
+      let EMV={},EMD="";   // 无ETF概念的东财主力金额（与下方行业主力块同一份 live.json，逐项一致；不进ETF榜排序/合计）
+      getJ("live.json").then(d=>{if(d&&d.sec){d.sec.forEach(r=>EMV[r.n]=r);EMD=d.sec_date||(d.time||"").slice(0,10);paint()}});
       const echild=new Set(Object.values(ECH).flat()),OTHER=["大消费","金融科技"];
       const disp=n=>n==="通信"?"通信（含CPO）":n;
       const paint=()=>{const R=Q.rows.slice().sort((a,b)=>b[w]-a[w]),mx=Math.max(...R.map(r=>Math.abs(r[w])),1),n=all?99:8;
@@ -1491,14 +1503,16 @@ function loadFlow(){
             <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${child?"padding-left:1.4em":""}">${child?"└ ":""}${disp(r.name)} <small style="color:var(--muted);font-weight:400">${child&&parN?disp(parN).replace(/（.*）/,""):OTHER.includes(r.name)?"其他":r.kind}</small></span>
             <span style="height:10px;background:color-mix(in srgb,var(--div) 30%,transparent);border-radius:3px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${wd}%;background:${c};border-radius:3px"></i></span>
             <b class="num" style="text-align:right;color:${c}">${a>0?"+":""}${Math.round(a).toLocaleString()} 亿</b><span class="num" style="text-align:right;color:var(--muted)">${v>0?"+":""}${v.toFixed(1)}%</span></div>`};
-        const grey=p=>NOETF[p]?`<div style="font-size:12px;color:var(--muted);padding:1px 0 1px 1.4em">└ ${NOETF[p]} 无对应ETF，见东财主力口径</div>`:"";
+        const grey=p=>(NOETF[p]||[]).map(n=>{const r=EMV[n],sg=v=>v==null?"—":`<b style="color:${v>=0?"var(--mark)":"var(--grow)"}">${v>0?"+":""}${v.toFixed(1)}亿</b>`;
+          return `<div style="display:grid;grid-template-columns:10.4em 1fr 4.4em 5.8em;gap:6px;align-items:center;font-size:12px;color:var(--muted);padding:1px 0"><span style="padding-left:1.4em;white-space:nowrap">└ ${n} <span class="srcb em" style="font-size:10px;padding:0 3px">东财主力</span></span><span style="white-space:nowrap">无ETF${EMD?`·${EMD.slice(5)}`:""}</span><span class="num" style="text-align:right;white-space:nowrap">${r?sg(r.v):"—"}</span><span class="num" style="text-align:right;white-space:nowrap">5日 ${r?sg(r.v5):"—"}</span></div>`}).join("");
+        const greyMiss=Object.keys(NOETF).filter(p=>!par.some(x=>x.name===p)).map(grey).join("");   // 大类没进流入榜时概念灰字行也列全，不缺行
         const grp=p=>row(p,false)+(ECH[p.name]||[]).filter(c=>byN[c]).map(c=>row(byN[c],true)).join("")+grey(p.name);
         const hd=`<div style="display:grid;grid-template-columns:10.4em 1fr 4.4em 5.8em;gap:6px;font-size:12px;color:var(--muted);padding:0 0 2px"><span></span><span></span><span style="text-align:right">金额</span><span style="text-align:right">占规模</span></div>`;
         box.innerHTML=`<div><b style="color:var(--mark)">宽基（指数维度）· ${L}流入（按金额）</b>${hd}${innB.map(r=>row(r,false)).join("")||'<p class="note">没有</p>'}</div>
-            <div style="margin-top:10px"><b style="color:var(--mark)">行业（申万一级+概念细分）· ${L}流入（规模≥50亿，按大类金额）</b>${hd}${par.map(grp).join("")}${orph.map(r=>row(r,true)).join("")||""}${par.length||orph.length?"":'<p class="note">没有</p>'}</div>
+            <div style="margin-top:10px"><b style="color:var(--mark)">行业（申万一级+概念细分）· ${L}流入（规模≥50亿，按大类金额）</b>${hd}${par.map(grp).join("")}${orph.map(r=>row(r,true)).join("")||""}${greyMiss}${par.length||orph.length?"":'<p class="note">没有</p>'}</div>
             <div style="margin-top:10px"><b style="color:var(--mark)">其他维度（红利/黄金/港股/海外/其他）· ${L}流入（按金额）</b>${hd}${innO.map(r=>row(r,false)).join("")||'<p class="note">没有</p>'}</div>
             <div style="margin-top:10px"><b style="color:var(--grow)">${L}流出最多（按金额，缩进为概念细分）</b>${hd}${out.map(r=>row(r,echild.has(r.name))).join("")||'<p class="note">没有</p>'}</div>`
-          +`<p class="note" style="margin:6px 0 0">${Q.date} · "近 1 周" = 最近 5 个交易日 · 按金额排，百分比为占该板块 ETF 总规模比例、只作参考；规模小于 50 亿的小行业不进榜；行业按申万一级大类（米色底）+缩进概念细分，与东财主力口径统一，大类已含细分、两行不能相加，合计只加大类；PCB/MLCC/物理AI/算力租赁/脑机接口/CRO 没有对应 ETF，只在东财口径单列，不硬凑；纺织服饰/轻工制造/商贸零售/综合/美容护理/非银金融等大类无对应ETF（或规模太小），不在此榜（券商为非银金融细分单列）；大消费/金融科技不是申万一级，归「其他维度」 · 点一行看它每天的进出 · <a href="javascript:void 0" id="secAll">${all?"只看前 8":"看全部"}</a>${Q.cover<.95?" · 历史还在补，近 3 个月可能不全":""}</p>`;
+          +`<p class="note" style="margin:6px 0 0">${Q.date} · "近 1 周" = 最近 5 个交易日 · 按金额排，百分比为占该板块 ETF 总规模比例、只作参考；规模小于 50 亿的小行业不进榜；行业按申万一级大类（米色底）+缩进概念细分，与东财主力口径统一，大类已含细分、两行不能相加，合计只加大类；PCB/MLCC/物理AI/算力租赁/脑机接口/CRO 没有对应 ETF，灰字行带的是东财主力口径金额（今日/5日，与下方行业主力块同一份数据），不进 ETF 榜排序和合计、不能和 ETF 份额数相加；纺织服饰/轻工制造/商贸零售/综合/美容护理/非银金融等大类无对应ETF（或规模太小），不在此榜（券商为非银金融细分单列）；大消费/金融科技不是申万一级，归「其他维度」 · 点一行看它每天的进出 · <a href="javascript:void 0" id="secAll">${all?"只看前 8":"看全部"}</a>${Q.cover<.95?" · 历史还在补，近 3 个月可能不全":""}</p>`;
         $("secAll").onclick=()=>{all=!all;paint()};
         box.querySelectorAll("[data-sf]").forEach(el=>el.onclick=()=>{const sel=$("sfSel");sel.value=el.dataset.sf;sel.dispatchEvent(new Event("change"));$("sfSec").scrollIntoView({behavior:"smooth",block:"start"})})};
       paint();sfChart(Q);
