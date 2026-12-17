@@ -236,6 +236,10 @@ def main():
                     __import__("divflow").run()
         except Exception as e:  # noqa: BLE001
             print("红利 ETF 补数失败：", e)
+        try:   # 行业资金逐日留档：没变化的日子（周末等）也自愈补缺
+            __import__("live").run_hist()
+        except Exception as e:  # noqa: BLE001
+            print("行业资金留档失败：", e)
         try:   # 行业 ETF 历史也一样
             with open(os.path.join(ROOT, "data", "secflow.json"), encoding="utf-8") as fh:
                 if json.load(fh).get("cover", 1) < 0.95:
@@ -278,6 +282,7 @@ def main():
         ("我的基金", lambda: __import__("myfunds").run()),     # 要读 temp.json 和各页签结果，放最后
         ("关键指标", lambda: __import__("keyind").run()),     # 汇总各页签结果，放最后
         ("大方向 / 宽基加大暂停（实验）", lambda: __import__("overall").run()),  # 要读 temp / hs300 / ntfstage / divflow
+        ("行业资金逐日留档", lambda: __import__("live").run_hist()),  # 收盘后写当天值+自愈补缺，update.yml git add data/ 一并提交
     ]
     for name, job in jobs:
         try:
