@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18 00:45",
+ "updated": "2026-12-18 01:53",
  "ok": true,
  "items": {
   "cyb50": {
@@ -204,13 +204,11 @@
   },
   "mkt_amt": {
    "name": "两市成交额",
-   "source": "腾讯（当天）",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-17",
    "days": 4118,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 1,
    "ref": true
   },
@@ -266,11 +264,13 @@
   },
   "sz159919": {
    "name": "嘉实沪深300ETF 份额",
-   "source": "深交所日频",
+   "source": "深交所当前",
    "mode": "增量",
    "last": "2026-12-16",
    "days": 2885,
-   "failed": [],
+   "failed": [
+    "深交所日频：ConnectionError HTTPSConnectionPool(host='www.szse.cn', port=443): Read time"
+   ],
    "stale_days": 2,
    "ref": true
   },
