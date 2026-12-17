@@ -10,6 +10,7 @@ import datetime as dt
 import json
 import os
 import time
+import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 import sources as S
@@ -87,6 +88,51 @@ GROUPS = [  # 先匹配到的算（顺序有讲究：港股最先，"港股通�
     ("中证500", ("中证500", "500ETF")),
     ("上证50", ("上证50", "50ETF")),
 ]
+CONCEPTS = {"CPO": "BK1128", "PCB": "BK0877", "MLCC": "BK0890", "物理AI": "BK1793",
+            "算力租赁": "BK1792", "脑机接口": "BK0706", "CRO": "BK0899"}   # 2026-12-17 无对应 ETF 的概念细分，东财主力口径（编号已核实），只进板块进出图 series，不进 ETF 份额榜
+
+
+def concept_series(days):
+    """概念板块逐日主力净流入（东财 fflow/daykline，收盘值）+ 板块收盘走势。
+    接口最多给 120 个交易日（物理AI/算力租赁 2026-11-13 才有，只有 24 天），
+    对齐到 series 日期轴，之前填 None；取不到的概念返回 None，调用方沿用上次数据。"""
+    ix = {d: i for i, d in enumerate(days)}
+    out = {}
+    for name, bk in CONCEPTS.items():
+        q = urllib.parse.urlencode({"secid": "90." + bk, "klt": "101", "lmt": "120",
+                                    "fields1": "f1,f2,f3,f7", "fields2": "f51,f52,f62",
+                                    "ut": "b2884a393a59ad64002292a3e90d46a5"})
+        kl = []
+        for h in ("push2his", "82.push2his", "91.push2his", "63.push2his", "33.push2his", "push2delay"):
+            try:
+                j = json.loads(S.http(f"https://{h}.eastmoney.com/api/qt/stock/fflow/daykline/get?" + q,
+                                      "https://data.eastmoney.com/", tries=1, timeout=15))
+                kl = (j.get("data") or {}).get("klines") or []
+                if kl:
+                    break
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(1)
+        if not kl:
+            print("  概念", name, bk, "取不到，沿用上次")
+            continue
+        flow, px, base = [None] * len(days), [None] * len(days), None
+        for x in kl:
+            d, v, c = x.split(",")[:3]
+            if d not in ix:
+                continue
+            flow[ix[d]] = round(float(v) / 1e8, 1)
+            if base is None and float(c):
+                base = float(c)
+            if base:
+                px[ix[d]] = round(float(c) / base * 100, 2)
+        out[name] = {"kind": "概念（东财主力）", "f": flow, "s": [0] * len(days), "p": px}
+        got = [d for d in days if flow[ix[d]] is not None]
+        print(f"  概念 {name}：{len(got)} 天（{got[0]} ~ {got[-1]}）" if got else f"  概念 {name}：无对齐数据")
+        time.sleep(0.3)
+    return out
+
+
 BROAD = {"科创创业", "沪深300", "上证50", "中证500", "中证1000", "A500", "A50", "科创50", "创业板"}
 
 
@@ -310,13 +356,27 @@ def run():
             r[k], r[k + "p"] = win(g, w)
         rows.append(r)
     rows.sort(key=lambda r: -r["w4p"])
+    # 概念细分（东财主力口径）并入 series 供板块进出图下拉；取不到时沿用上次 secflow.json 里的
+    concepts = {} if os.environ.get("NO_FETCH") else concept_series(days[:i + 1])
+    try:
+        prev_g = (json.load(open(OUT, encoding="utf-8")).get("series") or {}).get("g") or {}
+    except Exception:  # noqa: BLE001
+        prev_g = {}
+    for name in CONCEPTS:
+        if name not in concepts and prev_g.get(name, {}).get("kind") == "概念（东财主力）":
+            old = prev_g[name]
+            pad = (i + 1) - len(old.get("f") or [])
+            concepts[name] = {"kind": old["kind"],
+                              "f": (old["f"] + [None] * pad)[:i + 1] if pad >= 0 else old["f"][:i + 1],
+                              "s": [0] * (i + 1),
+                              "p": (old["p"] + [None] * pad)[:i + 1] if pad >= 0 else old["p"][:i + 1]}
     cover = len([d for d in days if d in set(Z.get("sse_days", []))]) / max(1, len(S._wdays(SINCE)))
     data = {"updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
             "date": days[i] if days else None, "rows": rows, "cover": round(cover, 2), "since": SINCE,
             # 每天的明细（资金页图用）：f = 净流入（亿元），s = 规模（亿元），p = 板块走势（起点 100）
-            "series": {"dates": days[:i + 1], "g": {g: {"kind": "宽基" if g in BROAD else "红利" if g in ("红利", "红利低波") else g if g == "黄金" else "港股" if g in ("恒生科技", "港股医药", "港股红利", "港股金融", "港股其他") else "海外" if g in ("纳指", "日经", "亚太") else "行业",
+            "series": {"dates": days[:i + 1], "g": {**{g: {"kind": "宽基" if g in BROAD else "红利" if g in ("红利", "红利低波") else g if g == "黄金" else "港股" if g in ("恒生科技", "港股医药", "港股红利", "港股金融", "港股其他") else "海外" if g in ("纳指", "日经", "亚太") else "行业",
                                                        "f": [round(x, 1) for x in G[g]["flow"][:i + 1]], "s": [round(x) for x in G[g]["size"][:i + 1]],
-                                                       "p": G[g]["px"][:i + 1]} for g in G if G[g]["size"][i]}}}
+                                                       "p": G[g]["px"][:i + 1]} for g in G if G[g]["size"][i]}, **concepts}}}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
     top3 = "、".join(f"{r['name']} {r['w4p']:+.1f}%" for r in rows[:3])

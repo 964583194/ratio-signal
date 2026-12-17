@@ -304,7 +304,7 @@
   <details class="sub"><summary>怎么算的 ▾</summary><p class="note">上交所、深交所 ETF 每天份额 × 净值 = 净流入。按名字分成宽基 8 类、红利、行业 20 类（港股、海外、债券、货币不算），每类取最大的 5 只；宽基与行业分开、都按金额排（条长短也是金额），百分比为占规模比例、只作参考；规模小于 50 亿的小行业不进榜。宽基大额流入提醒：六大宽基近1周净申购合计超 200 亿，或单个宽基近1周金额≥50亿且占规模超 5% 时在资金页顶部亮红框（2025-06 以来回放约 9 段、两成交易日）。只作参考，不改任何买卖。</p></details>
 </section>
 <section class="panel" id="sfSec" hidden><h2>板块每天进出多少 <span class="exptag">实验</span></h2>
-  <p class="note" style="margin:0 0 6px">柱子 = 净流入（亿元，红进绿出），线 = 这个板块 ETF 的走势（右轴，起点 100）。点图看当天数字。</p>
+  <p class="note" style="margin:0 0 6px">柱子 = 净流入（亿元，红进绿出），线 = 板块走势（右轴，起点 100）。下拉分两种口径：宽基/行业等是 ETF 份额净申购；「概念（东财主力）」是东方财富主力净额估算（CPO、PCB、物理AI 等无对应 ETF 的概念），两种口径不能直接比大小、不能相加。点图看当天数字。</p>
   <div style="margin:0 0 8px"><select id="sfSel" style="font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)"><optgroup label="合计"><option value="宽基" selected>宽基合计</option><option value="行业">行业合计</option><option value="港股">港股合计</option><option value="海外">海外合计</option></optgroup></select></div>
   <div class="ranges" role="group" aria-label="按周还是按天" data-for="sfG"><button type="button" data-g="w" aria-pressed="true">每周</button><button type="button" data-g="d">每天</button></div>
   <div class="ranges" role="group" aria-label="时间范围" data-for="sfChart"><button type="button" data-r="60">3个月</button><button type="button" data-r="125">半年</button><button type="button" data-r="0" aria-pressed="true">全部</button></div>
@@ -1312,23 +1312,23 @@ function loadOverall(){
 // 板块每天进出（实验，data/secflow.json 的 series）：和国家队那张图一样，横轴日期、柱子净流入，线是板块走势
 function sfChart(Q){const X=Q.series;if(!X||!X.dates)return;$("sfSec").hidden=false;
   const D=X.dates,N=D.length,G=X.g,names=Object.keys(G);let pick="宽基",gm="w",rg=0;
-  const sel=$("sfSel");if(!sel.__on){sel.innerHTML+=["宽基","红利","黄金","港股","海外","行业"].map(k=>`<optgroup label="${k}">`+names.filter(n=>G[n].kind===k).map(n=>`<option>${n}</option>`).join("")+"</optgroup>").join("")}
+  const sel=$("sfSel");if(!sel.__on){sel.innerHTML+=["宽基","红利","黄金","港股","海外","行业","概念（东财主力）"].map(k=>`<optgroup label="${k}">`+names.filter(n=>G[n].kind===k).map(n=>`<option>${n}</option>`).join("")+"</optgroup>").join("")}
   // 合计：几类加起来；走势按规模加权
   const SUB=["机器人","半导体","创新药","商业航天","软件服务","黄金股"];   // 细分已含在大类（含…）里，合计时剔除防重复计算（2026-12-17统一口径）
   const agg=k=>{const ms=names.filter(n=>G[n].kind===k&&!SUB.includes(n));const f=D.map((_,i)=>ms.reduce((p,n)=>p+(G[n].f[i]||0),0)),sz=D.map((_,i)=>ms.reduce((p,n)=>p+(G[n].s[i]||0),0));
     const p=[100];for(let i=1;i<N;i++){let a=0,w=0;ms.forEach(n=>{const g=G[n];if(g.p[i]&&g.p[i-1]&&g.s[i-1]){a+=g.s[i-1]*(g.p[i]/g.p[i-1]-1);w+=g.s[i-1]}});p.push(p[i-1]*(1+(w?a/w:0)))}
     return {f,s:sz,p,name:k+(k==="红利"||k==="黄金"?"":"合计")+(ms.length>1?`（${ms.length} 类）`:"")}};
   const wk=d=>{const x=new Date(d+"T00:00:00");x.setDate(x.getDate()-((x.getDay()+6)%7));return x.toISOString().slice(0,10)};
-  const draw=()=>{const g=G[pick]?{...G[pick],name:pick}:agg(pick);
+  const draw=()=>{const g=G[pick]?{...G[pick],name:pick}:agg(pick);const isC=g.kind==="概念（东财主力）";
     const F=gm==="w"?(()=>{const W=Array(N).fill(null);let a=0;for(let i=0;i<N;i++){a+=g.f[i]||0;if((N-1-i)%5===0){W[i]=Math.round(a*10)/10;a=0}}return W})():g.f.map(v=>v?v:null);   // 每 5 个交易日一根，从最新一天往前切，最后一根 = 排行里的"近1周"
-    const k=rg?Math.max(0,N-rg):0,ds=D.slice(k),fv=F.slice(k),pv=g.p.slice(k).map(v=>v==null?null:Math.round(v/g.p[k]*1000)/10),sv=g.s.slice(k);
+    const k=rg?Math.max(0,N-rg):0,ds=D.slice(k),fv=F.slice(k),pb=g.p.slice(k).find(v=>v!=null),pv=g.p.slice(k).map(v=>v==null||!pb?null:Math.round(v/pb*1000)/10),sv=g.s.slice(k);
     const mx=Math.max(...fv.filter(v=>v!=null).map(Math.abs),1),st=niceStep(mx*1.6),lt=[];for(let v=-Math.ceil(mx/st)*st;v<=mx+st/2;v+=st)lt.push(+v.toFixed(6));
-    $("sfT").textContent=`${g.name} · ${gm==="w"?"每周":"每天"}净流入`;
+    $("sfT").textContent=`${g.name} · ${gm==="w"?"每周":"每天"}${isC?"主力净额（东财口径）":"净流入"}`;
     DualChart($("sfChart"),{W:720,H:240,dates:ds,leftRange:[lt[0],lt[lt.length-1]],leftTicks:lt,leftFmt:v=>Math.round(v).toLocaleString(),left:[],
       bars:{v:fv,pos:"var(--mark)",neg:"var(--grow)",w:gm==="w"?4:1},right:{v:pv,c:"var(--ink)",fmt:v=>Math.round(v)},
       tip:i=>{let j=i;if(gm==="w")while(j<ds.length-1&&fv[j]==null)j++;const v=fv[j];
-        return `${ds[i]}${gm==="w"?` 这 5 个交易日（${ds[Math.max(0,j-4)].slice(5)} ~ ${ds[j].slice(5)}）`:""}<br>${g.name}净流入 <b style="color:${(v||0)>=0?"var(--mark)":"var(--grow)"}">${v==null?"0 或没数":(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v).toLocaleString())+" 亿"}</b>${v!=null&&sv[i]?`（占规模 ${(v/sv[i]*100).toFixed(1)}%）`:""}<br>规模 ${Math.round(sv[i]).toLocaleString()} 亿 · 走势 ${pv[i]??"—"}`}});
-    const tot=fv.reduce((p,q)=>p+(q||0),0);$("sfNote").textContent=`这段时间合计 ${tot>0?"+":""}${Math.round(tot).toLocaleString()} 亿，走势 ${pv[pv.length-1]>100?"+":""}${(pv[pv.length-1]-100).toFixed(1)}%。`+(gm==="w"?` 每根柱子 = 5 个交易日，从最新一天往前切，最后一根就是上面排行里的"近1周"。`:"")+(Q.cover<.95?` 上交所历史还在补（${Math.round(Q.cover*100)}%），没补的那几天的进出算在下一个有数的日子里。`:"")};
+        return `${ds[i]}${gm==="w"?` 这 5 个交易日（${ds[Math.max(0,j-4)].slice(5)} ~ ${ds[j].slice(5)}）`:""}<br>${g.name}净流入 <b style="color:${(v||0)>=0?"var(--mark)":"var(--grow)"}">${v==null?"0 或没数":(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v).toLocaleString())+" 亿"}</b>${v!=null&&sv[i]?`（占规模 ${(v/sv[i]*100).toFixed(1)}%）`:""}${isC?"":"<br>规模 "+Math.round(sv[i]).toLocaleString()+" 亿"} · 走势 ${pv[i]??"—"}`}});
+    const tot=fv.reduce((p,q)=>p+(q||0),0);$("sfNote").textContent=`这段时间合计 ${tot>0?"+":""}${Math.round(tot).toLocaleString()} 亿，走势 ${pv[pv.length-1]==null?"—":(pv[pv.length-1]>100?"+":"")+(pv[pv.length-1]-100).toFixed(1)+"%"}。`+(gm==="w"?(isC?` 每根柱子 = 5 个交易日，从最新一天往前切。`:` 每根柱子 = 5 个交易日，从最新一天往前切，最后一根就是上面排行里的"近1周"。`):"")+(isC?" 东财主力口径，历史最多 120 个交易日（物理AI/算力租赁 2026-11-13 起才有），和 ETF 份额口径不能直接比大小。":Q.cover<.95?` 上交所历史还在补（${Math.round(Q.cover*100)}%），没补的那几天的进出算在下一个有数的日子里。`:"")};
   const bars=[["sfG","g",x=>{gm=x;if(x==="d"&&!rg){rg=60;document.querySelectorAll('.ranges[data-for="sfChart"] button').forEach(b=>b.setAttribute("aria-pressed",b.dataset.r==="60"))}}],["sfChart","r",x=>rg=+x]];
   if(!sel.__on){sel.__on=1;bars.forEach(([id,at,set])=>{const bar=document.querySelector(`.ranges[data-for="${id}"]`);bar.querySelectorAll("button[data-"+at+"]").forEach(b=>b.addEventListener("click",()=>{bar.querySelectorAll("button[data-"+at+"]").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));set(b.dataset[at]);draw()}))});
     sel.addEventListener("change",()=>{if(!sel.value)return;pick=sel.value;document.querySelectorAll('.ranges[data-for="sfK"] button').forEach(b=>b.setAttribute("aria-pressed","false"));draw()});addEventListener("resize",draw)}
