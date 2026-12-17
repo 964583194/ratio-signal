@@ -2,7 +2,7 @@
 :root{
   --bg:#eef1f3; --panel:#ffffff; --ink:#1b2430; --muted:#5d6876; --line:#d5dbe1;
   --grow:#2f8f5b; --grow-soft:#dcefe3; --div:#c98a12; --div-soft:#fbeec8; --mid:#e6e9ec; --mark:#c8372d; --mark-soft:#f7dcd8; --y1:#fdf3d6; --y2:#f8e39a; --y3:#efc95a;
-  --dark:#18202a; --dark-fg:#e9edf1;
+  --dark:#18202a; --dark-fg:#e9edf1; --parent:#f7f5ee; --alert-bg:#fdf0ef; --blue:#3b6fb6;
   --f-display:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC","SimSun",serif;
   --f-body:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
   --f-num:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
@@ -11,7 +11,7 @@
 @media (prefers-color-scheme:dark){:root{
   --bg:#11161c; --panel:#19212a; --ink:#e7ecf1; --muted:#99a5b2; --line:#2c3743;
   --grow:#4cbf80; --grow-soft:#173326; --div:#e6a93a; --div-soft:#3a2d12; --mid:#252f3a; --mark:#ff6a5e; --mark-soft:#3e1f1c; --y1:#2e2a1a; --y2:#4a3f17; --y3:#665216;
-  --dark:#0b0f14; --dark-fg:#e9edf1; color-scheme:dark}}
+  --dark:#0b0f14; --dark-fg:#e9edf1; --parent:#2e2b1e; --alert-bg:#3e1f1c; --blue:#6ea8e0; color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -240,3 +240,10 @@ details.sub{margin-top:10px}details.sub>summary{cursor:pointer;font-size:13px;co
 .srcb.em{background:#fdeeda;color:#b35c00;border:1px solid #f0c48a}
 .srcb.etf{background:#e2f2e6;color:#1e7a3c;border:1px solid #a9d8b8}
 .srcb.idx{background:var(--mark-soft);color:var(--mark);border:1px solid color-mix(in srgb,var(--mark) 40%,transparent)}
+
+/* 深色模式：口径徽标改深底亮字；绿/红实底徽标改深字保对比度（浅色模式不变） */
+@media (prefers-color-scheme:dark){
+.srcb.em{background:#3a2d12;color:#f0b269;border-color:#6b5322}
+.srcb.etf{background:#173326;color:#6fd598;border-color:#2c5c40}
+.lv.c2,.lv.d2,.lv.g2,.lv.r2,.chip.s,.seg.r,.t-max,.vz-good,.vz-bad,.zc0,.z-s .action{color:#10161d}
+}

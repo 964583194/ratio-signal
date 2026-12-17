@@ -296,7 +296,7 @@
   <p class="note" style="margin:0 0 8px">每行小条从左到右是近5个交易日的收盘值：红条向右=流入，绿条向左=流出，条越长金额越大。按申万一级大类分组（与上面一块同序）：流入/流出靠前的大类各8个，概念细分缩进跟随大类（与大类重叠不能相加，合计只加一级）；每天收盘后自动更新，某天漏了下次自动补齐，5日合计与上面东方财富5日累计同一口径。</p>
   <div id="flowHistBody"></div>
 </section>
-<section class="panel" id="broadAlert" hidden style="border:2px solid var(--mark);background:#fdf0ef"><h2 style="color:var(--mark);margin:0 0 6px">⚠ 宽基大额流入 <span class="srcb idx">指数维度 · ETF份额</span></h2><div id="broadAlertBody"></div></section>
+<section class="panel" id="broadAlert" hidden style="border:2px solid var(--mark);background:var(--alert-bg)"><h2 style="color:var(--mark);margin:0 0 6px">⚠ 宽基大额流入 <span class="srcb idx">指数维度 · ETF份额</span></h2><div id="broadAlertBody"></div></section>
 <section class="panel"><h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>钱流到哪个板块 <span class="srcb etf">ETF份额</span> <span class="exptag">实验</span></span><button type="button" class="bigbtn" id="secBig">⤢ 横屏看大图</button></h2>
   <p class="concl" id="secNow"></p>
   <div class="ranges" role="group" aria-label="看多久" data-for="secW"><button type="button" data-w="w1">近1周</button><button type="button" data-w="w4" aria-pressed="true">近4周</button><button type="button" data-w="w13">近3个月</button></div>
@@ -1090,7 +1090,7 @@ function loadPlan(){
 }
 // 国家队三层图：沪深300 / 买得快不快（加速度排名）/ 每天净买入（亿元）。S 行：[日期, 加速度, 排名, 20日, 沪深300, 当天净申购]
 // 7 个指数归成 3 类再叠，颜色少、好看懂；点某一天再看 7 个指数的明细
-const GGRP=[["大盘","#2f8f5b",["沪深300","上证50","A500"]],["成长","#3b6fb6",["创业板","科创50"]],["中小盘","#c98a12",["中证500","中证1000"]]];
+const GGRP=[["大盘","#2f8f5b",["沪深300","上证50","A500"]],["成长","var(--blue)",["创业板","科创50"]],["中小盘","#c98a12",["中证500","中证1000"]]];
 // 国家队综合判断：买得多不多（近 20 天 ±2‰）× 手里有多少（近一年排名 ≥80 重仓、≤20 轻仓）× 市场在高位还是低位。回测 2023 年起，看之后的沪深300
 function ntfJudgeCalc(S,E,TT){
   const r=S.filter(x=>x.length>6&&x[6]).pop(),e=E&&E.latest,z=TT&&TT.latest.z;if(!r||!e||z==null)return null;
@@ -1197,7 +1197,7 @@ function ntf3(S,G,E,TT,V,GX){
     // ② 买得多不多：近 20 日净买入 ÷ 沪深300 市值（‰），就是加仓规则"集中大买"用的那个数；短时间集中买入时这条线会冲上去
     // ② 三选一：买得多不多（近 20 天占市值 ‰，加仓规则用这个）/ 手里有多少（ETF 占沪深300 市值 %）/ 和一年比（占比在近一年排第几）
     // ② 买得多不多（一直显示，加仓规则看这个）；③ 手里有多少 / 和一年比（二选一）
-    const mid=(m2,T2,no)=>{let mv,lo2,hi2,ticks2,title2,band2=null,unit2,c2="#3b6fb6";
+    const mid=(m2,T2,no)=>{let mv,lo2,hi2,ticks2,title2,band2=null,unit2,c2="var(--blue)";
     if(!HS&&m2==="pos"){mv=R.map(r=>gx.s[GK(r)]||null);const vs=mv.filter(v=>v!=null);lo2=0;hi2=niceStep(Math.max(...vs))*Math.ceil(Math.max(...vs)/niceStep(Math.max(...vs)));ticks2=[0,hi2/2,hi2];
       title2=no+` 手里有多少：${IX} 国家队 ETF 规模（亿元）`;unit2=v=>Math.round(v).toLocaleString()+"亿";c2="var(--grow)"}
     else if(!HS&&m2==="rank"){mv=R.map(r=>GR[IX][GK(r)]);lo2=0;hi2=100;ticks2=[20,50,80];band2=[[80,100,"var(--grow)"],[0,20,"var(--mark)"]];
@@ -1427,7 +1427,7 @@ const LIVE=(()=>{let n=0,timer=null,avg=null,avgDay="";const bj=t=>new Date((t||
     const R=R0.slice().sort((a,b)=>b[kv]-a[kv]),PARV=Object.values(PAR),sum=R.filter(r=>SW1.includes(r.n)||PARV.includes(r.n)).reduce((p,r)=>p+r[kv],0),mx=Math.max(...R.map(r=>Math.abs(r[kv])),1);   // 合计只加31个申万一级，概念细分与一级重叠不重复计
     const tabs=`<div class="ranges" style="margin:0 0 6px">${[["","今日"],["5","5日"],["10","10日"]].map(([k,t])=>`<button data-sp="${k}" aria-pressed="${k===secP}">${t}</button>`).join("")}</div>`;
     const hd=`<div style="display:flex;gap:6px;font-size:12px;color:var(--muted);margin:4px 0 0"><span style="width:10em;flex:none">分类</span><span style="flex:1"></span><span style="width:4.6em;text-align:right">主力净额</span><span style="width:3.8em;text-align:right">涨跌</span></div>`;
-    const bar=(r,child)=>{const v=r[kv],c=r[kc];return `<div style="display:flex;align-items:center;gap:6px;margin:2px 0;font-size:13px;${child?"padding-left:1.6em;color:var(--muted)":"background:#f7f5ee;border-radius:3px;padding:1px 2px;font-weight:600"}"><span style="width:${child?"8.4em":"10em"};flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.n}</span><span style="flex:1;height:10px;background:color-mix(in srgb,var(--div) 40%,transparent);border-radius:2px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.abs(v)/mx*100}%;background:${v>=0?"var(--mark)":"var(--grow)"};border-radius:2px"></i></span><b style="width:4.6em;text-align:right;color:${v>=0?"var(--mark)":"var(--grow)"}">${yi(v)} 亿</b><span style="width:3.8em;text-align:right;color:${c==null?"var(--muted)":+c>=0?"var(--mark)":"var(--grow)"}">${c==null?"—":(+c>=0?"+":"")+(+c).toFixed(2)+"%"}</span></div>`};
+    const bar=(r,child)=>{const v=r[kv],c=r[kc];return `<div style="display:flex;align-items:center;gap:6px;margin:2px 0;font-size:13px;${child?"padding-left:1.6em;color:var(--muted)":"background:var(--parent);border-radius:3px;padding:1px 2px;font-weight:600"}"><span style="width:${child?"8.4em":"10em"};flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.n}</span><span style="flex:1;height:10px;background:color-mix(in srgb,var(--div) 40%,transparent);border-radius:2px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.abs(v)/mx*100}%;background:${v>=0?"var(--mark)":"var(--grow)"};border-radius:2px"></i></span><b style="width:4.6em;text-align:right;color:${v>=0?"var(--mark)":"var(--grow)"}">${yi(v)} 亿</b><span style="width:3.8em;text-align:right;color:${c==null?"var(--muted)":+c>=0?"var(--mark)":"var(--grow)"}">${c==null?"—":(+c>=0?"+":"")+(+c).toFixed(2)+"%"}</span></div>`};
     if(!R.length){es.innerHTML=tabs+`<p class="note">${kl}的数这次没取到（服务器快照只有今日），等手机直接取到东方财富再看</p>`;bindSec();return}
     const B=(D.broad||[]).filter(r=>typeof r[kv]==="number").sort((a,b)=>b[kv]-a[kv]),bmx=Math.max(...B.map(r=>Math.abs(r[kv])),1);
     const bbar=r=>{const v=r[kv],c=r[kc];return `<div style="display:flex;align-items:center;gap:6px;margin:2px 0;font-size:13px"><span style="width:5.5em;flex:none;white-space:nowrap">${r.n}</span><span style="flex:1;height:10px;background:color-mix(in srgb,var(--div) 40%,transparent);border-radius:2px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.abs(v)/bmx*100}%;background:${v>=0?"var(--mark)":"var(--grow)"};border-radius:2px"></i></span><b style="width:4.6em;text-align:right;color:${v>=0?"var(--mark)":"var(--grow)"}">${yi(v)} 亿</b><span style="width:3.8em;text-align:right;color:${c==null?"var(--muted)":+c>=0?"var(--mark)":"var(--grow)"}">${c==null?"—":(+c>=0?"+":"")+(+c).toFixed(2)+"%"}</span></div>`};
@@ -1459,7 +1459,7 @@ function loadFlow(){
       const bars=n=>`<div style="display:flex;gap:3px;align-items:center">${days.map(d=>{const v=d.sec[n]||0,w=Math.max(3,Math.min(46,Math.abs(v)/mx*46));
         return `<div title="${d.date} ${v>0?"+":""}${v}亿" style="width:48px;display:flex;justify-content:${v>0?"flex-start":"flex-end"};background:var(--mid);border-radius:3px;height:14px"><div style="width:${w}px;background:${v>0?"var(--mark)":"var(--grow)"};border-radius:3px"></div></div>`}).join("")}</div>`;
       const rows=show.map(n=>{const tot=days.reduce((a,d)=>a+(d.sec[n]||0),0);
-        const child=childSet.has(n);return `<tr><td style="white-space:nowrap;${child?"padding-left:1.6em;color:var(--muted)":"font-weight:600;background:#f7f5ee"}">${child?"└ ":""}${n}</td><td>${bars(n)}</td><td class="r num" style="font-weight:700;color:${tot>0?"var(--mark)":"var(--grow)"}">${tot>0?"+":""}${Math.round(tot)}亿</td></tr>`}).join("");
+        const child=childSet.has(n);return `<tr><td style="white-space:nowrap;${child?"padding-left:1.6em;color:var(--muted)":"font-weight:600;background:var(--parent)"}">${child?"└ ":""}${n}</td><td>${bars(n)}</td><td class="r num" style="font-weight:700;color:${tot>0?"var(--mark)":"var(--grow)"}">${tot>0?"+":""}${Math.round(tot)}亿</td></tr>`}).join("");
       $("flowHistBody").innerHTML=`<div class="scroll"><table><thead><tr><th>行业</th><th>${days[0].date.slice(5)} → ${days[days.length-1].date.slice(5)}</th><th class="r">${days.length}日合计</th></tr></thead><tbody>${rows}</tbody></table></div>`;});
   if(!$("etfh"))getJ("hs300.json").then(d=>loadEtf300($("viewF"),d&&d.latest));   // 国家队资金（集中大买、分指数等）放在资金页最下面
   getJ("overall.json").then(O=>{if(!O)return;
@@ -1499,7 +1499,7 @@ function loadFlow(){
         const out=R.filter(r=>(r.kind==="宽基"||r.size>=50)&&r[w]<0).reverse().slice(0,n),L={w1:"近 1 周",w4:"近 4 周",w13:"近 3 个月"}[w];
         const row=(r,child)=>{const v=r[w+"p"],a=r[w],wd=Math.max(2,Math.abs(a)/mx*100),c=a>=0?"var(--mark)":"var(--grow)";
           const parN=Object.keys(ECH).find(p=>ECH[p].includes(r.name));
-          return `<div data-sf="${r.name}" style="display:grid;grid-template-columns:10.4em 1fr 4.4em 5.8em;gap:6px;align-items:center;font-size:13px;padding:3px 0;cursor:pointer;${child?"color:var(--muted)":"background:#f7f5ee;border-radius:3px;font-weight:600"}" title="${r.etfs.join("、")}">
+          return `<div data-sf="${r.name}" style="display:grid;grid-template-columns:10.4em 1fr 4.4em 5.8em;gap:6px;align-items:center;font-size:13px;padding:3px 0;cursor:pointer;${child?"color:var(--muted)":"background:var(--parent);border-radius:3px;font-weight:600"}" title="${r.etfs.join("、")}">
             <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${child?"padding-left:1.4em":""}">${child?"└ ":""}${disp(r.name)} <small style="color:var(--muted);font-weight:400">${child&&parN?disp(parN).replace(/（.*）/,""):OTHER.includes(r.name)?"其他":r.kind}</small></span>
             <span style="height:10px;background:color-mix(in srgb,var(--div) 30%,transparent);border-radius:3px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${wd}%;background:${c};border-radius:3px"></i></span>
             <b class="num" style="text-align:right;color:${c}">${a>0?"+":""}${Math.round(a).toLocaleString()} 亿</b><span class="num" style="text-align:right;color:var(--muted)">${v>0?"+":""}${v.toFixed(1)}%</span></div>`};
@@ -2014,7 +2014,7 @@ function rotAll(root,key){return Promise.all([getJ("ratio.json"),getJ("kc.json")
   stackChart({id,title:"轮动一图看懂",dates:D,layers:[
     {t:"创业板信号值和买卖线",h:150,vs:lines(C),fmt:v=>v.toFixed(3)},
     {t:"科创板信号值和买卖线（2020 起）",h:150,vs:lines(K),fmt:v=>v.toFixed(3)},
-    {t:"离中位数多远（%，<0 在买入区；黑 = 创业板，蓝 = 科创板）",h:100,vs:[{v:C.dist,c:"var(--ink)",w:1.8},{v:K.dist,c:"#3b6fb6",w:1.8}],lines:[[0,"var(--muted)"]],fmt:pctf},
+    {t:"离中位数多远（%，<0 在买入区；黑 = 创业板，蓝 = 科创板）",h:100,vs:[{v:C.dist,c:"var(--ink)",w:1.8},{v:K.dist,c:"var(--blue)",w:1.8}],lines:[[0,"var(--muted)"]],fmt:pctf},
     flowLayer(Q,D,["创业板"],"创业板 ETF 每天净申购",70),flowLayer(Q,D,["科创50"],"科创50 ETF 每天净申购",70)],
     tip:i=>`<b>${D[i]}</b>：创业板 <b>${C.V[i]!=null?C.V[i].toFixed(4):"—"}</b> → ${zone(C.V[i],C.T[i])}${C.dist[i]!=null?`（离中位数 ${pctf(C.dist[i])}）`:""}<br>科创板 <b>${K.V[i]!=null?K.V[i].toFixed(4):"—"}</b> → ${zone(K.V[i],K.T[i])}${K.dist[i]!=null?`（离中位数 ${pctf(K.dist[i])}）`:""}`})})}
 function broadAll(root,key){return Promise.all([getJ("a500.json"),getJ("hs300.json"),getJ("etf300.json"),secQ(),getJ("zz1000.json")]).then(([A,H,E,Q,Z])=>{if(!H||!H.series)return;
@@ -2023,9 +2023,9 @@ function broadAll(root,key){return Promise.all([getJ("a500.json"),getJ("hs300.js
   const id=mkAll(root,key,"宽基一图看懂（A500 + 沪深300 + 中证1000）","① 沪深300；② 便宜指数（黑 = 沪深300，蓝 = A500；≥80 3 倍、60~80 2 倍、40~60 1 倍、20~40 0.6 倍、<20 0.3 倍）；③ 股债利差（越高越便宜）；④ 离年线多远（黑 = 沪深300，蓝 = A500，绿 = 中证1000）；⑤ 国家队手里的量排位（2023 起，≤20 少、看国家队卖）。两个指数结论总是一样，买其中一个就行。");if(!id)return;
   stackChart({id,title:"宽基一图看懂",dates:D,layers:[
     {t:"沪深300（虚线是年线）",h:140,vs:[{v:g(PX),c:"var(--ink)",w:2},{v:(()=>{const P=g(PX);let l=null;const f=P.map(v=>(l=v??l));const m=ma250(f.map(v=>v??0));return m.map((v,i)=>P[i]==null||f.slice(0,i+1).filter(x=>x!=null).length<250?null:v)})(),c:"var(--muted)",w:1.4,dash:"5 4"}],fmt:v=>Math.round(v)},
-    {t:"便宜指数（0~100；黑 = 沪深300，蓝 = A500）",h:100,vs:[{v:g(CH),c:"var(--ink)",w:1.8},{v:g(CA),c:"#3b6fb6",w:1.8}],lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[40,"40"],[60,"60"],[80,"80"],[100,"100"]],bands:[[80,100,"var(--grow)","3 倍"],[0,20,"var(--mark)","0.3 倍"]],fmt:v=>Math.round(v)},
+    {t:"便宜指数（0~100；黑 = 沪深300，蓝 = A500）",h:100,vs:[{v:g(CH),c:"var(--ink)",w:1.8},{v:g(CA),c:"var(--blue)",w:1.8}],lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[40,"40"],[60,"60"],[80,"80"],[100,"100"]],bands:[[80,100,"var(--grow)","3 倍"],[0,20,"var(--mark)","0.3 倍"]],fmt:v=>Math.round(v)},
     {t:"股债利差（%，越高越便宜）",h:80,v:g(EP),c:"var(--grow)",fmt:v=>v.toFixed(1)},
-    {t:"离年线多远（%，0 线以上 = 在年线上方；黑 = 沪深300，蓝 = A500，绿 = 中证1000）",h:80,vs:[{v:g(DH),c:"var(--ink)",w:1.6},{v:g(DA),c:"#3b6fb6",w:1.6},{v:g(DZ),c:"var(--grow)",w:1.4}],lines:[[0,"var(--muted)"]],fmt:pctf},
+    {t:"离年线多远（%，0 线以上 = 在年线上方；黑 = 沪深300，蓝 = A500，绿 = 中证1000）",h:80,vs:[{v:g(DH),c:"var(--ink)",w:1.6},{v:g(DA),c:"var(--blue)",w:1.6},{v:g(DZ),c:"var(--grow)",w:1.4}],lines:[[0,"var(--muted)"]],fmt:pctf},
     {t:"国家队手里的量排位（0~100，≤20 少）",h:70,v:g(NT),c:"var(--ink)",lo:0,hi:100,ticks:[[0,"0"],[20,"20"],[40,"40"],[100,"100"]],lines:[[20,"var(--mark)"],[40,"var(--grow)"]],fmt:v=>Math.round(v)},
     flowLayer(Q,D,["沪深300","A500","中证1000"],"沪深300 + A500 + 中证1000 ETF 每天净申购")],
     tip:i=>{const t=D[i],f=(M,k)=>M[t]!=null?k(M[t]):"—";return `<b>${t}</b>：沪深300 <b>${f(PX,Math.round)}</b> · 利差 ${f(EP,v=>v.toFixed(2)+"%")}<br>便宜指数 沪深300 <b>${f(CH,Math.round)}</b> / A500 <b>${f(CA,Math.round)}</b> · 离年线 ${f(DH,pctf)} / ${f(DA,pctf)} / 中证1000 ${f(DZ,pctf)}${NT[t]!=null?`<br>国家队手里的量排位 ${Math.round(NT[t])}`:""}`}})})}
@@ -2176,7 +2176,7 @@ function divAll(d0){
       s+=`<text class="t" x="4" y="${T3[0]-10}">③ 每天买多少（元）：红柱 = 下单，蓝线 = 攒着</text>`;
       const st3=niceStep(bm);for(let v=0;v<bm;v+=st3){const y=yx(v,0,bm,T3);s+=ln(y,"var(--div)",.5)+tx(L-4,y+4,v.toLocaleString())}
       bv.forEach((v,i)=>{if(v>0){const y=yx(v,0,bm,T3);s+=`<rect x="${x(i)-bw/2}" width="${bw}" y="${y}" height="${yx(0,0,bm,T3)-y}" fill="var(--mark)" opacity=".8"/>`}});
-      s+=pl(ov,0,bm,T3,"#3b6fb6",1.6);
+      s+=pl(ov,0,bm,T3,"var(--blue)",1.6);
       // ④ 红利位置：股息率、利差在近 5 年的位置（每周一个点）
       const T4=P[3];s+=`<text class="t" x="4" y="${T4[0]-10}">④ 红利位置：近 5 年里排多少（≥60% 便宜）</text>`;
       {const y1=yx(1,0,1,T4),y0=yx(.6,0,1,T4);s+=`<rect x="${L}" width="${w}" y="${y1}" height="${y0-y1}" fill="var(--mark)" opacity=".08"/>`}
