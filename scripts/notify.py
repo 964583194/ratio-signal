@@ -407,6 +407,22 @@ def short(n):
 WEIGHTS = {"创业板轮动": 31.25, "科创板轮动": 18.75, "红利打分": 18.75, "黄金": 18.75, "A500 / 沪深300": 12.5}
 
 
+def broad_alert(d):
+    """宽基大额流入（实验）：六大宽基近1周净申购合计>200亿，或单个金额≥50亿且占规模>5%。只提醒，不改下单"""
+    six = ["沪深300", "上证50", "科创50", "创业板", "中证500", "中证1000"]
+    rows = [r for r in d.get("rows", []) if r.get("name") in six]
+    if not rows:
+        return "无数据", "宽基资金数据缺失", "照规则【实验，只提醒】", "flow"
+    tot1 = sum(r["w1"] for r in rows)
+    tot4 = sum(r["w4"] for r in rows)
+    top3 = sorted(rows, key=lambda r: -r["w1"])[:3]
+    hot = tot1 > 200 or any(r["w1"] >= 50 and r["w1p"] > 5 for r in rows)
+    now = (f"六大宽基近1周净申购 {tot1:+.0f} 亿（" + "、".join(f"{r['name']} {r['w1']:+.0f}亿" for r in top3)
+           + f"），近4周合计 {tot4:+.0f} 亿")
+    if hot:
+        return "大额流入", now, "宽基有大钱在进，托底扩散中；照规则分批跟，不额外追【实验，只提醒】", "flow"
+    return "正常", now, "宽基流入未到大额阈值，照规则【实验，只提醒】", "flow"
+
 def collect(prev):
     out = {}
     pairs = [("创业板轮动", "ratio.json", lambda d: rotation(d, "创业板50", "rotation")),
@@ -432,6 +448,7 @@ def collect(prev):
              ("宽基加大 / 暂停（实验）", "overall.json", kuanji_x),
              ("宽基卖出 · 看国家队（实验）", "overall.json", kj_ntsell),
              ("轮动大顶三项（实验）", "overall.json", top3_x),
+             ("宽基大额流入（实验）", "secflow.json", broad_alert),
              ("见顶信号灯", "topsig.json", topsig)]
     for name, f, fn in pairs:
         d = load(f)
