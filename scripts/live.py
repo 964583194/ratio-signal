@@ -88,6 +88,50 @@ def sina_sec():
     return out
 
 
+def _daykline(bk):
+    """东方财富逐日历史：{日期: 主力净流入亿元}（收盘值）。自愈补缺用。"""
+    q = urllib.parse.urlencode({"secid": "90." + bk, "klt": "101", "fields1": "f1,f2,f3,f7",
+                                "fields2": "f51,f52", "ut": "b2884a393a59ad64002292a3e90d46a5"})
+    last = None
+    for h in ("push2his", "82.push2his", "91.push2his", "63.push2his", "33.push2his", "push2delay"):
+        try:
+            j = json.loads(S.http(f"https://{h}.eastmoney.com/api/qt/stock/fflow/daykline/get?" + q,
+                                  "https://data.eastmoney.com/", tries=1, timeout=15))
+            kl = (j.get("data") or {}).get("klines") or []
+            if kl:
+                return {x.split(",")[0]: round(float(x.split(",")[1]) / 1e8, 2) for x in kl}
+            last = RuntimeError("逐日历史没有数据")
+        except Exception as e:  # noqa: BLE001
+            last = e
+        time.sleep(1)
+    raise last
+
+
+def _heal_hist(hist, today, include_today):
+    """用逐日历史接口补齐/校正最近30个交易日的收盘值（漏一天、或存的是盘中值，都在这里修好）。
+    只合并取到的行业，取不到的不动已有数据；返回补好的行业数。"""
+    codes = {PAR.get(n, n): bk for n, bk in SWC.items()}
+    codes.update({n: bk for bk, n in XB.items()})
+    by_date = {d["date"]: d for d in hist}
+    ok = 0
+    for name, bk in codes.items():
+        try:
+            series = _daykline(bk)
+        except Exception as e:  # noqa: BLE001
+            print("  自愈补缺取不到：", name, bk, e)
+            continue
+        ok += 1
+        for date, v in sorted(series.items())[-30:]:
+            if date > today or (date == today and not include_today):
+                continue
+            d = by_date.setdefault(date, {"date": date, "time": "收盘", "sec": {}})
+            d["sec"][name] = v
+            if date < today or include_today:
+                d["time"] = "收盘"
+        time.sleep(0.3)
+    return sorted(by_date.values(), key=lambda d: d["date"])[-30:], ok
+
+
 def main():
     now = dt.datetime.utcnow() + dt.timedelta(hours=8)
     today = now.date().isoformat()
@@ -206,17 +250,34 @@ def main():
     out = {"time": now.strftime("%Y-%m-%d %H:%M"), "sec_time": sec_time or now.strftime("%Y-%m-%d %H:%M"), "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "sec": sec, "broad": broad}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False)
-    # 行业资金逐日留档（2026-12-15 加）：尾盘那份存进 livehist.json，资金页做近5天条形对比；只留最近 30 天
-    if sec and "行业 东方财富" in out["src"] and now.hour * 60 + now.minute >= 14 * 60 + 30:
-        hp = os.path.join(ROOT, "data", "livehist.json")
-        try:
-            hist = json.load(open(hp, encoding="utf-8")).get("days") or []
-        except Exception:  # noqa: BLE001
-            hist = []
+    # 行业资金逐日留档（2026-12-15 加，12-17 修自动更新）：尾盘/收盘后把当天存进 livehist.json，
+    # 资金页做近5天条形对比，只留最近 30 天。触发：live.yml 尾盘多次触发 + 15:10 收盘兜底。
+    # 自愈：发现缺了上一个工作日、存的是旧盘中值、或收盘后今天还没落档，就用逐日历史接口补齐收盘值，
+    # 不依赖人工回填（2026-12-15/16 没落档的根因是 live.yml 只 git add 了 live.json，已一并修）。
+    hp = os.path.join(ROOT, "data", "livehist.json")
+    try:
+        hist = json.load(open(hp, encoding="utf-8")).get("days") or []
+    except Exception:  # noqa: BLE001
+        hist = []
+    mins = now.hour * 60 + now.minute
+    fresh_today = sec and "行业 东方财富" in out["src"] and out["sec_time"][:10] == today
+    if fresh_today and mins >= 14 * 60 + 30:
         hist = [d for d in hist if d.get("date") != today]
-        hist.append({"date": today, "time": out["sec_time"][11:],
+        hist.append({"date": today, "time": "收盘" if mins >= 15 * 60 else out["sec_time"][11:],
                      "sec": {x["n"]: x["v"] for x in sec if isinstance(x.get("v"), (int, float))}})
         hist = sorted(hist, key=lambda d: d["date"])[-30:]
+    prev_wd = now.date() - dt.timedelta(days=1)
+    while prev_wd.weekday() >= 5:
+        prev_wd -= dt.timedelta(days=1)
+    dates = {d.get("date") for d in hist}
+    need_heal = (not hist or prev_wd.isoformat() not in dates
+                 or any(d.get("date", "") < today and d.get("time") != "收盘" for d in hist)
+                 or (mins >= 15 * 60 and today not in dates))
+    if need_heal and now.weekday() < 5:
+        hist, ok = _heal_hist(hist, today, include_today=mins >= 15 * 60)
+        print("  livehist 自愈补缺：取到", ok, "/39 个行业，现有", len(hist), "天，最新",
+              hist[-1]["date"] if hist else None)
+    if hist:
         with open(hp, "w", encoding="utf-8") as fh:
             json.dump({"days": hist}, fh, ensure_ascii=False)
     print("今天盘中快照：", out["time"], out["src"], "ETF", [(e["code"], e["am"], e["av"]) for e in etfs], "行业", len(sec))

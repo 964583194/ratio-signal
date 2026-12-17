@@ -955,7 +955,8 @@ def _check(key, new, cache, incremental):
             return f"与已有数据对不上（{bad}/{len(common)} 天差异过大）"
     elif cache and len(new) <= 3:     # 只给当天值的接口（如流通市值）：和缓存最新一天比，差太多才拒绝
         a, b = new[last], cache[max(cache)]
-        if b and abs(a / b - 1) > 0.15:
+        limit = 0.6 if key == "mkt_amt" else 0.15  # 成交额日波动大，15%会把真值拒掉（2026-12-15）；60%只拦单位错误
+        if b and abs(a / b - 1) > limit:
             return f"和缓存最新值差 {abs(a / b - 1):.0%}，无法核对"
     elif cache:
         return "和缓存没有重叠的日期，无法核对"
