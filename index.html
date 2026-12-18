@@ -14,6 +14,22 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="几个指数的定投信号，每个交易日自动更新">
 <link rel="stylesheet" href="style.css?v=5">
+<style>
+/* 市场温度：手机上长状态标签在自己的卡片内换行。 */
+@media (max-width:600px){
+  #viewT .temp3 .lv{box-sizing:border-box;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  #viewT .temp3 .v,#viewT .dirs .v{max-width:100%;overflow-wrap:anywhere}
+  #viewF #secBars>div>div{grid-template-columns:minmax(0,1.5fr) minmax(14px,.65fr) minmax(55px,4.6em) minmax(49px,4.9em)!important;gap:4px!important}
+  #viewF #secBars>div>div>span{min-width:0;white-space:normal!important;overflow-wrap:anywhere}
+  #viewF #secBars>div>div>span.num{overflow-wrap:normal}
+  #viewF #etfh .concl .lv{box-sizing:border-box;display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  :is(#viewRot,#viewKc,#viewDiv) .ruler .pin>*{position:relative;left:var(--pin-label-shift,0px)}
+}
+@media (max-width:360px){
+  #viewT .temp3 .v,#viewT .dirs .v{font-size:16px}
+  :is(#viewRot,#viewKc) .ruler .seg{font-size:10px;min-width:0;padding-inline:1px;overflow-wrap:anywhere}
+}
+</style>
 <style>section.panel.infold{box-shadow:none;border:1px solid var(--line);margin:10px 0}</style>
 </head>
 <body>
@@ -551,6 +567,7 @@ function render(d){
   q("pinLo").style.left=at(S.min)+"%";q("pinLoV").textContent=f4(S.min);q("pinLoD").textContent="低谷 "+S.min_date;
   q("pinHi").style.left=at(S.max)+"%";q("pinHiV").textContent=f4(S.max);q("pinHiD").textContent="峰值 "+S.max_date;
   q("pinNow").style.left=at(L.ratio)+"%";q("pinNowV").textContent=f4(L.ratio);
+  fitMobileRulerLabels();
   let t="";for(let v=MIN;v<=MAX+1e-9;v+=cfg.tick)t+=`<span style="left:${at(v)}%">${v.toFixed(2)}</span>`;
   q("ticks").innerHTML=t;
 
@@ -2065,6 +2082,26 @@ function tidyView(vid){const T=TIDY[vid],V=$(vid);if(!T||!V||V.__tidy)return;
     d.addEventListener("toggle",()=>{if(d.open)requestAnimationFrame(()=>dispatchEvent(new Event("resize")))})});
 }
 setInterval(()=>Object.keys(TIDY).forEach(v=>{const V=$(v);if(V&&V.offsetParent)tidyView(v)}),600);
+// 窄屏只挪区间尺上的文字，箭头和对应数值位置保持不变。
+let rulerFitFrame;
+function fitMobileRulerLabels(){
+  cancelAnimationFrame(rulerFitFrame);
+  rulerFitFrame=requestAnimationFrame(()=>{
+    document.querySelectorAll(':is(#viewRot,#viewKc,#viewDiv) .ruler').forEach(ruler=>{
+      const edge=ruler.getBoundingClientRect();
+      if(!edge.width)return;
+      ruler.querySelectorAll('.pin>*').forEach(label=>{
+        label.style.removeProperty('--pin-label-shift');
+        if(!matchMedia('(max-width:600px)').matches)return;
+        const b=label.getBoundingClientRect();
+        const dx=Math.max(edge.left-b.left,0)-Math.max(b.right-edge.right,0);
+        if(dx)label.style.setProperty('--pin-label-shift',dx+'px');
+      });
+    });
+  });
+}
+window.addEventListener('resize',fitMobileRulerLabels);
+document.addEventListener('toggle',fitMobileRulerLabels,true);
 function showView(){
   let hk=location.hash.slice(1);
   if(hk==="overseas"){location.replace("funds.html#os");return}   // 海外小仓位已并入“我的基金”
@@ -2264,6 +2301,7 @@ function renderDiv(d){
   place("sNow",L.score);$("sNowV").textContent=L.score.toFixed(2);
   place("sHi",S.max);$("sHiV").textContent=S.max;$("sHiD").textContent="评分高点 "+S.max_date;
   place("sLo",S.min);$("sLoV").textContent=S.min;$("sLoD").textContent="评分低点 "+S.min_date;
+  fitMobileRulerLabels();
 
   // 四维
   const W=P.weights,sub=L.sub;
