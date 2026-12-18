@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18 14:17",
+ "updated": "2026-12-18 18:14",
  "ok": true,
  "items": {
   "cyb50": {
@@ -16,10 +16,10 @@
    "name": "红利低波100 收盘",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-17",
-   "days": 4135,
+   "last": "2026-12-18",
+   "days": 4136,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl100_pe": {
@@ -36,20 +36,20 @@
    "name": "红利低波100 全收益",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-17",
-   "days": 4135,
+   "last": "2026-12-18",
+   "days": 4136,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl50": {
    "name": "红利低波50 收盘",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-17",
-   "days": 4129,
+   "last": "2026-12-18",
+   "days": 4130,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl50_pe": {
@@ -66,58 +66,50 @@
    "name": "红利低波50 全收益",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-17",
-   "days": 4129,
+   "last": "2026-12-18",
+   "days": 4130,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "kc50": {
    "name": "科创50 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-17",
-   "days": 1703,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-18",
+   "days": 1704,
+   "failed": [],
+   "stale_days": 0,
    "ref": false
   },
   "zz1000": {
    "name": "中证1000 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-17",
-   "days": 3638,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-18",
+   "days": 3639,
+   "failed": [],
+   "stale_days": 0,
    "ref": false
   },
   "a500": {
    "name": "中证A500 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-17",
-   "days": 4131,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-18",
+   "days": 4132,
+   "failed": [],
+   "stale_days": 0,
    "ref": false
   },
   "hs300": {
    "name": "沪深300 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-17",
-   "days": 5347,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-18",
+   "days": 5348,
+   "failed": [],
+   "stale_days": 0,
    "ref": false
   },
   "pe300": {
@@ -214,12 +206,13 @@
   },
   "mkt_amt": {
    "name": "两市成交额",
-   "source": "腾讯（当天）",
-   "mode": "增量",
+   "source": "本地缓存",
+   "mode": "缓存",
    "last": "2026-12-18",
    "days": 4119,
    "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
+    "东方财富：RemoteDisconnected Remote end closed connection without response",
+    "腾讯（当天）：与已有数据对不上（1/1 天差异过大）"
    ],
    "stale_days": 0,
    "ref": true
@@ -398,10 +391,10 @@
    "name": "白银期货主力",
    "source": "新浪",
    "mode": "增量",
-   "last": "2026-12-17",
-   "days": 3555,
+   "last": "2026-12-18",
+   "days": 3556,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "etf513100": {
@@ -428,11 +421,13 @@
   },
   "bank": {
    "name": "中证银行 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-18",
    "days": 2832,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "stale_days": 0,
    "ref": true
   },
