@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19 02:17",
+ "updated": "2026-12-19 15:10",
  "ok": true,
  "items": {
   "cyb50": {
@@ -146,31 +146,29 @@
    "name": "美国十年国债",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-17",
-   "days": 4248,
+   "last": "2026-12-18",
+   "days": 4249,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "ndx": {
    "name": "纳指100 收盘",
    "source": "腾讯",
    "mode": "增量",
-   "last": "2026-12-17",
-   "days": 3260,
+   "last": "2026-12-18",
+   "days": 3261,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "gold": {
    "name": "黄金ETF 518880 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-18",
    "days": 3257,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 1,
    "ref": false
   },
@@ -319,15 +317,12 @@
   },
   "cap300": {
    "name": "沪深300 流通市值",
-   "source": "本地缓存",
-   "mode": "缓存",
-   "last": "2026-12-18",
-   "days": 36,
-   "failed": [
-    "东方财富：RuntimeError 没有取到",
-    "按沪深300 涨跌推算：没有数据"
-   ],
-   "stale_days": 1,
+   "source": "东方财富",
+   "mode": "增量",
+   "last": "2026-12-19",
+   "days": 37,
+   "failed": [],
+   "stale_days": 0,
    "ref": true
   },
   "buffett": {
@@ -374,20 +369,20 @@
    "name": "美国 10 年期实际利率",
    "source": "美国财政部",
    "mode": "增量",
-   "last": "2026-12-17",
-   "days": 4242,
+   "last": "2026-12-18",
+   "days": 4243,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "spdr": {
    "name": "SPDR 黄金 ETF 持仓",
    "source": "AKShare",
    "mode": "增量",
-   "last": "2026-12-17",
-   "days": 5555,
+   "last": "2026-12-18",
+   "days": 5556,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "ag0": {
