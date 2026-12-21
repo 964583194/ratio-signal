@@ -33,16 +33,17 @@ def residual_rank(p, bench, rates, i):
 
 def sector(g, bench):
     p,f,s = (g[k][:len(bench)] for k in ('px','flow','size'))
+    clean = g.get('radar_flow',g['flow'])[:len(bench)]
     end = len(p)-1
     if end<124 or not all(p[-125:]) or not all(s[-125:]):
         return None
-    rates = [sum(f[i-4:i+1])/s[i] if i>=4 and min(s[i-4:i+1])>0 else None
+    rates = [sum(clean[i-4:i+1])/s[i] if i>=4 and min(s[i-4:i+1])>0 and None not in clean[i-4:i+1] else None
              for i in range(end+1)]
     events = []
     last = prev = -100
     for i in range(124,end+1):
         hist = rates[i-120:i]
-        if None in hist or rates[i] is None:
+        if None in hist or rates[i] is None or not all(p[i-5:i+1]):
             continue
         rank = sum(a<rates[i] for a in hist)
         if not (rates[i]>0 and rank>=108 and p[i]<=p[i-5] and sum(a>0 for a in f[i-4:i+1])>=4):
@@ -53,7 +54,7 @@ def sector(g, bench):
             continue
         last=i
         high=max(p[i-4:i+1])
-        j=next((a for a in range(i+1,min(end+1,i+6)) if p[a]>high),None)
+        j=next((a for a in range(i+1,min(end+1,i+6)) if p[a] and p[a]>high),None)
         if j is None:
             if end-i>=5:
                 continue
@@ -64,7 +65,7 @@ def sector(g, bench):
         return None
     return dict(p=p, f=[round(x,6) for x in f], events=events,
                 rank=round(100*sum(x<rates[-1] for x in rates[-121:-1])/120,1),
-                ratio=round(100*rates[-1],3), abnormal=residual_rank(p,bench,rates,end),
+                ratio=round(100*rates[-1],3), abnormal=residual_rank(p,bench,rates,end) if all(p[-126:]) else None,
                 out=rates[-1]<min(0,sorted(rates[-121:-1])[12]) and sum(x<0 for x in f[-5:])>=4)
 
 
