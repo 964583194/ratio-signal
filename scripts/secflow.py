@@ -379,6 +379,11 @@ def run():
                                                        "p": G[g]["px"][:i + 1]} for g in G if G[g]["size"][i]}, **concepts}}}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
+    try:
+        import flow_radar
+        flow_radar.build(data, G, top, S.http)
+    except Exception as exc:
+        print("板块雷达跳过，不影响资金页", exc)
     top3 = "、".join(f"{r['name']} {r['w4p']:+.1f}%" for r in rows[:3])
     print(f"写入 {OUT}：{data['date']} {len(rows)} 个板块；近 4 周流入最多（占规模）：{top3}；历史补齐 {cover:.0%}")
     return data

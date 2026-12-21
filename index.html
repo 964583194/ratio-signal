@@ -31,6 +31,47 @@
 }
 </style>
 <style>section.panel.infold{box-shadow:none;border:1px solid var(--line);margin:10px 0}</style>
+<style>
+#flowSwitch{margin:0 0 12px;display:flex;justify-content:center}
+#flowSwitch button{flex:1 1 auto;min-height:36px}
+#viewF.radarMode > :not(#flowSwitch):not(#radarOnly){display:none!important}
+#rr{font-size:13px;line-height:1.55;font-variant-numeric:tabular-nums}
+#rr .flex{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#rr h2{margin:0;font-size:18px}
+#rr small,#rr summary{font-size:12px;color:var(--muted)}
+#rr button,#rr select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+#rr select{appearance:none;line-height:20px;height:38px;padding:6px 8px!important;font-weight:650;max-width:64%}
+#rr .grid{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:12px 0;gap:1px;background:var(--line);border-radius:9px;overflow:hidden}
+#rr .grid div{background:var(--bg);padding:7px 0}
+#rr b{font: bold 16px var(--f-num);display:block;margin-top:3px}
+#rr .red{color:var(--mark)}#rr .green{color:var(--grow)}
+#rr .flag{padding:9px 11px;background:var(--y1);border-radius:7px;margin:10px 0}
+#rr input{flex:1;min-width:45px;accent-color:var(--blue);height:28px}
+#rr svg{display:block;width:100%;max-height:270px}
+#rr details{border-top:1px solid var(--line);margin-top:10px;padding-top:9px}
+#rr summary{cursor:pointer}
+#rr button:disabled{opacity:.4}
+
+#rrTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0}
+#rrTabs button{padding:7px 1px;background:var(--bg)}
+#rrTabs button b{font-size:20px}
+#rr button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+#rr .rrEntry>summary{list-style:none;font-size:13px}
+#rr .rrEntry>summary::-webkit-details-marker{display:none}
+#rr .rrEntry strong{font-size:16px;color:var(--ink)}
+#rr .rrBadge{background:var(--bg);border-radius:6px;padding:3px 9px;color:var(--ink)}
+#rr .rrExpand:after{content:"展开 ▾";color:var(--blue)}
+#rr details[open]>summary .rrExpand:after{content:"收起 ▴"}
+#rr .rrMore{font-size:12px;color:var(--blue);margin:9px auto 0;width:100%}
+#rrStatus{color:var(--muted);font-size:12px;margin-top:6px}
+#rr .grid b{font-size:clamp(12px,3.6vw,16px)}
+#rr .rrEntry button{padding:5px;font-size:12px}
+#rr summary{cursor:pointer}
+#rrDate{float:right;font-size:11px;line-height:26px}
+#rr summary{overflow-wrap:anywhere}
+#rr .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#rr .grid div{min-width:0;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -300,6 +341,32 @@
 <div id="viewN" hidden></div>
 
 <div id="viewF" hidden>
+<div id="flowSwitch" class="ranges" role="group" aria-label="资金视图">
+  <button type="button" aria-pressed="true" aria-controls="viewF" id="flowHome">资金总览</button>
+  <button type="button" aria-pressed="false" aria-controls="rr" id="flowRadar">板块机会雷达（实验）</button>
+</div>
+<div id="radarOnly" hidden>
+<details id="rr" class="panel" open>
+<summary><strong style="font:700 18px var(--f-display);color:var(--ink)">板块机会雷达</strong> <span class="exptag">实验</span> <span id="rrDate"></span></summary>
+<div id="rrStatus">正在核对资金和行情日期…</div>
+<div id="rrMain" hidden>
+<div id="rrTabs"></div>
+<div id="rrList"></div>
+<details><summary>指标怎么算 · 相对涨跌与固定条件</summary>
+<p>近 5 日涨跌和沪深 300 均从 5 个交易日前收盘起算。超额为两者涨跌幅之差，单位是百分点。价格位置按最近 250 日收盘价排序。净申购采用份额变动乘以净值，红进绿出，不代表东财主力资金。</p>
+<p>潜伏需 5 天至少 4 天净流入，累计净流入占期末规模比例进入自身此前 120 天最高 10%，且 5 日涨幅 ≤ 0。连续信号只取首次，5 天内不重复。随后 5 天首次突破区间最高收盘价，且当日跑赢沪深 300 才确认，否则失效。</p>
+<p>突破后次日收盘开始跟踪。确认当日与次日标为启动，此后跟踪到第 40 天再归档。跟踪中低于 5 日均线、连续 3 天净流出或近 5 天至少 4 天流出且净流出强度处于历史最强 10% 时单独预警。信号重叠时展示最近一次。只作观察，不影响买卖。</p>
+<p>异常分位用过去 120 个窗口，按板块单日、板块与沪深 300 五日涨跌回归后的资金残差排序。加速度用近 3 日与此前 3 日的日均净流入之差。量能为样本 ETF 近 5 日均成交额 ÷ 此前 20 日均值，缺数据不估算。行业及其子板块可能重叠。</p></details>
+<details id="rrHistory"><summary>历史回测与逐日回放 <span id="rrCount"></span></summary>
+<div id="rrStats"></div>
+<div class="flex"><select id="rrSel" aria-label="历史突破"></select><small>突破日</small></div>
+<div id="rrBody"></div>
+<div class="flex"><button id="rrPrev">−</button><input type="range" id="rrDay" aria-label="回放天数"><button id="rrNext">＋</button><button id="rrPlay">播放</button></div>
+</details>
+</div>
+</details>
+</div>
+
 <section class="panel" id="liveBox"><h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><span id="liveTitle">今天盘中</span> <span class="exptag">实验</span></span><button type="button" class="bigbtn" id="liveGo">↻ 刷新</button></h2>
   <p class="note" id="liveT" style="margin:0 0 6px">打开资金页时从东方财富取实时数据；取不到时显示服务器尾盘抓的快照</p>
   <h3 style="margin:6px 0 4px;font-size:15px"><span id="liveNtH">国家队尾盘：4 只沪深300 ETF 今天放没放量</span> <span class="srcb idx">指数维度</span></h3>
@@ -493,6 +560,7 @@
 </footer>
 </div>
 
+<script src="flow-radar.js?v=1"></script>
 <script src="charts.js?v=8"></script>
 <script>
 (function(){
@@ -1462,6 +1530,21 @@ const LIVE=(()=>{let n=0,timer=null,avg=null,avgDay="";const bj=t=>new Date((t||
   async function go(){let err="";if(!useSnap){try{show(await direct());return}catch(e){err=e.message;useSnap=true}}
     try{show(await snap(),err||"之前试过")}catch(e){$("liveT").textContent="";$("liveNt").innerHTML=`取不到实时数据（${err||e.message}），服务器快照也还没有（${e.message}）。尾盘 14:30 以后会有。`;$("liveSec").textContent=""}}
   return {start(){go();clearInterval(timer);timer=setInterval(()=>{if(document.hidden||$("viewF").hidden||!fracAt(bj()).open)return;go()},60000);const b=$("liveGo");if(b&&!b.__on){b.__on=1;b.onclick=()=>{useSnap=false;go()}}}}})();
+function switchFlow(radar){
+  $("viewF").classList.toggle("radarMode",radar);
+  $("radarOnly").hidden=!radar;
+  $("flowHome").setAttribute("aria-pressed",String(!radar));
+  $("flowRadar").setAttribute("aria-pressed",String(radar));
+  if(radar){
+    if(window.loadFlowRadar) window.loadFlowRadar(getJ);
+    else $("rrStatus").textContent="雷达未加载，请刷新重试";
+  }else{
+    $("rrHistory").open=false;
+    requestAnimationFrame(()=>dispatchEvent(new Event("resize")));
+  }
+}
+$("flowHome").onclick=()=>switchFlow(false);
+$("flowRadar").onclick=()=>switchFlow(true);
 function loadFlow(){
   try{LIVE.start()}catch(e){console.error(e)}
   getJ("livehist.json").then(H=>{if(!H||!H.days||!H.days.length)return;$("flowHist").hidden=false;
@@ -2115,6 +2198,7 @@ function showView(){
   if(g)sw.innerHTML=g.map(([key,lab])=>`<button type="button" data-k="${key}" aria-pressed="${key===k}">${lab}</button>`).join("");
   $("h1").textContent=VIEWS[k][3];
   try{$(VIEWS[k][1]).scrollIntoView({inline:"nearest",block:"nearest"})}catch(e){}
+  if(k!=="flow" && $("viewF").classList.contains("radarMode"))switchFlow(false);
   if(k==="broad")setBroad(BROAD);
   else if(!LOADED[k]){LOADED[k]=true;LOADERS[k]()}
 }
