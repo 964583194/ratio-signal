@@ -82,11 +82,13 @@ function DualChart(svg, o) {
   if (!o.big) svg.__opt = o;          // 留给“横屏看大图”用
   const W = o.W || 720, H = o.H || 260, pt = 14, lw = o.big ? 1.5 : 1;
   const wrap = svg.parentNode, tip = wrap.querySelector(".tip");
+  tip.classList.toggle("inlineChartTip", Boolean(o.inlineTip));
   const D = o.dates, n = D.length;
   // sameAxis：左右用同一个刻度（比如价格和它的均线），刻度只显示在右边
   const ly = o.left.flatMap(s => s.v.filter(v => v != null)).concat(o.bars ? o.bars.v.filter(v => v != null).concat([0]) : []), ry = (o.sameAxis ? o.right.v.concat(ly) : o.right.v).filter(v => v != null);
   let [l0, l1] = o.leftRange || [Math.min(...ly), Math.max(...ly)];
-  const rpad = (Math.max(...ry) - Math.min(...ry)) * .06, r0 = Math.min(...ry) - rpad, r1 = Math.max(...ry) + rpad;
+  const rightValues = o.rightOverlays ? ry.concat(o.rightOverlays.flatMap(s => s.v.filter(Number.isFinite))) : ry;
+  const rpad = (Math.max(...rightValues) - Math.min(...rightValues)) * .06 || (o.rightOverlays ? 1 : 0), r0 = Math.min(...rightValues) - rpad, r1 = Math.max(...rightValues) + rpad;
   if (o.sameAxis) [l0, l1] = [r0, r1];
   const cw = svg.clientWidth || W, fs = Math.min(o.big ? 34 : 22, Math.max(11, (o.big ? 11.5 : 10.5) * W / cw));
   svg.style.setProperty("--fs", fs + "px");
@@ -117,23 +119,27 @@ function DualChart(svg, o) {
     o.bars.v.forEach((v, i) => { if (v == null || !v) return; const y = YL(v); s += `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${Math.min(y, y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(.5, Math.abs(y - y0)).toFixed(1)}" fill="${v > 0 ? o.bars.pos : o.bars.neg}" opacity=".85"/>` });
     s += `<line x1="${pl}" x2="${W - pr}" y1="${y0}" y2="${y0}" stroke="var(--muted)" stroke-width=".8"/>` }
   s += `<path d="${path(o.right.v, YR)}" fill="none" stroke="${o.right.c}" stroke-width="${1.3 * lw}" opacity=".9"/>`;
+  (o.rightOverlays || []).forEach(l => { s += `<path d="${path(l.v,YR)}" fill="none" stroke="${l.c}" stroke-width="${(l.w||1.2)*lw}" stroke-dasharray="${l.dash||''}"/>` });
   o.left.forEach(l => { s += `<path d="${path(l.v, YL)}" fill="none" stroke="${l.c}" stroke-width="${(l.w || 1.8) * lw}" stroke-dasharray="${l.dash || ""}"/>` });
   (o.marks || []).forEach(m => { const i = D.indexOf(m.d); if (i < 0) return; s += `<line x1="${X(i)}" x2="${X(i)}" y1="${pt}" y2="${H - pb}" stroke="${m.c}" stroke-dasharray="2 3"/><text x="${X(i) + 3}" y="${pt + fs}" style="fill:${m.c}">${m.t}</text>` });
   s += `<g class="cursor" style="display:none"><line y1="${pt}" y2="${H - pb}" stroke="var(--muted)" stroke-dasharray="3 3"/></g>`;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = s;
   const show = e => { const r = svg.getBoundingClientRect(), vx = (o.rot ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width) * W, i = Math.max(0, Math.min(n - 1, Math.round((vx - pl) / (W - pl - pr) * (n - 1))));
     const g = svg.querySelector(".cursor"); g.style.display = ""; g.querySelector("line").setAttribute("x1", X(i)); g.querySelector("line").setAttribute("x2", X(i));
-    tip.innerHTML = o.tip(i); tip.hidden = false; const ww = o.rot ? svg.clientWidth : r.width, px = X(i) / W * ww; let left = px + 12; if (left + tip.offsetWidth > ww) left = px - tip.offsetWidth - 12; tip.style.left = Math.max(0, left) + "px"; tip.style.top = "8px" };
+    tip.innerHTML = o.tip(i); tip.hidden = false; if(o.inlineTip)return; const ww = o.rot ? svg.clientWidth : r.width, px = X(i) / W * ww; let left = px + 12; if (left + tip.offsetWidth > ww) left = px - tip.offsetWidth - 12; tip.style.left = Math.max(0, left) + "px"; tip.style.top = "8px" };
   svg.addEventListener("pointerdown", show); svg.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || e.buttons) show(e) });
   // 收起提示框：鼠标移开、手指松开 2 秒后、点图外面
   const hide = () => { tip.hidden = true; const g = svg.querySelector(".cursor"); if (g) g.style.display = "none" };
-  svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hide() });
-  svg.addEventListener("pointerdown", () => clearTimeout(svg.__ht));
-  svg.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") { clearTimeout(svg.__ht); svg.__ht = setTimeout(hide, 2000) } });
-  svg.addEventListener("pointercancel", () => { clearTimeout(svg.__ht); svg.__ht = setTimeout(hide, 2000) });
-  if (svg.__docHide) document.removeEventListener("pointerdown", svg.__docHide);
-  svg.__docHide = e => { if (!svg.isConnected) return document.removeEventListener("pointerdown", svg.__docHide); if (!svg.contains(e.target)) hide() };   // 大图切换范围会换新 svg，旧的不能再去关提示框
-  document.addEventListener("pointerdown", svg.__docHide);
+  if (!o.inlineTip) {
+    svg.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") hide() });
+    svg.addEventListener("pointerdown", () => clearTimeout(svg.__ht));
+    svg.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") { clearTimeout(svg.__ht); svg.__ht = setTimeout(hide, 2000) } });
+    svg.addEventListener("pointercancel", () => { clearTimeout(svg.__ht); hide() });
+    if (svg.__docHide) document.removeEventListener("pointerdown", svg.__docHide);
+    svg.__docHide = e => { if (!svg.isConnected) return document.removeEventListener("pointerdown", svg.__docHide); if (!svg.contains(e.target)) hide() };
+    document.addEventListener("pointerdown", svg.__docHide);
+  }
+  if(o.inlineTip){ tip.textContent="点图或拖动查看当日对比"; tip.hidden=false; }
 }
 
 // 单线图（LineChart）的数据换成 DualChart 的参数，给横屏大图用
@@ -188,7 +194,7 @@ function openBig(id, title) {
   document.body.appendChild(ov); const ofl = document.body.style.overflow; document.body.style.overflow = "hidden";
   const close = () => { ov.remove(); document.body.style.overflow = ofl; removeEventListener("resize", close) };
   ov.querySelector(".bigx").addEventListener("click", close); addEventListener("resize", close);
-  const W = 1400, H = Math.round(W * (Hv - 64) / (Wv - 24));
+  const W = 1400, H = Math.round(W * (Hv - (o.inlineTip?127:64)) / (Wv - 24));
   const draw = m => {          // 按时间范围截取后重画（换一个新的 svg，避免重复绑定事件）
     const old = ov.querySelector("svg"), sv = old.cloneNode(false); old.replaceWith(sv);
     let i0 = 0;
@@ -202,7 +208,7 @@ function openBig(id, title) {
       lr = { leftRange: [lt[0], lt[lt.length - 1]], leftTicks: lt };
     }
     DualChart(sv, { ...o, ...lr, W, H, big: true, rot: port, dates: o.dates.slice(i0),
-      left: o.left.map(l => ({ ...l, v: cut(l.v) })), right: { ...o.right, v: cut(o.right.v) }, bg: cut(o.bg),
+      left: o.left.map(l => ({ ...l, v: cut(l.v) })), right: { ...o.right, v: cut(o.right.v) }, rightOverlays: o.rightOverlays?.map(l=>({...l,v:cut(l.v)})), bg: cut(o.bg),
       bars: o.bars && { ...o.bars, v: cut(o.bars.v) }, tip: i => o.tip(i + i0) });
   };
   ov.querySelectorAll(".bigr button").forEach(b => b.addEventListener("click", () => {

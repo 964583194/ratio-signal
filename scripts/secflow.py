@@ -14,7 +14,7 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 import sources as S
-from divflow import _sse, _timed, _szse_backup, nav_hist
+from divflow import _sse, _sse_ak, _timed, _szse_backup, nav_hist
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, "data", "raw", "sec_etf.json")
@@ -151,6 +151,18 @@ def group_of(nm, code=None):
     return None
 
 
+def _sse_with_empty_retry(date, retry_empty):
+    """An empty primary response is not completed for the latest market day."""
+    date, rows = _sse(date)
+    if rows == [] and retry_empty and not os.environ.get("FORCE_BACKUP"):
+        try:
+            rows = _sse_ak(date) or []
+            print(f"  上交所主接口空表；备用 {date}：{len(rows)} 只")
+        except Exception as exc:
+            print(f"  上交所主接口空表；备用 {date} 未取到：{exc}")
+    return date, rows
+
+
 def fetch(Z):
     if os.environ.get("NO_FETCH"):
         return
@@ -166,21 +178,32 @@ def fetch(Z):
     rest = [(i, d) for i, d in enumerate(wd[:-5]) if d not in done]
     pri = sorted(rest, key=lambda t: (0 if (len(wd) - 1 - t[0]) % 20 == 0 else 1 if (len(wd) - 1 - t[0]) % 5 == 0 else 2, -t[0]))
     todo = wd[-5:] + [d for _, d in pri][:PER_RUN]
+    # The latest confirmed market session is eligible for one empty-response retry.
+    try:
+        latest_market = max(S.load_cache("hs300"), default="")
+    except Exception:
+        latest_market = ""
     t0, ok = time.time(), 0
     for d in todo:
-        d, rows = _sse(d)
+        d, rows = _sse_with_empty_retry(d, d == latest_market)
         if rows is None:
             if "403" in getattr(S, "_last_err", ""):
                 print("  上交所拒绝访问（403），这次先停，下次再补")
                 break
             continue
-        done.add(d)
-        ok += bool(rows)
+        saved = 0
         for r in rows:
             nm = r.get("SEC_NAME") or ""
             if group_of(nm, r["SEC_CODE"]) and r.get("TOT_VOL"):
                 names[r["SEC_CODE"]] = nm
                 sh.setdefault(r["SEC_CODE"], {})[d] = float(r["TOT_VOL"]) * 1e4
+                saved += 1
+        if saved or (not rows and d != latest_market):
+            done.add(d)
+        elif d == latest_market and not any(d in sh.get(c,{}) for c in names if c.startswith("5")):
+            done.discard(d)
+            print(f"  上交所 {d} 无有效份额；未标为完成，等待下次补齐")
+        ok += bool(saved)
         time.sleep(0.3)
     Z["sse_days"] = sorted(done)
     print(f"  上交所：抓 {len(todo)} 天，有数 {ok} 天，{time.time() - t0:.0f}s；还差 {len([d for d in wd if d not in done])} 天")

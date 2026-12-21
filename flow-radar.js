@@ -22,7 +22,7 @@ window.loadFlowRadar = async function(getJ) {
    const weak=p[end]<sum(p.slice(-5))/5;
    const why=[weak?'低于5日线':'',g.out?'持续大额流出':f.slice(-3).every(x=>x<0)?'连续3天流出':''].filter(Boolean);
    const kind=active?(why.length?3:end<=t?1:2):wait?0:4;
-   items.push({name:safe(name),g,i,j,t,kind,why,wait});
+   items.push({name:safe(name),key:name,g,i,j,t,kind,why,wait});
  }
  items.sort((a,b)=>a.kind-b.kind||b.g.rank-a.g.rank);
  rows.sort((a,b)=>b[2]-a[2]);
@@ -36,18 +36,13 @@ window.loadFlowRadar = async function(getJ) {
    const position=p.length>=250? (p.slice(-250).filter(x=>x<=p[end]).length*.4).toFixed(1)+'%':'不足250天';
    const desc=kind===0?'等待突破 · 剩 '+(5-end+i)+' 天':kind===4?'未触发':dates[j].slice(5)+' 突破 · '+(tracking?'跟踪 '+(end-t)+' 天':'待次日收盘');
    const metric=(title,value)=>'<div><small>'+title+'</small><b>'+value+'</b></div>';
-   const chart=(days)=>{
-     const a=p.slice(-days),v=f.slice(-days),start=p.length-a.length;
-     const ma=w=>a.map((_,h)=>sum(p.slice(start+h-w+1,start+h+1))/w);
-     const paths=[a,ma(5),ma(10),ma(20)],low=Math.min(...paths.flat()),high=Math.max(...paths.flat());
-     const x=h=>6+292*h/(a.length-1),mx=Math.max(.01,...v.map(Math.abs));
-     const color=['var(--blue)','var(--div)','var(--grow)','var(--muted)'];
-     let svg='<svg viewBox="0 0 304 168" aria-label="板块及均线，下方为净申购"><path d="M3 12H301M3 54H301M3 96H301M3 132H301" stroke="var(--line)"/>';
-     paths.forEach((z,b)=>svg+='<polyline points="'+z.map((u,h)=>x(h)+','+(94-78*(u-low)/(high-low||1))).join(' ')+'" fill="none" stroke="'+color[b]+'" stroke-width="'+(b?1.2:2.3)+'"/>');
-     for(const [idx,label] of [[i,'潜'],[j,'破'],[kind===3?end:null,'警']])if(idx!==null && idx>=start)svg+='<path d="M'+x(idx-start)+' 14V99" stroke="var(--muted)" stroke-dasharray="3 3"/><text y="10" x="'+x(idx-start)+'" text-anchor="middle" font-size="10" fill="var(--ink)">'+label+'</text>';
-     v.forEach((n,h)=>{const w=195/a.length,z=24*Math.abs(n)/mx;svg+='<rect x="'+(x(h)-w/2)+'" width="'+w+'" y="'+(132-(n>0?z:0))+'" height="'+z+'" fill="var(--'+(n>0?'mark':'grow')+')"/>'});
-     return svg+'<g font-size="10" fill="var(--muted)"><text y="166" x="2">'+dates[start]+'</text><text y="166" x="302" text-anchor="end">'+dates[end]+'</text></g></svg>';
-   };
+   const primary=data.series?.g?.[o.key], complete=new Map((data.series?.dates||[]).map((d,k)=>[d,primary?.complete?.[k]===true]));
+   const ma=w=>p.map((_,h)=>h<w-1||p.slice(h-w+1,h+1).some(v=>!Number.isFinite(v))?null:sum(p.slice(h-w+1,h+1))/w);
+   const overlays=[{v:ma(5),c:'var(--div)'},{v:ma(10),c:'var(--grow)'},{v:ma(20),c:'var(--muted)'}];
+   const marks=[[i,'潜'],[j,'破'],[kind===3?end:null,'警']].filter(([k])=>k!=null).map(([k,t])=>({d:dates[k],t,c:'var(--blue)'}));
+   const common=(v)=>v.map(x=>Number.isFinite(x)&&v[0]>0?100*x/v[0]:null);
+   const board100=common(p), bench100=common(bench), ma100=overlays.map(l=>({...l,v:l.v.map(x=>Number.isFinite(x)&&p[0]>0?100*x/p[0]:null)}));
+   const chartId='rrBoardChart'+Object.keys(groups).indexOf(o.key);
    const entry=document.createElement('details');
    entry.className='rrEntry';
    entry.innerHTML='<summary><div class="flex"><strong>'+name+'</strong><span class="rrBadge">'+(labels[kind]||'观察')+'</span></div><small>'+desc+'</small>'+
@@ -56,10 +51,37 @@ window.loadFlowRadar = async function(getJ) {
     '<div class="grid">'+metric('5日涨跌',fmt(r))+metric('5日沪深300',fmt(change(bench,end-5)))+metric('250日位置',position)+metric('流入占规模',fmt(g.ratio))+metric('资金分位',g.rank+'%')+metric('异常分位',g.abnormal==null?'—':g.abnormal+'%')+
     metric('今日净申购',fmt(f[end],'亿'))+metric('日均增量',fmt((sum(f.slice(-3))-sum(f.slice(-6,-3)))/3,'亿'))+metric('量能倍数',g.volume!=null?g.volume+'倍':(g.volumeDays||0)+'/25天')+
     (tracking?metric('跟踪最高',fmt(100*(peak/p[t]-1)))+metric('资金回吐',Math.max(0,-sum(f.slice(t+1))/sum(f.slice(i-4,i+1))*100).toFixed(1)+'%')+metric('跟踪超额',fmt(change(p,t)-change(bench,t),'百分点')):'')+'</div>'+
-    '<div class="flex"><small>净申购　<span class="red">▮ 入</span>　<span class="green">▮ 出</span></small><span>'+[20,60,120].map(w=>'<button data-w="'+w+'">'+w+'日</button>').join('')+'</span></div><div class="rrChart"></div><small style="color:var(--blue)">━ 板块</small>　<small style="color:var(--div)">━ 5日</small>　<small style="color:var(--grow)">━ 10日</small>　<small>━ 20日</small>';
-   const draw=w=>{entry.querySelector('.rrChart').innerHTML=chart(w);entry.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===w))};
-   entry.ontoggle=()=>{if(entry.open&&!entry.querySelector('svg'))draw(20)};
-   entry.querySelectorAll('button').forEach(b=>b.onclick=()=>draw(+b.dataset.w));
+    '<h3 class="h3">'+name+'走势<button type="button" class="bigbtn" data-big="'+chartId+'">⤢ 横屏看大图</button></h3>'+
+    '<div class="ranges" aria-label="走势图时间范围">'+[[20,'20日'],[60,'60日'],[120,'120日'],[0,'全部']].map(([w,t])=>'<button type="button" data-w="'+w+'" data-r="'+w+'">'+t+'</button>').join('')+'</div>'+
+    '<div class="chartwrap"><svg class="chart" id="'+chartId+'" role="img" aria-label="板块走势和ETF净申购" style="touch-action:pan-y"></svg><div class="tip" hidden></div></div>'+
+    '<p class="note" style="margin:4px 0">左轴：ETF净申购（亿元，<span class="red">红进</span><span class="green">绿出</span>） · 右轴：走势（同一历史起点 = 100）</p>'+
+    '<p class="note" style="margin:4px 0">蓝线：板块 · 虚线：沪深300 · 细线：5／10／20 日均线。点图或拖动查当日表现；潜／破／警为原雷达标记；缺数不画柱。来源：沪深交易所ETF份额与基金净值，截至 '+dates[end]+'。</p>';
+   let range=20;
+   const draw=w=>{
+     range=w;
+     const start=w?Math.max(0,p.length-w):0, ds=dates.slice(start), fv=f.slice(start).map((v,k)=>complete.get(ds[k])&&Number.isFinite(v)?v:null);
+     const max=Math.max(1,...fv.filter(Number.isFinite).map(Math.abs)), step=niceStep(max*1.6), ticks=[];
+     for(let x=-Math.ceil(max/step)*step;x<=max+step/2;x+=step)ticks.push(+x.toFixed(6));
+     const wrap=entry.querySelector('.chartwrap'), sv=wrap.querySelector('svg'), fresh=sv.cloneNode(false);
+     sv.replaceWith(fresh);wrap.querySelector('.tip').hidden=true;
+     DualChart(fresh,{W:720,H:270,inlineTip:true,dates:ds,leftRange:[ticks[0],ticks.at(-1)],leftTicks:ticks,leftFmt:x=>x.toLocaleString(),left:[],
+       bars:{v:fv,pos:'var(--mark)',neg:'var(--grow)',w:1},
+       right:{v:board100.slice(start),c:'var(--blue)',fmt:x=>Math.round(x)},
+       rightOverlays:[...ma100.map(l=>({...l,v:l.v.slice(start)})),{v:bench100.slice(start),c:'var(--ink)',w:1.55,dash:'6 4'}],marks,
+       tip:k=>{
+         const idx=start+k, fx=fv[k], value=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—';
+         const pct=(v,t)=>t>0&&v[t-1]>0&&v[t]>0?100*(v[t]/v[t-1]-1):null;
+         const pr=pct(p,idx),br=pct(bench,idx),spread=pr===null||br===null?null:pr-br;
+         const signed=(n,unit)=>Number.isFinite(n)?(n>0?'+':'')+value(n)+unit:'—';
+         return '<b>'+ds[k]+'</b><br>当日：板块 '+signed(pr,'%')+' · 沪深300 '+signed(br,'%')+
+           '<br>当日超额 '+signed(spread,' 个百分点')+
+           '<br>ETF净申购 '+(fx===null?'数据不完整':signed(fx,' 亿'))+
+           '<br>走势：板块 '+value(board100[idx])+' · 沪深300 '+value(bench100[idx]);
+       }});
+     entry.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===w));
+   };
+   entry.ontoggle=()=>{if(entry.open&&!entry.querySelector('svg').__opt)draw(range)};
+   entry.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>draw(+b.dataset.w));
    return entry;
  };
  let chosen=-1,expanded=false;

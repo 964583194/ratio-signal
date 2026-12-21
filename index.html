@@ -63,6 +63,7 @@
 #rr .rrExpand:after{content:"展开 ▾";color:var(--blue)}
 #rr details[open]>summary .rrExpand:after{content:"收起 ▴"}
 #rr .rrMore{font-size:12px;color:var(--blue);margin:9px auto 0;width:100%}
+.chartwrap .tip.inlineChartTip{position:static;inset:auto;max-width:none;width:auto;margin:6px 0 0;white-space:normal;overflow-wrap:anywhere;pointer-events:none}
 #rrStatus{color:var(--muted);font-size:12px;margin-top:6px}
 #rr .grid b{font-size:clamp(12px,3.6vw,16px)}
 #rr .rrEntry button{padding:5px;font-size:12px}
@@ -562,8 +563,8 @@
 </footer>
 </div>
 
-<script src="flow-radar.js?v=1"></script>
-<script src="charts.js?v=8"></script>
+<script src="flow-radar.js?v=4"></script>
+<script src="charts.js?v=11"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
