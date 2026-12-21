@@ -16,6 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "live.json")
 ETF = [("1.510300", "华泰柏瑞"), ("1.510310", "易方达"), ("1.510330", "华夏"), ("0.159919", "嘉实")]
 REF = "https://quote.eastmoney.com/"
+MIRROR = "https://market.ft.tech/gateway/api/v1/market/data/eastmoney-sector-flow"
 # 宽基（2026-12-01 加）：指数本身就能取到成分股主力净额
 BIDX = [("1.000300", "沪深300"), ("1.000510", "A500"), ("1.000016", "上证50"), ("1.000905", "中证500"),
         ("1.000852", "中证1000"), ("0.399006", "创业板指"), ("1.000688", "科创50")]
@@ -241,7 +242,7 @@ def health_checks(now):
     target = window[-1] if window else None
     etf_warn = f"ETF 资金截至 {etf_day or '无数据'}，未更新到 {target}" if target and (not etf_day or etf_day < target) else ""
     return {
-        "livehist": {"name": "盘中行业主力历史", "source": "东方财富", "mode": "收盘留档",
+        "livehist": {"name": "盘中行业主力历史", "source": "东方财富（含 FTShare 同源备份）", "mode": "收盘留档",
                      "last": max(by_date, default=None), "days": len(hist), "warning": warn},
         "secflow": {"name": "行业 ETF 资金", "source": "沪深交易所 ETF 份额与基金净值", "mode": "收盘更新",
                     "last": etf_day, "days": len(window), "warning": etf_warn},
@@ -285,6 +286,77 @@ def _heal_hist(hist, today, include_today, target_dates):
     return sorted(by_date.values(), key=lambda d: d["date"])[-30:], ok
 
 
+def _mirror_page(day, kind, page, timeout):
+    q = urllib.parse.urlencode({"trade_date": day.replace("-", ""), "board_type": kind,
+                                "page": page, "page_size": 500})
+    payload = json.loads(S.http(f"{MIRROR}?{q}", tries=1, timeout=timeout))
+    body = payload.get("data") or {}
+    if payload.get("code") != 200 or body.get("pageNum") != page:
+        raise ValueError("同源备份返回页码或状态异常")
+    return body
+
+
+def _mirror_day(day, deadline):
+    """FTShare 的东方财富日净流入镜像，金额单位亿元。只按原板块代码取值。"""
+    found, expected = {}, _history_codes()
+    primary = set(SWC.values())
+    allowed = set(expected.values())
+    for kind in ("industry", "concept"):
+        page = 1
+        while page <= 3:
+            timeout = min(7, deadline - time.monotonic())
+            if timeout < 1:
+                raise TimeoutError("同源备份超过时间上限")
+            body = _mirror_page(day, kind, page, timeout)
+            pages = body.get("pages")
+            if type(pages) is not int or not page <= pages <= 3:
+                raise ValueError("同源备份分页不完整")
+            for record in body.get("records") or []:
+                if record.get("trade_date") != day.replace("-", "") or record.get("board_type") != kind:
+                    raise ValueError("同源备份日期或类别不匹配")
+                code = record.get("board_code")
+                if code not in allowed:
+                    continue
+                level = record.get("board_level")
+                if ((code in primary and (kind, level) != ("industry", 1))
+                        or (code not in primary and (kind, level) not in (("industry", 2), ("concept", 0)))):
+                    raise ValueError("同源备份板块层级不匹配")
+                value = float(record["main_net"])
+                if not valid_value(value) or code in found:
+                    raise ValueError("同源备份净额无效或板块重复")
+                found[code] = value
+            if page == pages:
+                break
+            page += 1
+    return {name: found[code] for name, code in expected.items() if code in found}
+
+
+def _heal_mirror(hist, days, deadline=None):
+    """主源优先；只补确认交易日的缺项，已有收盘值逐条对账且不覆盖。"""
+    by_date = {r["date"]: r for r in hist}
+    filled = 0
+    deadline = time.monotonic() + 38 if deadline is None else deadline
+    for day in sorted(set(days), reverse=True):
+        previous = by_date.get(day)
+        if _coverage(previous) == len(_history_codes()) or deadline - time.monotonic() < 1:
+            continue
+        old = dict(previous.get("sec") or {}) if previous and previous.get("time") == "收盘" else {}
+        try:
+            values = _mirror_day(day, deadline)
+            if any(abs(v - values[k]) > 0.011 for k, v in old.items()
+                   if valid_value(v) and k in values):
+                raise ValueError("同源备份与已有东财收盘值不一致")
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            print("  同源备份不采用：", day, exc)
+            continue
+        added = {k: round(v, 2) for k, v in values.items() if not valid_value(old.get(k))}
+        if added:
+            by_date[day] = {"date": day, "time": "收盘", "sec": {**old, **added},
+                            "eastmoney_mirror": sorted(set((previous or {}).get("eastmoney_mirror", [])) | added.keys())}
+            filled += len(added)
+    return sorted(by_date.values(), key=lambda r: r["date"])[-30:], filled
+
+
 def run_hist(sec=None, src="", sec_time="", sec_date=""):
     """只存可信同日收盘值；按真实交易日对近五日的全部 48 项补缺。"""
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
@@ -299,7 +371,11 @@ def run_hist(sec=None, src="", sec_time="", sec_date=""):
         if saved and saved.get("time") == "收盘":
             rows = {**rows, **{k: v for k, v in saved["sec"].items() if valid_value(v)}}
         hist = [d for d in hist if d["date"] != today]
-        hist.append({"date": today, "time": "收盘", "sec": rows})
+        row = {"date": today, "time": "收盘", "sec": rows}
+        mirror = (saved or {}).get("eastmoney_mirror")
+        if mirror:
+            row["eastmoney_mirror"] = mirror
+        hist.append(row)
     after_close = now.hour >= 15
     confirmed = _hs_dates()
     # 指数尚未落盘的工作日晚间也允许查询当天，但没有东财实际收盘值则不造交易日。
@@ -311,6 +387,10 @@ def run_hist(sec=None, src="", sec_time="", sec_date=""):
         hist, ok = _heal_hist(hist, today, after_close, targets)
         print("  livehist 补缺：返回历史的板块", ok, "个；最近覆盖",
               [(r["date"], _coverage(r)) for r in hist[-5:]])
+    mirror_days = [d for d in targets if d in confirmed and (d < today or now.hour >= 17)]
+    hist, mirror_added = _heal_mirror(hist, mirror_days)
+    if mirror_added:
+        print("  东财同源备份补齐：", mirror_added, "个板块日")
     if hist:
         tmp = hp + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:

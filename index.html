@@ -1556,7 +1556,9 @@ function loadFlow(){
   try{LIVE.start()}catch(e){console.error(e)}
   Promise.all([getJ("livehist.json"),getJ("hs300.json")]).then(([H,B])=>{
     $("flowHist").hidden=false;
-    const map=new Map((H?.days||[]).filter(r=>r.time==="收盘").map(r=>[r.date,r.sec||{}]));
+    const closingRows=(H?.days||[]).filter(r=>r.time==="收盘");
+    const map=new Map(closingRows.map(r=>[r.date,r.sec||{}]));
+    const mirrors=new Map(closingRows.map(r=>[r.date,new Set(r.eastmoney_mirror||[])]));
     const benchmark=(B?.series||[]).slice(-8).map(r=>r[0]);
     const dates=[...new Set([...benchmark,...map.keys()])].sort().slice(-5);
     const expected=[...Object.keys(SWC).map(n=>PAR[n]||n),...Object.values(XB)];
@@ -1566,6 +1568,8 @@ function loadFlow(){
     warn.textContent=dates.length!==5?"收盘历史不足 5 个交易日，不报合计。":gaps.length
       ? "收盘数据不全："+gaps.map(([d,c])=>d.slice(5)+" "+c+"/"+expected.length).join("、")+"。缺数不按 0 计算。"
       : "收盘数据截至 "+dates.at(-1);
+    const filled=dates.reduce((n,d)=>n+(mirrors.get(d)?.size||0),0);
+    if(filled)warn.textContent+="。其中 "+filled+" 条来自东方财富同源备份（FTShare）。";
     warn.style.color=gaps.length||dates.length!==5?"var(--mark)":"";
     if(!dates.length)return;
     const primary=Object.keys(SWC).map(n=>PAR[n]||n);
@@ -1580,10 +1584,10 @@ function loadFlow(){
     if(!show.length){$("flowHistBody").textContent="暂无可显示的行业收盘数据。";return}
     const mx=Math.max(...show.flatMap(n=>days.map(d=>Number.isFinite(d.sec[n])?Math.abs(d.sec[n]):0)),1);
     const bars=n=>`<div style="display:flex;gap:3px;align-items:center">${days.map(d=>{
-      const v=d.sec[n],valid=Number.isFinite(v);
+      const v=d.sec[n],valid=Number.isFinite(v),source=mirrors.get(d.date)?.has(n)?" · 东财同源备份":"";
       if(!valid)return `<div class="flowMissing" title="${d.date} 缺收盘数据" style="width:48px;height:14px;text-align:center;line-height:14px;font-size:11px;color:var(--muted)">缺</div>`;
       const w=v===0?0:Math.max(3,Math.min(46,Math.abs(v)/mx*46));
-      return `<div title="${d.date} ${v>0?"+":""}${v}亿" style="width:48px;display:flex;justify-content:${v>0?"flex-start":"flex-end"};background:var(--mid);border-radius:3px;height:14px"><div style="width:${w}px;background:${v>0?"var(--mark)":"var(--grow)"};border-radius:3px"></div></div>`;
+      return `<div title="${d.date} ${v>0?"+":""}${v}亿${source}" style="width:48px;display:flex;justify-content:${v>0?"flex-start":"flex-end"};background:var(--mid);border-radius:3px;height:14px"><div style="width:${w}px;background:${v>0?"var(--mark)":"var(--grow)"};border-radius:3px"></div></div>`;
     }).join("")}</div>`;
     const rows=show.map(n=>{const count=days.filter(d=>Number.isFinite(d.sec[n])).length;
       const tot=count===5?days.reduce((a,d)=>a+d.sec[n],0):null;
