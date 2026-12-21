@@ -73,6 +73,7 @@ GROUPS = [  # 先匹配到的算（顺序有讲究：港股最先，"港股通�
     ("建筑材料", ("建材",)),
     ("石油石化", ("石油", "油气")),
     ("公用事业", ("电力", "公用", "核电")),
+    ("金融地产", ("金融地产",)),
     ("房地产", ("地产", "房地产")),
     ("建筑装饰", ("基建", "建筑")),
     ("交通运输", ("物流", "航运", "交运", "港口", "快递")),
@@ -370,7 +371,7 @@ def run():
     for g in G:
         if not G[g]["size"][i]:
             continue
-        r = {"name": g, "kind": "宽基" if g in BROAD else "红利" if g in ("红利", "红利低波") else g if g == "黄金" else "港股" if g in ("恒生科技", "港股医药", "港股红利", "港股金融", "港股其他") else "海外" if g in ("纳指", "日经", "亚太", "海外油气") else "行业", "size": round(G[g]["size"][i]), "etfs": G[g]["etfs"]}
+        r = {"name": g, "kind": "宽基" if g in BROAD else "红利" if g in ("红利", "红利低波") else g if g == "黄金" else "港股" if g in ("恒生科技", "港股医药", "港股红利", "港股金融", "港股其他") else "海外" if g in ("纳指", "日经", "亚太", "海外油气") else "跨行业" if g == "金融地产" else "行业", "size": round(G[g]["size"][i]), "etfs": G[g]["etfs"]}
         for w, k in ((5, "w1"), (20, "w4"), (60, "w13")):
             r[k], r[k + "p"] = win(g, w)
         rows.append(r)
@@ -393,7 +394,7 @@ def run():
     data = {"updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
             "date": days[i] if days else None, "rows": rows, "cover": round(cover, 2), "since": SINCE,
             # 每天的明细（资金页图用）：f = 净流入（亿元），s = 规模（亿元），p = 板块走势（起点 100）
-            "series": {"dates": days[:i + 1], "g": {**{g: {"kind": "宽基" if g in BROAD else "红利" if g in ("红利", "红利低波") else g if g == "黄金" else "港股" if g in ("恒生科技", "港股医药", "港股红利", "港股金融", "港股其他") else "海外" if g in ("纳指", "日经", "亚太", "海外油气") else "行业",
+            "series": {"dates": days[:i + 1], "g": {**{g: {"kind": "宽基" if g in BROAD else "红利" if g in ("红利", "红利低波") else g if g == "黄金" else "港股" if g in ("恒生科技", "港股医药", "港股红利", "港股金融", "港股其他") else "海外" if g in ("纳指", "日经", "亚太", "海外油气") else "跨行业" if g == "金融地产" else "行业",
                                                        "f": [round(x, 1) for x in G[g]["flow"][:i + 1]], "s": [round(x) for x in G[g]["size"][:i + 1]],
                                                        "p": G[g]["px"][:i + 1], "codes": G[g]["codes"], "navCodes": G[g]["navCodes"], "complete": G[g]["complete"][:i + 1]} for g in G if G[g]["size"][i]}, **concepts}}}
     with open(OUT, "w", encoding="utf-8") as fh:

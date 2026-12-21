@@ -479,7 +479,8 @@ def collect(prev):
                        "act": L["action"] + "（只作提醒，不改规则）" + pb}
     h = load("health.json") or {}
     stale = [v["name"] for v in (h.get("items") or {}).values()
-             if not v.get("ref") and (v.get("stale_days") is None or v["stale_days"] > 12)]
+             if not v.get("warning") and not v.get("ref") and (v.get("stale_days") is None or v["stale_days"] > 12)]
+    stale.extend(v["warning"] for v in (h.get("items") or {}).values() if v.get("warning"))
     nt, hs = load("ntf.json"), load("hs300.json")
     try:
         if nt and hs and (dt.date.fromisoformat(hs["latest"]["date"]) - dt.date.fromisoformat(nt["latest"]["date"])).days > 7:
