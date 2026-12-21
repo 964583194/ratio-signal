@@ -1064,11 +1064,18 @@ def refresh_all():
 def write_health():
     """写 data/health.json；有数据超过 HEALTH_DAYS 天没更新则返回 False"""
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+    try:
+        import live
+        HEALTH.update(live.health_checks(now))
+    except (OSError, ValueError, TypeError, KeyError) as e:
+        print("资金数据体检失败：", e)
+        HEALTH["livehist"] = {"name": "盘中行业主力历史", "source": "东方财富", "last": None,
+                              "days": 0, "warning": "盘中行业主力历史：无法完成覆盖检查"}
     ok = True
     for k, v in HEALTH.items():
         v["stale_days"] = (now.date() - dt.date.fromisoformat(v["last"])).days if v["last"] else None
         v["ref"] = k in REF_KEYS          # 参考指标过期不算异常
-        if not v["ref"] and (v["stale_days"] is None or v["stale_days"] > HEALTH_DAYS):
+        if v.get("warning") or not v["ref"] and (v["stale_days"] is None or v["stale_days"] > HEALTH_DAYS):
             ok = False
     with open(os.path.join(ROOT, "data", "health.json"), "w", encoding="utf-8") as f:
         json.dump({"updated": now.strftime("%Y-%m-%d %H:%M"), "ok": ok, "items": HEALTH},

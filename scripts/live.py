@@ -4,6 +4,7 @@ data/live.json：4 只沪深300 ETF 今天已成交（亿元）、近 20 天日�
 只作参考，不改任何买卖。由 .github/workflows/live.yml 在尾盘跑（cron-job.org 触发，GitHub 自带定时兜底）。
 """
 import datetime as dt
+import math
 import time
 import json
 import os
@@ -89,29 +90,40 @@ def sina_sec():
     return out
 
 
-def _daykline(bk, close=False):
+def _daykline(bk, close=False, needed=(), deadline=None):
     """东方财富逐日历史：{日期: 主力净流入亿元}（收盘值）。自愈补缺用。
     close=True 时返回 {日期: (主力净流入亿元, 板块收盘价)}，补涨跌用（f62 为收盘价，
     滞后 1/5/10 个交易日的涨幅与东财 f3/f109/f160 逐项一致，2026-12-17 核实）。"""
-    q = urllib.parse.urlencode({"secid": "90." + bk, "klt": "101", "fields1": "f1,f2,f3,f7",
+    q = urllib.parse.urlencode({"secid": "90." + bk, "klt": "101", "lmt": "120", "fields1": "f1,f2,f3,f7",
                                 "fields2": "f51,f52,f62" if close else "f51,f52",
                                 "ut": "b2884a393a59ad64002292a3e90d46a5"})
-    last = None
+    last, best = None, {}
     for h in ("push2his", "82.push2his", "91.push2his", "63.push2his", "33.push2his", "push2delay"):
+        timeout = min(8, deadline - time.monotonic()) if deadline else 15
+        if timeout < 1:
+            break
         try:
             j = json.loads(S.http(f"https://{h}.eastmoney.com/api/qt/stock/fflow/daykline/get?" + q,
-                                  "https://data.eastmoney.com/", tries=1, timeout=15))
+                                  "https://data.eastmoney.com/", tries=1, timeout=timeout))
             kl = (j.get("data") or {}).get("klines") or []
-            if kl:
+            if kl and (j.get("data") or {}).get("code") == bk:
                 if close:
                     return {p[0]: (round(float(p[1]) / 1e8, 2), float(p[2]))
                             for p in (x.split(",") for x in kl) if len(p) > 2}
-                return {x.split(",")[0]: round(float(x.split(",")[1]) / 1e8, 2) for x in kl}
+                for raw in kl:
+                    day, amount, *_ = raw.split(",")
+                    value = round(float(amount) / 1e8, 2)
+                    if valid_value(value):
+                        best.setdefault(day, value)
+                if best and (not needed or all(d in best for d in needed)):
+                    return best
             last = RuntimeError("逐日历史没有数据")
         except Exception as e:  # noqa: BLE001
             last = e
-        time.sleep(1)
-    raise last
+        time.sleep(0.3)
+    if best:
+        return best
+    raise last or RuntimeError("东财收盘历史未取到")
 
 
 def _chg_from_close(series, date):
@@ -181,70 +193,131 @@ def _patch_live_chg():
         print("  live.json 补涨跌：", filled, "行，数据日期", d.get("sec_date"))
 
 
-def _heal_hist(hist, today, include_today):
-    """用逐日历史接口补齐/校正最近30个交易日的收盘值（漏一天、或存的是盘中值，都在这里修好）。
-    只合并取到的行业，取不到的不动已有数据；返回补好的行业数。"""
-    codes = {PAR.get(n, n): bk for n, bk in SWC.items()}
-    codes.update({n: bk for bk, n in XB.items()})
+def _history_codes():
+    return {**{PAR.get(n, n): bk for n, bk in SWC.items()},
+            **{n: bk for bk, n in XB.items()}}
+
+
+def valid_value(v):
+    return type(v) in (int, float) and math.isfinite(v)
+
+
+def closing_dates(hist, today, include_today=True, confirmed=()):
+    """用实际指数交易日补出整天缺档，不能因断档往前多取一天；休市不计缺失。"""
+    dates = set(confirmed) | {row["date"] for row in hist}
+    return sorted(d for d in dates if d < today or d == today and include_today)
+
+
+def _hs_dates():
+    with open(os.path.join(ROOT, "data", "raw", "hs300.csv"), encoding="utf-8") as fh:
+        return [line.split(",", 1)[0] for line in fh if line[:1].isdigit()][-30:]
+
+
+def _coverage(row):
+    sec = (row.get("sec") or {}) if row and row.get("time") == "收盘" else {}
+    return sum(valid_value(sec.get(n)) for n in _history_codes())
+
+
+def _read_data(name, fallback):
+    try:
+        with open(os.path.join(ROOT, "data", name), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return fallback
+
+
+def health_checks(now):
+    """单独检查日级覆盖；不等传统 12 天过期线才报。"""
+    hist = _read_data("livehist.json", {}).get("days") or []
+    trade = _hs_dates()
+    window = closing_dates(hist, now.date().isoformat(), now.hour >= 15, trade)[-5:]
+    by_date = {r["date"]: r for r in hist}
+    total = len(_history_codes())
+    gaps = [(d, _coverage(by_date.get(d))) for d in window]
+    gaps = [(d, count) for d, count in gaps if count != total]
+    warn = ("盘中行业主力历史缺数：" + "、".join(f"{d[5:]} {n}/{total}" for d, n in gaps)
+            if gaps else "盘中行业主力历史不足 5 个交易日" if len(window) < 5 else "")
+    etf_day = _read_data("secflow.json", {}).get("date")
+    target = window[-1] if window else None
+    etf_warn = f"ETF 资金截至 {etf_day or '无数据'}，未更新到 {target}" if target and (not etf_day or etf_day < target) else ""
+    return {
+        "livehist": {"name": "盘中行业主力历史", "source": "东方财富", "mode": "收盘留档",
+                     "last": max(by_date, default=None), "days": len(hist), "warning": warn},
+        "secflow": {"name": "行业 ETF 资金", "source": "沪深交易所 ETF 份额与基金净值", "mode": "收盘更新",
+                    "last": etf_day, "days": len(window), "warning": etf_warn},
+    }
+
+
+def _heal_hist(hist, today, include_today, target_dates):
+    """同源只补目标日期；盘中值不能借一条收盘数据整体变成收盘。"""
     by_date = {d["date"]: d for d in hist}
+    codes = _history_codes()
     ok = 0
-    for name, bk in codes.items():
+    deadline = time.monotonic() + 85
+    # 错开尝试顺序，避免源持续不稳时每次只查到前几组。
+    order = list(codes.items())
+    shift = (dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).minute * 7) % len(order)
+    for name, bk in [*order[shift:], *order[:shift]]:
+        needed = [day for day in target_dates
+                  if day not in by_date or by_date[day].get("time") != "收盘"
+                  or not valid_value((by_date[day].get("sec") or {}).get(name))]
+        if not needed:
+            continue
+        if time.monotonic() >= deadline:
+            print("  自愈补缺达到时间上限，余下留给下一轮")
+            break
         try:
-            series = _daykline(bk)
+            series = _daykline(bk, needed=needed, deadline=min(deadline, time.monotonic() + 10))
         except Exception as e:  # noqa: BLE001
             print("  自愈补缺取不到：", name, bk, e)
             continue
         ok += 1
-        for date, v in sorted(series.items())[-30:]:
-            if date > today or (date == today and not include_today):
+        for date in target_dates:
+            if date > today or date == today and not include_today or not valid_value(series.get(date)):
                 continue
-            d = by_date.setdefault(date, {"date": date, "time": "收盘", "sec": {}})
-            d["sec"][name] = v
-            if date < today or include_today:
-                d["time"] = "收盘"
+            row = by_date.get(date)
+            if row is None or row.get("time") != "收盘":
+                row = by_date[date] = {"date": date, "time": "收盘", "sec": {}}
+            old = row["sec"].get(name)
+            if not valid_value(old):
+                row["sec"][name] = series[date]
         time.sleep(0.3)
     return sorted(by_date.values(), key=lambda d: d["date"])[-30:], ok
 
 
-def run_hist(sec=None, src="", sec_time=""):
-    """自动更新 livehist：尾盘快照写入 + 缺失自愈补齐（见下）。update.py 晚间也调这个。"""
-    # 行业资金逐日留档（2026-12-15 加，12-17 修自动更新）：尾盘/收盘后把当天存进 livehist.json，
-    # 资金页做近5天条形对比，只留最近 30 天。触发：live.yml 尾盘多次触发；
-    # update.yml 晚间更新（17:41/19:17/21:23，git add data/）也会调 run_hist() 落档——
-    # live.yml 只 git add live.json、且本集成无 workflow 写权限改不了它，靠晚间这条保证自动更新。
-    # 自愈：发现缺了上一个工作日、存的是旧盘中值、或收盘后今天还没落档，就用逐日历史接口补齐收盘值，
-    # 不依赖人工回填（2026-12-15/16 没落档的根因是 live.yml 只 git add 了 live.json）。
-    now = dt.datetime.utcnow() + dt.timedelta(hours=8)
-    today = now.date().isoformat()
-    hp = os.path.join(ROOT, "data", "livehist.json")
-    try:
-        hist = json.load(open(hp, encoding="utf-8")).get("days") or []
-    except Exception:  # noqa: BLE001
-        hist = []
-    mins = now.hour * 60 + now.minute
-    fresh_today = sec and "行业 东方财富" in src and sec_time[:10] == today
-    if fresh_today and mins >= 14 * 60 + 30:
-        hist = [d for d in hist if d.get("date") != today]
-        hist.append({"date": today, "time": "收盘" if mins >= 15 * 60 else sec_time[11:],
-                     "sec": {x["n"]: x["v"] for x in sec if isinstance(x.get("v"), (int, float))}})
-        hist = sorted(hist, key=lambda d: d["date"])[-30:]
-    prev_wd = now.date() - dt.timedelta(days=1)
-    while prev_wd.weekday() >= 5:
-        prev_wd -= dt.timedelta(days=1)
-    dates = {d.get("date") for d in hist}
-    need_heal = (not hist or prev_wd.isoformat() not in dates
-                 or any(d.get("date", "") < today and d.get("time") != "收盘" for d in hist)
-                 or (mins >= 15 * 60 and today not in dates)
-                 or (hist and any(k not in (hist[-1].get("sec") or {}) for k in ("机器人", "CPO", "PCB", "MLCC", "物理AI", "人工智能", "算力租赁", "脑机接口", "CRO", "通信（含CPO）"))))   # 2026-12-17 概念细拆新增行，最新一天缺也要自愈补（物理AI/算力租赁历史不足30天，最早几天缺属正常）
-    if need_heal:
-        hist, ok = _heal_hist(hist, today, include_today=mins >= 15 * 60)
-        print("  livehist 自愈补缺：取到", ok, "/", len(SWC) + len(XB), "个行业，现有", len(hist), "天，最新",
-              hist[-1]["date"] if hist else None)
+def run_hist(sec=None, src="", sec_time="", sec_date=""):
+    """只存可信同日收盘值；按真实交易日对近五日的全部 48 项补缺。"""
+    now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+    today, hp = now.date().isoformat(), os.path.join(ROOT, "data", "livehist.json")
+    hist = _read_data("livehist.json", {}).get("days") or []
+    known = _history_codes()
+    rows = {r["n"]: r["v"] for r in (sec or []) if r.get("n") in known and valid_value(r.get("v"))}
+    # fallback 的抓取时间不能冒充数据本身的收盘时间。快照取不到精确源时间，就交给收盘日线接口。
+    if (rows and src.endswith("行业 东方财富") and sec_date == today
+            and sec_time[:10] == today and sec_time[11:] >= "15:00"):
+        saved = next((r for r in hist if r["date"] == today), None)
+        if saved and saved.get("time") == "收盘":
+            rows = {**rows, **{k: v for k, v in saved["sec"].items() if valid_value(v)}}
+        hist = [d for d in hist if d["date"] != today]
+        hist.append({"date": today, "time": "收盘", "sec": rows})
+    after_close = now.hour >= 15
+    confirmed = _hs_dates()
+    # 指数尚未落盘的工作日晚间也允许查询当天，但没有东财实际收盘值则不造交易日。
+    targets = closing_dates(hist, today, after_close, confirmed)[-5:]
+    if after_close and now.weekday() < 5 and today not in targets:
+        targets = ([*targets, today])[-6:]
+    by_date = {r["date"]: r for r in hist}
+    if any(_coverage(by_date.get(d)) != len(known) for d in targets):
+        hist, ok = _heal_hist(hist, today, after_close, targets)
+        print("  livehist 补缺：返回历史的板块", ok, "个；最近覆盖",
+              [(r["date"], _coverage(r)) for r in hist[-5:]])
     if hist:
-        with open(hp, "w", encoding="utf-8") as fh:
-            json.dump({"days": hist}, fh, ensure_ascii=False)
+        tmp = hp + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump({"days": sorted(hist, key=lambda r: r["date"])[-30:]}, fh, ensure_ascii=False)
+        os.replace(tmp, hp)
     try:
-        _patch_live_chg()   # livehist 只存净额不存涨跌（条形图不用）；涨跌缺口在 live.json 补
+        _patch_live_chg()
     except Exception as e:  # noqa: BLE001
         print("  live.json 补涨跌失败（不影响留档）：", e)
     return hist
@@ -288,7 +361,7 @@ def main():
         etfs.append({"code": sid[2:], "name": nm, "am": round((r.get("f6") or 0) / 1e8, 2),
                      "av": round(av, 2) if av else None})
     hs = by.get("000300", {})
-    sec, sec_time, broad, sec_date = [], None, [], ""
+    sec, sec_time, broad, sec_date, src_close_day = [], None, [], "", ""
     try:
         if bk:
             raise RuntimeError("测试备用")
@@ -302,6 +375,8 @@ def main():
             ts = [r["f124"] for r in dd if isinstance(r.get("f124"), (int, float))]
             if ts:   # f124=数据时间戳（UTC秒）：开盘前/休市取到的是上个交易日收盘，记真实数据日期，页面据此标注不冒充今日
                 sec_date = (dt.datetime.utcfromtimestamp(max(ts)) + dt.timedelta(hours=8)).date().isoformat()
+            if ts:
+                src_close_day = (dt.datetime.utcfromtimestamp(max(ts)) + dt.timedelta(hours=8)).strftime("%Y-%m-%d %H:%M")
             rows = [r for r in dd if r.get("f14") in SW1 or r.get("f12") in XB]
             for sid, nm in BIDX:
                 r = next((z for z in dd if z.get("f12") == sid[2:]), None)
@@ -379,7 +454,12 @@ def main():
     out = {"time": now.strftime("%Y-%m-%d %H:%M"), "sec_time": sec_time or now.strftime("%Y-%m-%d %H:%M"), "sec_date": sec_date or today, "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "sec": sec, "broad": broad}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False)
-    run_hist(sec, out["src"], out["sec_time"])
+    # 只让逐行有东财收盘时间戳、且同日的净额进入留档；翻页/备用没有时间戳不写成收盘。
+    snap_rows = {r.get("f12") for r in rows if valid_value(r.get("f124")) and
+                 (dt.datetime.utcfromtimestamp(r["f124"]) + dt.timedelta(hours=8)).strftime("%Y-%m-%d %H:%M") >= today + " 15:00"
+                 and (dt.datetime.utcfromtimestamp(r["f124"]) + dt.timedelta(hours=8)).date().isoformat() == today} if src_close_day and src[-1] == "行业 东方财富" else set()
+    run_hist([r for r in sec if _history_codes().get(r["n"]) in snap_rows],
+             out["src"], src_close_day, out["sec_date"])
     print("今天盘中快照：", out["time"], out["src"], "ETF", [(e["code"], e["am"], e["av"]) for e in etfs], "行业", len(sec))
 
 

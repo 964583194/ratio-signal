@@ -229,7 +229,6 @@ def main():
     missing = [f for f in outputs if not os.path.exists(os.path.join(ROOT, "data", f))]
     if not changed and not missing and os.environ.get("FORCE") != "1":
         print("数据没有变化（非交易日或接口还没更新），跳过计算")
-        S.write_health()
         try:   # 红利 ETF 历史没补齐时，空闲的时候（周末等）也补一批
             with open(os.path.join(ROOT, "data", "divflow.json"), encoding="utf-8") as fh:
                 if json.load(fh)["latest"].get("cover", 1) < 0.95:
@@ -242,10 +241,13 @@ def main():
             print("行业资金留档失败：", e)
         try:   # 行业 ETF 历史也一样
             with open(os.path.join(ROOT, "data", "secflow.json"), encoding="utf-8") as fh:
-                if json.load(fh).get("cover", 1) < 0.95:
+                snap = json.load(fh)
+                last_market = max(S.load_cache("hs300"), default="")
+                if snap.get("cover", 1) < 0.95 or (snap.get("date") or "") < last_market:
                     __import__("secflow").run()
         except Exception as e:  # noqa: BLE001
             print("行业 ETF 补数失败：", e)
+        S.write_health()
         return
 
     tr = lambda: S.get_series("hl100_tr")[0]  # noqa: E731
@@ -291,7 +293,7 @@ def main():
             print(f"{name} 计算失败，保留旧数据：{e}")
 
     ok = S.write_health()
-    print("数据源体检：" + ("正常" if ok else "有数据超过 12 天没更新，请检查 data/health.json"))
+    print("数据源体检：" + ("正常" if ok else "有数据缺失或逾期，请检查 data/health.json"))
 
 
 if __name__ == "__main__":
