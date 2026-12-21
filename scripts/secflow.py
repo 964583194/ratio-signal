@@ -19,6 +19,8 @@ from divflow import _sse, _timed, _szse_backup, nav_hist
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, "data", "raw", "sec_etf.json")
 OUT = os.path.join(ROOT, "data", "secflow.json")
+with open(os.path.join(ROOT, "data", "secflow_verified_groups.json"), encoding="utf-8") as fh:
+    VERIFIED_GROUPS = json.load(fh)
 SINCE = "2025-06-02"
 PER_RUN, TOP = int(os.environ.get("SEC_PER_RUN", 40)), 10   # 2026-12-02 每组取份额最大的 5 只改 10 只（拆分后小 ETF 没算进规模）；份额 <0.5 亿份的不算
 SKIP = ("标普", "海外", "美国", "印度", "德国", "法国", "沙特", "东南亚",
@@ -31,7 +33,7 @@ GROUPS = [  # 先匹配到的算（顺序有讲究：港股最先，"港股通�
     ("港股红利", ("港股红利", "港股通红利", "香港红利", "港股高股息", "港股通高股息", "恒生红利", "恒生高股息", "红利港股", "港股央企红利", "港股通央企红利", "红利恒生", "红利香港", "恒生股息", "港股股息", "香港股息", "港股通股息")),
     ("港股金融", ("香港证券", "港股证券", "港股通证券", "港股非银", "港股通非银", "香港金融", "港股金融", "港股通金融", "恒生金融", "香港银行", "港股银行", "H股金融", "香港非银", "港股券商")),
     ("港股其他", ("港股", "恒生", "香港", "H股", "中概", "HK")),       # 剩下的：恒生指数、国企指数、港股通 50 / 100、港股消费、港股汽车等
-    ("红利低波", ("红利低波", "低波红利", "红利低波动", "100红利")),   # 2026-12-02 从红利里拆出（对应红利打分用的红利低波100 / 50）；kind 仍是"红利"
+    ("红利低波", ("红利低波", "低波红利", "红利低波动")),   # 2026-12-02 从红利里拆出（对应红利打分用的红利低波100 / 50）；kind 仍是"红利"
     ("红利", ("红利",)),
     # 2026-12-01 行业改成申万一级的叫法（ETF 按名字归到最接近的一级行业；"消费"类宽主题 ETF 没法归，单列"大消费"）
     ("机器人", ("机器人",)),     # 2026-12-17 从机械设备里拆出单列（用户要求）；下面合并成「机械设备（含机器人）」+机器人单列
@@ -62,7 +64,7 @@ GROUPS = [  # 先匹配到的算（顺序有讲究：港股最先，"港股通�
     ("有色金属", ("有色", "稀土", "矿业", "金属", "资源")),
     # 海外（QDII，常限购，资金进出会失真），2026-11-30 加；标普、德国、法国等其他海外仍不算
     ("纳指", ("纳指", "纳斯达克")),   # 513100、159941、513300 等
-    ("日经", ("日经", "日本", "东证")),   # 513520、513880、513000、513800 等
+    ("日经", ("日经", "日本", "东证ETF")),   # 513520、513880、513000、513800 等
     ("亚太", ("亚太",)),               # 159687 南方亚太精选
     ("黄金", ("黄金", "上海金", "金ETF")),     # 实物黄金 ETF（518880、159934 等），2026-11-29 加
     ("煤炭", ("煤炭",)),
@@ -81,12 +83,13 @@ GROUPS = [  # 先匹配到的算（顺序有讲究：港股最先，"港股通�
     ("A500", ("A500",)),
     ("A50", ("A50",)),                      # 中证A50（不是上证50）
     ("科创创业", ("科创创业", "双创")),     # 2026-12-02 从创业板里拆出（科创创业50 同时含科创板和创业板）
-    ("科创50", ("科创50", "科创板50", "科创ETF", "科创100", "科创板")),
+    ("科创100", ("科创100", "科创板100")),
+    ("科创50", ("科创50", "科创板50")),
     ("创业板", ("创业板", "创50", "创业")),
     ("沪深300", ("沪深300", "300ETF")),
     ("中证1000", ("中证1000", "1000ETF")),
     ("中证500", ("中证500", "500ETF")),
-    ("上证50", ("上证50", "50ETF")),
+    ("上证50", ("上证50",)),
 ]
 CONCEPTS = {"CPO": "BK1128", "PCB": "BK0877", "MLCC": "BK0890", "物理AI": "BK1793",
             "算力租赁": "BK1792", "脑机接口": "BK0706", "CRO": "BK0899"}   # 2026-12-17 无对应 ETF 的概念细分，东财主力口径（编号已核实），只进板块进出图 series，不进 ETF 份额榜
@@ -133,10 +136,12 @@ def concept_series(days):
     return out
 
 
-BROAD = {"科创创业", "沪深300", "上证50", "中证500", "中证1000", "A500", "A50", "科创50", "创业板"}
+BROAD = {"科创创业", "沪深300", "上证50", "中证500", "中证1000", "A500", "A50", "科创50", "创业板", "科创100", "科创成长", "MSCI中国A50", "深证50", "沪港深300", "沪港深500", "沪深300成长", "中证500成长"}
 
 
-def group_of(nm):
+def group_of(nm, code=None):
+    if code in VERIFIED_GROUPS:
+        return VERIFIED_GROUPS[code][0]
     if not nm or any(s in nm for s in SKIP):
         return None
     for g, kws in GROUPS:
@@ -172,7 +177,7 @@ def fetch(Z):
         ok += bool(rows)
         for r in rows:
             nm = r.get("SEC_NAME") or ""
-            if group_of(nm) and r.get("TOT_VOL"):
+            if group_of(nm, r["SEC_CODE"]) and r.get("TOT_VOL"):
                 names[r["SEC_CODE"]] = nm
                 sh.setdefault(r["SEC_CODE"], {})[d] = float(r["TOT_VOL"]) * 1e4
         time.sleep(0.3)
@@ -200,8 +205,10 @@ def fetch(Z):
             else:
                 col = "基金简称" if "基金简称" in df.columns else [c for c in df.columns if "简称" in c][0]
                 n0 = 0
-                for _, r in df[df[col].astype(str).map(lambda x: group_of(x) is not None)].iterrows():
+                for _, r in df.iterrows():
                     c = str(r["基金代码"]).zfill(6)
+                    if not group_of(str(r[col]), c):
+                        continue
                     names[c] = str(r[col])
                     sh.setdefault(c, {})[str(r["日期"])[:10]] = float(r["基金份额"])
                     n0 += 1
@@ -221,8 +228,10 @@ def fetch(Z):
                     break
                 col = "基金简称" if "基金简称" in df.columns else [c for c in df.columns if "简称" in c][0]
                 n1 = 0
-                for _, r in df[df[col].astype(str).map(lambda x: group_of(x) is not None)].iterrows():
+                for _, r in df.iterrows():
                     c = str(r["基金代码"]).zfill(6)
+                    if not group_of(str(r[col]), c):
+                        continue
                     names[c] = str(r[col])
                     sh.setdefault(c, {})[str(r["日期"])[:10]] = float(r["基金份额"])
                     n1 += 1
@@ -254,7 +263,7 @@ def fetch(Z):
 def _tops(Z):
     out = {}
     for c, nm in Z.get("names", {}).items():
-        g = group_of(nm)
+        g = group_of(nm, c)
         s = Z["shares"].get(c) or {}
         if g and s and s[max(s)] >= 5e7:
             out.setdefault(g, []).append((s[max(s)], c))
@@ -277,7 +286,7 @@ def run():
     n = len(days)
     G = {}
     for g, cs in top.items():
-        flow, size = [0.0] * n, [0.0] * n
+        flow, size, measured = [0.0] * n, [0.0] * n, [0.0] * n
         for c in cs:
             ks = sorted(d for d in SH[c] if d in ix)
             nk = sorted(NV.get(c, {}))
@@ -291,6 +300,8 @@ def run():
                 v = nav(b)
                 if v:
                     flow[ix[b]] += (SH[c][b] - SH[c][a] / S.split_ratio(SH[c][a], SH[c][b], nav(a), v)) * v / 1e8   # 份额折算那天不算买卖
+                    if ix[b] == ix[a] + 1 and NV[c].get(a) and NV[c].get(b):
+                        measured[ix[b]] += SH[c][a] * NV[c][a] / 1e8
             j = 0
             for i, d in enumerate(days):
                 while j + 1 < len(ks) and ks[j + 1] <= d:
@@ -313,7 +324,7 @@ def run():
                 lvl *= 1 + num / den
             px[i] = round(lvl, 2)
         px[0] = 100.0
-        G[g] = {"flow": flow, "size": size, "px": px, "etfs": [Z["names"][c] for c in cs[:5]]}   # 页面只列前 5 只名字
+        G[g] = {"flow": flow, "size": size, "px": px, "measured": measured, "codes": cs, "navCodes": [c for c in cs if NV.get(c) and len(SH[c]) >= 2], "etfs": [Z["names"][c] for c in cs[:5]]}   # 页面只列前 5 只名字
     # 2026-12-17 全站统一口径：大类改「含细分」合并行 + 细分单列（与资金页东财口径一致），
     # 如机械设备（含机器人）+机器人、电子（含半导体）+半导体；两行不能相加，页面合计已剔除细分
     for agg_name, (par, sub) in {"机械设备（含机器人）": ("机械设备", "机器人"),
@@ -338,7 +349,15 @@ def run():
             px[0] = 100.0
             G[agg_name] = {"flow": [x + y for x, y in zip(a["flow"], b["flow"])],
                            "size": [x + y for x, y in zip(a["size"], b["size"])],
-                           "px": px, "etfs": (b["etfs"] + a["etfs"])[:5]}
+                           "px": px, "measured": [x+y for x,y in zip(a["measured"],b["measured"])],
+                           "codes": a["codes"]+b["codes"], "navCodes": a["navCodes"]+b["navCodes"],
+                           "etfs": (b["etfs"] + a["etfs"])[:5]}
+    for g in G.values():
+        g["complete"] = [False] + [
+            bool(len(g["navCodes"]) == len(g["codes"]) and g["size"][j-1] > 0
+                 and g["measured"][j] >= .999999*g["size"][j-1])
+            for j in range(1,n)]
+        g["radar_flow"] = [f if ok else None for f,ok in zip(g["flow"],g["complete"])]
     i = n - 1
     while i > 0 and all(not G[g]["flow"][i] for g in G):
         i -= 1
@@ -351,7 +370,7 @@ def run():
     for g in G:
         if not G[g]["size"][i]:
             continue
-        r = {"name": g, "kind": "宽基" if g in BROAD else "红利" if g in ("红利", "红利低波") else g if g == "黄金" else "港股" if g in ("恒生科技", "港股医药", "港股红利", "港股金融", "港股其他") else "海外" if g in ("纳指", "日经", "亚太") else "行业", "size": round(G[g]["size"][i]), "etfs": G[g]["etfs"]}
+        r = {"name": g, "kind": "宽基" if g in BROAD else "红利" if g in ("红利", "红利低波") else g if g == "黄金" else "港股" if g in ("恒生科技", "港股医药", "港股红利", "港股金融", "港股其他") else "海外" if g in ("纳指", "日经", "亚太", "海外油气") else "行业", "size": round(G[g]["size"][i]), "etfs": G[g]["etfs"]}
         for w, k in ((5, "w1"), (20, "w4"), (60, "w13")):
             r[k], r[k + "p"] = win(g, w)
         rows.append(r)
@@ -374,9 +393,9 @@ def run():
     data = {"updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
             "date": days[i] if days else None, "rows": rows, "cover": round(cover, 2), "since": SINCE,
             # 每天的明细（资金页图用）：f = 净流入（亿元），s = 规模（亿元），p = 板块走势（起点 100）
-            "series": {"dates": days[:i + 1], "g": {**{g: {"kind": "宽基" if g in BROAD else "红利" if g in ("红利", "红利低波") else g if g == "黄金" else "港股" if g in ("恒生科技", "港股医药", "港股红利", "港股金融", "港股其他") else "海外" if g in ("纳指", "日经", "亚太") else "行业",
+            "series": {"dates": days[:i + 1], "g": {**{g: {"kind": "宽基" if g in BROAD else "红利" if g in ("红利", "红利低波") else g if g == "黄金" else "港股" if g in ("恒生科技", "港股医药", "港股红利", "港股金融", "港股其他") else "海外" if g in ("纳指", "日经", "亚太", "海外油气") else "行业",
                                                        "f": [round(x, 1) for x in G[g]["flow"][:i + 1]], "s": [round(x) for x in G[g]["size"][:i + 1]],
-                                                       "p": G[g]["px"][:i + 1]} for g in G if G[g]["size"][i]}, **concepts}}}
+                                                       "p": G[g]["px"][:i + 1], "codes": G[g]["codes"], "navCodes": G[g]["navCodes"], "complete": G[g]["complete"][:i + 1]} for g in G if G[g]["size"][i]}, **concepts}}}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
     try:
