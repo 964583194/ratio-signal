@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23 01:25",
+ "updated": "2026-12-23 02:06",
  "ok": true,
  "items": {
   "cyb50": {
@@ -154,13 +154,11 @@
   },
   "ndx": {
    "name": "纳指100 收盘",
-   "source": "新浪",
+   "source": "腾讯",
    "mode": "增量",
    "last": "2026-12-21",
    "days": 3262,
-   "failed": [
-    "腾讯：没有数据"
-   ],
+   "failed": [],
    "stale_days": 2,
    "ref": false
   },
@@ -272,10 +270,10 @@
    "name": "嘉实沪深300ETF 份额",
    "source": "深交所日频",
    "mode": "增量",
-   "last": "2026-12-21",
-   "days": 2888,
+   "last": "2026-12-22",
+   "days": 2889,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "unav510300": {
