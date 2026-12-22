@@ -53,10 +53,10 @@ window.loadFlowRadar = async function(getJ) {
     (tracking?metric('跟踪最高',fmt(100*(peak/p[t]-1)))+metric('资金回吐',Math.max(0,-sum(f.slice(t+1))/sum(f.slice(i-4,i+1))*100).toFixed(1)+'%')+metric('跟踪超额',fmt(change(p,t)-change(bench,t),'百分点')):'')+'</div>'+
     '<h3 class="h3">'+name+'走势<button type="button" class="bigbtn" data-big="'+chartId+'">⤢ 横屏看大图</button></h3>'+
     '<div class="ranges" aria-label="走势图时间范围">'+[[20,'20日'],[60,'60日'],[120,'120日'],[0,'全部']].map(([w,t])=>'<button type="button" data-w="'+w+'" data-r="'+w+'">'+t+'</button>').join('')+'</div>'+
-    '<div class="chartwrap"><svg class="chart" id="'+chartId+'" role="img" aria-label="板块走势和ETF净申购" style="touch-action:pan-y"></svg><div class="tip" hidden></div></div>'+
+    '<div class="ranges" style="margin-top:4px"><button type="button" data-extra aria-pressed="false">均线与信号 ▾</button></div>'+'<div class="chartwrap"><svg class="chart" id="'+chartId+'" role="img" aria-label="板块走势和ETF净申购" style="touch-action:pan-y"></svg><div class="tip" hidden></div></div>'+
     '<p class="note" style="margin:4px 0">左轴：ETF净申购（亿元，<span class="red">红进</span><span class="green">绿出</span>） · 右轴：走势（同一历史起点 = 100）</p>'+
-    '<p class="note" style="margin:4px 0">蓝线：板块 · 虚线：沪深300 · 细线：5／10／20 日均线。点图或拖动查当日表现；潜／破／警为原雷达标记；缺数不画柱。来源：沪深交易所ETF份额与基金净值，截至 '+dates[end]+'。</p>';
-   let range=20;
+    '<p class="note" style="margin:4px 0"><span style="color:var(--blue)">━━ 板块</span>　<span style="color:var(--muted)">┄┄ 沪深300</span>。点图查看单日；缺数不画柱。来源：沪深交易所ETF份额与基金净值，截至 '+dates[end]+'。</p>';
+   let range=60, extras=false;
    const draw=w=>{
      range=w;
      const start=w?Math.max(0,p.length-w):0, ds=dates.slice(start), fv=f.slice(start).map((v,k)=>complete.get(ds[k])&&Number.isFinite(v)?v:null);
@@ -67,7 +67,7 @@ window.loadFlowRadar = async function(getJ) {
      DualChart(fresh,{W:720,H:270,inlineTip:true,dates:ds,leftRange:[ticks[0],ticks.at(-1)],leftTicks:ticks,leftFmt:x=>x.toLocaleString(),left:[],
        bars:{v:fv,pos:'var(--mark)',neg:'var(--grow)',w:1},
        right:{v:board100.slice(start),c:'var(--blue)',fmt:x=>Math.round(x)},
-       rightOverlays:[...ma100.map(l=>({...l,v:l.v.slice(start)})),{v:bench100.slice(start),c:'var(--ink)',w:1.55,dash:'6 4'}],marks,
+       rightOverlays:[{v:bench100.slice(start),c:'var(--muted)',w:1.55,dash:'6 4'},...(extras?ma100.map(l=>({...l,v:l.v.slice(start)})):[])],marks:extras?marks:[],
        tip:k=>{
          const idx=start+k, fx=fv[k], value=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—';
          const pct=(v,t)=>t>0&&v[t-1]>0&&v[t]>0?100*(v[t]/v[t-1]-1):null;
@@ -81,7 +81,7 @@ window.loadFlowRadar = async function(getJ) {
      entry.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===w));
    };
    entry.ontoggle=()=>{if(entry.open&&!entry.querySelector('svg').__opt)draw(range)};
-   entry.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>draw(+b.dataset.w));
+   entry.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>draw(+b.dataset.w)); entry.querySelector('[data-extra]').onclick=()=>{extras=!extras; entry.querySelector('[data-extra]').setAttribute('aria-pressed',String(extras));entry.querySelector('[data-extra]').textContent=extras?'均线与信号 ▴':'均线与信号 ▾';draw(range)};
    return entry;
  };
  let chosen=-1,expanded=false;

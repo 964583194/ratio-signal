@@ -11,6 +11,7 @@ import os
 import urllib.parse
 
 import sources as S
+import wide_etf as W
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "live.json")
@@ -45,7 +46,7 @@ def _get(path, q, hosts):
     raise last
 
 
-TQ = {"1.510300": "sh510300", "1.510310": "sh510310", "1.510330": "sh510330", "0.159919": "sz159919"}
+TQ = {("0." if c.startswith("1") else "1.")+c: ("sz" if c.startswith("1") else "sh")+c for c in W.CODES}
 
 
 def tencent_quote():
@@ -58,7 +59,7 @@ def tencent_quote():
         k, v = ln.strip().split('="', 1)
         f = v.rstrip('"').split("~")
         if len(f) > 37:
-            out[k[-6:]] = {"f2": float(f[3]), "f3": float(f[32]), "f6": float(f[37]) * 1e4}
+            out[k[-6:]] = {"f2": float(f[3]), "f3": float(f[32]), "f6": float(f[37]) * 1e4, "wide": W.tq(f)}
     if not out:
         raise RuntimeError("腾讯行情没有数据")
     return out
@@ -411,8 +412,8 @@ def main():
     try:
         if bk:
             raise RuntimeError("测试备用")
-        q = _get("/api/qt/ulist.np/get", {"fltt": 2, "invt": 2, "fields": "f12,f14,f2,f3,f6",
-                 "secids": ",".join(e[0] for e in ETF) + ",1.000300", "ut": "fa5fd1943c7b386f172d6893dbfba10b"},
+        q = _get("/api/qt/ulist.np/get", {"fltt": 2, "invt": 2, "fields": "f12,f14,f2,f3,f5,f6,f10,f34,f35,f124",
+                 "secids": ",".join(TQ) + ",1.000300", "ut": "fa5fd1943c7b386f172d6893dbfba10b"},
                  ("push2", "82.push2", "push2delay"))
         by = {r["f12"]: r for r in (q.get("data") or {}).get("diff") or []}
         if not by:
@@ -420,8 +421,27 @@ def main():
         src.append("行情 东方财富")
     except Exception as e:  # noqa: BLE001
         print("  东方财富行情取不到，改用腾讯：", e)
-        by = tencent_quote()
-        src.append("行情 腾讯")
+        try:
+            by = tencent_quote()
+            src.append("行情 腾讯")
+        except Exception as exc:
+            print("  行情主备均未取到，保留旧快照：",exc)
+            by = {}
+            src.append("行情未更新")
+    wide = W.em(by) if "行情 东方财富" in src else [r.get("wide") for r in by.values() if r.get("wide")]
+    # Only one fallback batch; a missing quote never becomes a zero amount.
+    if "行情 东方财富" in src and (len(wide)<len(W.CODES) or any(r["buy"] is None for r in wide)):
+        try:
+            alt=tencent_quote()
+            wide=W.merge(wide,[r.get("wide") for r in alt.values() if r.get("wide")])
+        except Exception as e:
+            print("  宽基ETF备用行情未取到：",e)
+    try:
+        old=json.load(open(OUT,encoding="utf-8")).get("wide_etfs",[])
+        wide=W.merge(wide,old)
+    except (OSError,ValueError,KeyError):
+        pass
+    wide=[r for r in wide if r["time"]<=now.strftime("%Y-%m-%d %H:%M")]
     etfs = []
     for sid, nm in ETF:
         av = None
@@ -438,7 +458,7 @@ def main():
             except Exception as e2:  # noqa: BLE001
                 print("  腾讯日K 也取不到：", sid, e2)
         r = by.get(sid[2:], {})
-        etfs.append({"code": sid[2:], "name": nm, "am": round((r.get("f6") or 0) / 1e8, 2),
+        etfs.append({"code": sid[2:], "name": nm, "am": round(r["f6"] / 1e8, 2) if isinstance(r.get("f6"),(int,float)) else None,
                      "av": round(av, 2) if av else None})
     hs = by.get("000300", {})
     sec, sec_time, broad, sec_date, src_close_day = [], None, [], "", ""
@@ -531,7 +551,7 @@ def main():
             except Exception as e2:  # noqa: BLE001
                 print("  新浪行业资金也取不到：", e2)
     # time/sec_time 均为北京时间（utcnow+8）；sec_date 是行业数据本身的日期（休市时为上个交易日）
-    out = {"time": now.strftime("%Y-%m-%d %H:%M"), "sec_time": sec_time or now.strftime("%Y-%m-%d %H:%M"), "sec_date": sec_date or today, "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "sec": sec, "broad": broad}
+    out = {"time": now.strftime("%Y-%m-%d %H:%M"), "sec_time": sec_time or now.strftime("%Y-%m-%d %H:%M"), "sec_date": sec_date or today, "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "wide_etfs": wide, "sec": sec, "broad": broad}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False)
     # 只让逐行有东财收盘时间戳、且同日的净额进入留档；翻页/备用没有时间戳不写成收盘。
