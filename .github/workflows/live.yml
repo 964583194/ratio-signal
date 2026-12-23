@@ -38,6 +38,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/live.json data/livehist.json
-          git commit -m "今天盘中快照 $(TZ=Asia/Shanghai date '+%F %H:%M')" || exit 0
+          git commit -m "今天盘中快照 $(TZ=Asia/Shanghai date '+%F %H:%M')" || true
           git pull --rebase origin ${{ github.ref_name }}
+          # 快照先合并最新仓库，再仅刷新资金体检，不伪造其他源更新时间。
+          PYTHONPATH=scripts python -c "import sources; sources.write_health(reuse_existing=True)"
+          git add data/health.json
+          git commit -m "快照资金体检同步 $(TZ=Asia/Shanghai date '+%F %H:%M')" || true
           git push

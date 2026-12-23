@@ -1136,10 +1136,11 @@ function loadGold(){
 // ---------------- 数据源状态
 fetch("data/health.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(hh=>{
   const it=Object.values(hh.items||{}),cache=it.filter(v=>v.source==="本地缓存"),stale=it.filter(v=>!v.ref&&(v.stale_days==null||v.stale_days>12));   // 参考类、月度数据过期不算异常（和后台体检一致）
-  const warnings=it.filter(v=>v.warning).map(v=>v.warning);
+  const warnings=it.filter(v=>v.warning).map(v=>v.warning),pending=it.filter(v=>v.pending).map(v=>v.pending);
   $("health").textContent=warnings.length?`数据源异常：${warnings.join("；")}${stale.length?"；另有数据逾期："+stale.map(v=>v.name).join("、"):""}`:stale.length?`数据源异常：${stale.map(v=>v.name).join("、")} 已超过 12 天没更新`
     :cache.length?`数据源：${cache.slice(0,3).map(v=>v.name).join("、")}${cache.length>3?` 等 ${cache.length} 项`:""} 今天接口失败，暂用缓存（${hh.updated}）`
-    :`数据源：${it.length} 项全部正常（${hh.updated} 体检）`;
+    :pending.length?`数据源：无异常；${pending.join("；")}（${hh.updated} 体检）`:
+    `数据源：${it.length} 项全部正常（${hh.updated} 体检）`;
   if(warnings.length||stale.length||cache.length)$("health").style.color="var(--mark)";
 }).catch(()=>{$("health").textContent=""});
 // ---------------- 总览：读 notify.py 生成的 state.json（和周报内容一致）

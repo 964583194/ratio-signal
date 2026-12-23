@@ -241,8 +241,22 @@ def health_checks(now):
             if gaps else "盘中行业主力历史不足 5 个交易日" if len(window) < 5 else "")
     sec = _read_data("secflow.json", {})
     etf_day = sec.get("date")
-    target = window[-1] if window else None
-    etf_warn = f"ETF 资金截至 {etf_day or '无数据'}，未更新到 {target}" if target and (not etf_day or etf_day < target) else ""
+    # 最新交易日可由真实指数收盘/红利快照确认；日频ETF份额常于下一交易日披露。
+    now_day = now.date().isoformat()
+    quick_day = (_read_data("dividend_live.json", {}).get("latest") or {}).get("date")
+    hs_day = (_read_data("hs300.json", {}).get("latest") or {}).get("date")
+    confirmed = sorted(set(window) | {d for d in (quick_day, hs_day) if d and (d < now_day or d == now_day and now.hour >= 15)})
+    target = confirmed[-1] if confirmed else None
+    previous = confirmed[-2] if len(confirmed) >= 2 else None
+    def funding_status(day, label):
+        if not day:
+            return f"{label}无数据", ""
+        if target and day < target:
+            msg = f"{label}截至 {day}，待披露／补齐 {target}"
+            # 正常次日发布与超一交易日的真正延迟分开。不会伪造当日数据。
+            return ("", msg) if previous and day >= previous else (msg, "")
+        return "", ""
+    etf_warn, etf_pending = funding_status(etf_day, "ETF资金")
     # 2026-12-23：不能只查更新日期。最新日不完整分组过多（深市份额整批未到）必须告警，
     # 否则 date 已推进、health 却报 ok，榜单把缺失按 0 算。旧数据无 integrity 时从 complete 现算。
     integ = sec.get("integrity") or {}
@@ -258,16 +272,22 @@ def health_checks(now):
                     f"（深市最新 {integ.get('szse_last') or '未知'}），榜单截至 {etf_day}，缺数未按0计入")
     obs = _read_data("flow_observe.json", {})
     obs_day = obs.get("date")
-    obs_warn = ""
-    if not obs_day or target and obs_day < target:
-        obs_warn = f"板块资金观察截至 {obs_day or '无数据'}，待补齐 {target or '最新交易日'}"
+    obs_warn, obs_pending = funding_status(obs_day, "板块资金观察")
+    if tot and inc and not etf_warn:
+        etf_pending = "；".join(filter(None,(etf_pending, f"已披露日 {inc}/{tot} 分组缺数（不参与合计）")))
+    oc, ot = obs.get("coverage",0), obs.get("total",0)
+    if ot and oc < ot:
+        detail = f"观察日 {oc}/{ot} 板块完整"
+        if oc / ot < .85:
+            obs_warn = "；".join(filter(None,(obs_warn, detail)))
+        else:
+            obs_pending = "；".join(filter(None,(obs_pending, detail)))
     live = _read_data("live.json", {})
     quote_days = [r.get("time", "")[:10] for r in live.get("wide_etfs", []) if isinstance(r, dict)]
     quote_day = max(quote_days, default="")
     # 仅有一只更新不算全组正常。按真实行情时间，不按运行时间。
     quote_target = target
     # 红利快速图当日行情已确认、且已过尾盘兜底时间时，盘中快照不能留在昨天。
-    quick_day = (_read_data("dividend_live.json", {}).get("latest") or {}).get("date")
     if now.hour >= 15 and quick_day == now.date().isoformat():
         quote_target = quick_day
     fresh_codes = {r.get("code") for r in live.get("wide_etfs", []) if r.get("time", "")[:10] == quote_target}
@@ -277,15 +297,22 @@ def health_checks(now):
         live_warn = f"宽基ETF服务器快照 {quote_target} 只有 {len(fresh_codes & set(W.CODES))}/{len(W.CODES)} 只更新"
     else:
         live_warn = ""
+    live_pending = ""
+    # 尾盘异步快照还在补时显示待更新；22:30后仍不齐才告警，历史缺失立即告警。
+    if live_warn and quote_day and previous and quote_day >= previous and (now.hour, now.minute) < (22, 30) and target == now_day:
+        live_pending, live_warn = live_warn, ""
+    hist_pending = ""
+    if warn and gaps and all(d == now_day for d, _ in gaps) and (now.hour, now.minute) < (22,30):
+        hist_pending, warn = warn, ""
     return {
         "flow_observe": {"name": "板块资金观察", "source": "交易所份额与净值", "mode": "收盘更新",
-                         "last": obs_day, "days": obs.get("coverage", 0), "warning": obs_warn},
+                         "last": obs_day, "days": obs.get("coverage", 0), "warning": obs_warn, "pending": obs_pending},
         "wide_snapshot": {"name": "宽基ETF服务器快照", "source": "东方财富／腾讯", "mode": "盘中与收盘",
-                          "last": quote_day or None, "days": len(quote_days), "warning": live_warn},
+                          "last": quote_day or None, "days": len(quote_days), "warning": live_warn, "pending": live_pending},
         "livehist": {"name": "盘中行业主力历史", "source": "东方财富（含 FTShare 同源备份）", "mode": "收盘留档",
-                     "last": max(by_date, default=None), "days": len(hist), "warning": warn},
+                     "last": max(by_date, default=None), "days": len(hist), "warning": warn, "pending": hist_pending},
         "secflow": {"name": "行业 ETF 资金", "source": "沪深交易所 ETF 份额与基金净值", "mode": "收盘更新",
-                    "last": etf_day, "days": len(window), "warning": etf_warn,
+                    "last": etf_day, "days": len(window), "warning": etf_warn, "pending": etf_pending,
                     "incomplete": inc, "groups": tot, "raw_date": integ.get("raw_date")},
     }
 

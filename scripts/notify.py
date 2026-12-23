@@ -496,8 +496,9 @@ def collect(prev):
                 stale.append("全A破净率（加码已暂停）")
     except Exception:  # noqa: BLE001
         pass
+    pending = [v["pending"] for v in (h.get("items") or {}).values() if v.get("pending")]
     out["数据源"] = {"state": "异常:" + "、".join(stale) if stale else "正常",
-                    "now": f"{len(h.get('items') or {})} 项", "act": "请查看 Actions 运行记录" if stale else "无需处理",
+                    "now": f"{len(h.get('items') or {})} 项" + ("；待更新：" + "、".join(pending) if pending else ""), "act": "请查看 Actions 运行记录" if stale else "无需处理",
                     "tab": "", "date": h.get("updated", "")[:10]}
     return out
 

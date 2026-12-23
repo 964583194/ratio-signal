@@ -75,17 +75,22 @@ def szse_now():
     return d.isoformat(), {str(r["证券代码"]).zfill(6): (str(r["证券简称"]), float(str(r["当前规模(份)"]).replace(",", ""))) for _, r in df.iterrows()}
 
 
-def nav_hist(code, since, have=False):
+def nav_hist(code, since, have=False, target=None, missing=()):
     """单位净值：天天基金 → 东方财富 → 新浪，哪个能用用哪个"""
+    combined = {}
     for nm, fn in (("天天基金", lambda: S.em_pzd(code)), ("东方财富", lambda: S.em_lsjz(code, 3 if have else 40)), ("新浪", lambda: S.sina_nav(code, 30 if have else 600))):
         if os.environ.get("FORCE_BACKUP") and nm == "天天基金":
             continue
         try:
             v = {d: x for d, x in fn().items() if d >= since}
             if v:
-                return v
+                combined = {**v, **combined}
+                if (not target or max(combined) >= target) and all(d in combined for d in missing):
+                    return combined
         except Exception:  # noqa: BLE001
             pass
+    if combined:
+        return combined
     raise RuntimeError("净值三个接口都失败")
 
 
@@ -116,21 +121,20 @@ def _timed(fn, sec):
 def _szse_backup(Z, keep):
     """深交所备用：AKShare 没取到最近一天时，用深交所列表的"当前规模"补上（只有一天，但够每天往前走）"""
     names, sh = Z.setdefault("names", {}), Z.setdefault("shares", {})
-    sz = [c for c in names if c.startswith("1")]
-    last = max((max(sh[c]) for c in sz if sh.get(c)), default="")
     try:
         d, rows = szse_now()
     except Exception as e:  # noqa: BLE001
         print("  深交所备用失败", e)
         return
-    if last >= d and not os.environ.get("FORCE_BACKUP"):
-        return
     n = 0
     for c, (nm, v) in rows.items():
-        if keep(nm):
+        if keep(nm) and v > 0:
             names[c] = nm
-            sh.setdefault(c, {})[d] = v
-            n += 1
+            history = sh.setdefault(c, {})
+            # 单只ETF补缺；别因为另一只已更新就跳过，也不覆盖已核实份额。
+            if d not in history or not history[d]:
+                history[d] = v
+                n += 1
     if n and d > Z.get("szse_last", ""):
         Z["szse_last"] = d
     print(f"  深交所备用（当前规模）{d} {n} 只")

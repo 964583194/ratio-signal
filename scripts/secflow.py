@@ -273,10 +273,14 @@ def fetch(Z):
     last = max((max(v) for v in sh.values() if v), default="")
 
     def one(c):
-        if nav.get(c) and max(nav[c]) >= last:
+        # 最新5个已披露份额日逐项检查，近期缺洞也重试。
+        share_dates = sorted(sh.get(c, {}))
+        target = share_dates[-1] if share_dates else last
+        missing = [d for d in share_dates[-5:] if d not in nav.get(c, {})]
+        if nav.get(c) and max(nav[c]) >= target and not missing:
             return c, None
         try:
-            return c, nav_hist(c, "2025-05-01", bool(nav.get(c)))
+            return c, nav_hist(c, "2025-05-01", bool(nav.get(c)), target=target, missing=missing)
         except Exception as e:  # noqa: BLE001
             print("  净值", c, e)
             return c, None

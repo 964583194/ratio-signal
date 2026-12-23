@@ -1061,9 +1061,19 @@ def refresh_all():
     return any(load_cache(k) != before[k] for k in CATALOG)
 
 
-def write_health():
-    """写 data/health.json；有数据超过 HEALTH_DAYS 天没更新则返回 False"""
+def write_health(reuse_existing=False):
+    """全量体检；快照任务只刷新资金项目，保留其他源上次真实检查结果。"""
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+    stamp = now.strftime("%Y-%m-%d %H:%M")
+    source_checked_at = stamp
+    if reuse_existing:
+        with open(os.path.join(ROOT, "data", "health.json"), encoding="utf-8") as f:
+            old = json.load(f)
+        if not old.get("items"):
+            raise ValueError("无既有全量体检，不能标为正常")
+        HEALTH.clear()
+        HEALTH.update(old["items"])
+        source_checked_at = old.get("source_checked_at") or old.get("updated")
     try:
         import live
         HEALTH.update(live.health_checks(now))
@@ -1078,7 +1088,7 @@ def write_health():
         if v.get("warning") or not v["ref"] and (v["stale_days"] is None or v["stale_days"] > HEALTH_DAYS):
             ok = False
     with open(os.path.join(ROOT, "data", "health.json"), "w", encoding="utf-8") as f:
-        json.dump({"updated": now.strftime("%Y-%m-%d %H:%M"), "ok": ok, "items": HEALTH},
+        json.dump({"updated": stamp, "source_checked_at": source_checked_at, "funding_checked_at": stamp, "ok": ok, "items": HEALTH},
                   f, ensure_ascii=False, indent=1)
     return ok
 
