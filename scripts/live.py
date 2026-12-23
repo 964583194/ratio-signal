@@ -239,14 +239,29 @@ def health_checks(now):
     gaps = [(d, count) for d, count in gaps if count != total]
     warn = ("盘中行业主力历史缺数：" + "、".join(f"{d[5:]} {n}/{total}" for d, n in gaps)
             if gaps else "盘中行业主力历史不足 5 个交易日" if len(window) < 5 else "")
-    etf_day = _read_data("secflow.json", {}).get("date")
+    sec = _read_data("secflow.json", {})
+    etf_day = sec.get("date")
     target = window[-1] if window else None
     etf_warn = f"ETF 资金截至 {etf_day or '无数据'}，未更新到 {target}" if target and (not etf_day or etf_day < target) else ""
+    # 2026-12-23：不能只查更新日期。最新日不完整分组过多（深市份额整批未到）必须告警，
+    # 否则 date 已推进、health 却报 ok，榜单把缺失按 0 算。旧数据无 integrity 时从 complete 现算。
+    integ = sec.get("integrity") or {}
+    if not integ:
+        groups = [g for g in (sec.get("series") or {}).get("g", {}).values() if g.get("complete")]
+        dates = (sec.get("series") or {}).get("dates") or []
+        if groups and dates:
+            inc = sum(1 for g in groups if not g["complete"][-1])
+            integ = {"raw_date": dates[-1], "total": len(groups), "incomplete": inc, "szse_last": ""}
+    inc, tot = integ.get("incomplete") or 0, integ.get("total") or 0
+    if tot and inc > max(10, tot * 0.15):
+        etf_warn = (f"{integ.get('raw_date')} ETF资金不完整：{inc}/{tot}分组缺份额"
+                    f"（深市最新 {integ.get('szse_last') or '未知'}），榜单截至 {etf_day}，缺数未按0计入")
     return {
         "livehist": {"name": "盘中行业主力历史", "source": "东方财富（含 FTShare 同源备份）", "mode": "收盘留档",
                      "last": max(by_date, default=None), "days": len(hist), "warning": warn},
         "secflow": {"name": "行业 ETF 资金", "source": "沪深交易所 ETF 份额与基金净值", "mode": "收盘更新",
-                    "last": etf_day, "days": len(window), "warning": etf_warn},
+                    "last": etf_day, "days": len(window), "warning": etf_warn,
+                    "incomplete": inc, "groups": tot, "raw_date": integ.get("raw_date")},
     }
 
 

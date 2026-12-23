@@ -214,7 +214,9 @@ def fetch(Z):
     if ak:
         # 深交所：一次取最近半年（和国家队那只 159919 用的是同一个接口，它能取到）；接口偶尔断，多试两次
         last_sz = Z.get("szse_last", "")
-        if last_sz < (dt.date.today() - dt.timedelta(days=1)).isoformat():
+        # 2026-12-23 修：原条件 last_sz<昨天，收盘当天（如12-22）根本不尝试抓当天深市份额，
+        # 榜单却已推进到当天、不完整分组59/70。改为落后于最近确认交易日就抓。
+        if last_sz < (latest_market or (dt.date.today() - dt.timedelta(days=1)).isoformat()):
             d0 = max(dt.date.fromisoformat(SINCE), dt.date.today() - dt.timedelta(days=175))
             if last_sz:
                 d0 = max(d0, dt.date.fromisoformat(last_sz) - dt.timedelta(days=7))
@@ -385,6 +387,21 @@ def run():
     i = n - 1
     while i > 0 and all(not G[g]["flow"][i] for g in G):
         i -= 1
+    # 2026-12-23 完整性：最新日不完整分组过多（如深市份额整批未到，59/70）时，
+    # 榜单/合计退回最近一个足够完整的交易日，缺数不按 0 计入；原始最新日与不完整数
+    # 写进 integrity 供 health 告警和页面红字标注，补齐后下次运行自动推进。
+    raw_i, total_g = i, len(G)
+    incomplete = [sum(1 for g in G.values() if not g["complete"][j]) for j in range(n)]
+    while i > 0 and incomplete[i] > max(10, total_g * 0.15):
+        i -= 1
+    integrity = {"raw_date": days[raw_i] if days else None, "date": days[i] if days else None,
+                 "total": total_g, "incomplete": incomplete[raw_i] if days else 0,
+                 "complete": total_g - (incomplete[raw_i] if days else 0),
+                 "szse_last": Z.get("szse_last", ""),
+                 "incomplete_groups": sorted(g for g in G if days and not G[g]["complete"][raw_i])}
+    if raw_i != i:
+        print(f"  ETF资金完整性：{days[raw_i]} 不完整 {incomplete[raw_i]}/{total_g} 分组"
+              f"（深市最新 {integrity['szse_last'] or '无'}），榜单截至 {days[i]}，缺数未按0计入")
 
     def win(g, w):
         f = sum(G[g]["flow"][max(0, i - w + 1):i + 1])
@@ -416,6 +433,7 @@ def run():
     cover = len([d for d in days if d in set(Z.get("sse_days", []))]) / max(1, len(S._wdays(SINCE)))
     data = {"updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
             "date": days[i] if days else None, "rows": rows, "cover": round(cover, 2), "since": SINCE,
+            "integrity": integrity,
             # 每天的明细（资金页图用）：f = 净流入（亿元），s = 规模（亿元），p = 板块走势（起点 100）
             "series": {"dates": days[:i + 1], "g": {**{g: {"kind": "宽基" if g in BROAD else "红利" if g in ("红利", "红利低波") else g if g == "黄金" else "港股" if g in ("恒生科技", "港股医药", "港股红利", "港股金融", "港股其他") else "海外" if g in ("纳指", "日经", "亚太", "海外油气") else "跨行业" if g == "金融地产" else "行业",
                                                        "f": [round(x, 1) for x in G[g]["flow"][:i + 1]], "s": [round(x) for x in G[g]["size"][:i + 1]],

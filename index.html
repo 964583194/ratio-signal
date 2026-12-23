@@ -1606,8 +1606,9 @@ function loadFlow(){
       const SIX=["沪深300","上证50","科创50","创业板","中证500","中证1000"],six=Q.rows.filter(r=>SIX.includes(r.name));
       const tot1=six.reduce((p,r)=>p+r.w1,0),tot4=six.reduce((p,r)=>p+r.w4,0),top3=six.slice().sort((a,b)=>b.w1-a.w1);
       const hot=tot1>200||six.some(r=>r.w1>=50&&r.w1p>5);
+      const integ=Q.integrity||{},integBad=integ.total&&integ.incomplete>Math.max(10,integ.total*.15);
       if(hot){$("broadAlert").hidden=false;
-        $("broadAlertBody").innerHTML=`<p style="margin:4px 0;line-height:1.55">近1周六大宽基ETF净申购 <b style="color:var(--mark);font-size:20px">+${Math.round(tot1).toLocaleString()}亿</b>：${top3.map(r=>`${r.name} +${Math.round(r.w1)}亿`).join("、")}。</p><p style="margin:4px 0;line-height:1.55">近4周六大宽基合计 <b>${tot4>0?"+":""}${Math.round(tot4).toLocaleString()}亿</b>（到 ${Q.date}）。<span class="exptag">实验提醒，不改下单</span></p>`}
+        $("broadAlertBody").innerHTML=`<p style="margin:4px 0;line-height:1.55">近1周六大宽基ETF净申购 <b style="color:var(--mark);font-size:20px">+${Math.round(tot1).toLocaleString()}亿</b>：${top3.map(r=>`${r.name} +${Math.round(r.w1)}亿`).join("、")}。</p><p style="margin:4px 0;line-height:1.55">近4周六大宽基合计 <b>${tot4>0?"+":""}${Math.round(tot4).toLocaleString()}亿</b>（到 ${Q.date}）。<span class="exptag">实验提醒，不改下单</span></p>`+(integBad?`<p class="note" style="color:var(--mark);margin:4px 0">${integ.raw_date} ETF份额不完整（${integ.incomplete}/${integ.total}分组缺数），合计未计入该日、缺数不按0。</p>`:"")}
       const bw=Q.rows.filter(r=>r.kind==="宽基").sort((a,b)=>b.w4-a.w4),ind=Q.rows.filter(r=>r.kind==="行业"&&!["机器人","半导体","创新药","商业航天","软件服务","黄金股","券商","人工智能","大消费","金融科技"].includes(r.name)&&r.size>=50).sort((a,b)=>b.w4-a.w4);
       $("secNow").innerHTML=`近 4 周（到 ${Q.date}）：宽基流入最多 <b>${bw.slice(0,3).map(r=>`${r.name} ${r.w4>0?"+":""}${Math.round(r.w4).toLocaleString()}亿`).join("、")}</b>；行业里流入最多 <b>${ind.slice(0,2).map(r=>`${r.name} ${r.w4>0?"+":""}${Math.round(r.w4)}亿`).join("、")}</b>，流出最多 <b>${ind.slice(-2).map(r=>`${r.name} ${Math.round(r.w4)}亿`).join("、")}</b>。按金额排，百分比只作参考。`;
       const box=$("secBars"),wb=document.querySelector('.ranges[data-for="secW"]');
@@ -1648,8 +1649,8 @@ function loadFlow(){
       paint();sfChart(Q);
       getJ("hs300.json").then(B=>{const latest=B?.latest?.date;
         const label=$("secFlowDate");
-        label.textContent=`ETF 资金截至 ${Q.date}`+(latest&&latest>Q.date?`（尚未更新到沪深300最近收盘日 ${latest}）`:"");
-        label.style.color=latest&&latest>Q.date?"var(--mark)":"";
+        label.textContent=`ETF 资金截至 ${Q.date}`+(integBad?` ⚠ ${integ.raw_date} 份额不完整：${integ.incomplete}/${integ.total}分组缺数（深市最新 ${integ.szse_last||"未知"}），该日未计入榜单、缺数不按0`:(latest&&latest>Q.date?`（尚未更新到沪深300最近收盘日 ${latest}）`:""));
+        label.style.color=(integBad||latest&&latest>Q.date)?"var(--mark)":"";
       });
       // 横屏大图：所有板块一次列全，近 1 周 / 4 周 / 3 个月三列一起看，按现在选的那一列排；点一行就关掉大图、下面的图切到这个板块
       $("secBig").onclick=()=>{const R=Q.rows.filter(r=>!kd||r.kind===kd||(kd==="行业"&&(r.kind==="红利"||r.kind==="黄金"))).slice().sort((a,b)=>b[w+"p"]-a[w+"p"]),mx=Math.max(...R.map(r=>Math.abs(r[w+"p"])),1);

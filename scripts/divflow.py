@@ -60,6 +60,15 @@ def szse_now():
     import pandas as pd  # noqa: PLC0415
     b = S.http("https://www.szse.cn/api/report/ShowReport?SHOWTYPE=xlsx&CATALOGID=1945&TABKEY=tab1", "https://www.szse.cn/", raw=True)
     df = pd.read_excel(_io.BytesIO(b), dtype={"证券代码": str})
+    # 「当前规模」是上一个交易日的份额。日期不能按昨天推（节假日会误标到休市日），
+    # 用沪深300交易日历取今天之前最近一个交易日；日历取不到才退回工作日推算。
+    today = dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date().isoformat()
+    try:
+        past = [d for d in S.load_cache("hs300") if d < today]
+    except Exception:  # noqa: BLE001
+        past = []
+    if past:
+        return max(past), {str(r["证券代码"]).zfill(6): (str(r["证券简称"]), float(str(r["当前规模(份)"]).replace(",", ""))) for _, r in df.iterrows()}
     d = dt.date.today() - dt.timedelta(days=1)
     while d.weekday() >= 5:
         d -= dt.timedelta(days=1)
@@ -122,6 +131,8 @@ def _szse_backup(Z, keep):
             names[c] = nm
             sh.setdefault(c, {})[d] = v
             n += 1
+    if n and d > Z.get("szse_last", ""):
+        Z["szse_last"] = d
     print(f"  深交所备用（当前规模）{d} {n} 只")
 
 
