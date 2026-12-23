@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23 17:58",
+ "updated": "2026-12-23 21:44",
  "ok": false,
  "items": {
   "cyb50": {
@@ -17,7 +17,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-23",
-   "days": 4139,
+   "days": 4140,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -26,10 +26,10 @@
    "name": "红利低波100 市盈率",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 2357,
+   "last": "2026-12-23",
+   "days": 2358,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl100_tr": {
@@ -37,7 +37,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-23",
-   "days": 4139,
+   "days": 4140,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -47,7 +47,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-23",
-   "days": 4133,
+   "days": 4134,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -56,10 +56,10 @@
    "name": "红利低波50 市盈率",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 3183,
+   "last": "2026-12-23",
+   "days": 3184,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl50_tr": {
@@ -67,7 +67,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-23",
-   "days": 4133,
+   "days": 4134,
    "failed": [],
    "stale_days": 0,
    "ref": false
@@ -104,44 +104,42 @@
   },
   "hs300": {
    "name": "沪深300 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 5350,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
-   "stale_days": 1,
+   "last": "2026-12-23",
+   "days": 5351,
+   "failed": [],
+   "stale_days": 0,
    "ref": false
   },
   "pe300": {
    "name": "沪深300 市盈率",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 3712,
+   "last": "2026-12-23",
+   "days": 3713,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "pe_a500": {
    "name": "中证A500 市盈率",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 571,
+   "last": "2026-12-23",
+   "days": 572,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "cn10y": {
    "name": "中国十年国债",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 4248,
+   "last": "2026-12-23",
+   "days": 4249,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "us10y": {
@@ -166,13 +164,11 @@
   },
   "gold": {
    "name": "黄金ETF 518880 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-23",
    "days": 3260,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 0,
    "ref": false
   },
@@ -222,20 +218,20 @@
    "name": "创业板指市盈率(周)",
    "source": "蛋卷基金",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 573,
+   "last": "2026-12-23",
+   "days": 576,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "pe_kc": {
    "name": "科创50市盈率(周)",
    "source": "蛋卷基金",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 385,
+   "last": "2026-12-23",
+   "days": 386,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "sh510300": {
@@ -332,20 +328,20 @@
    "name": "巴菲特指标（总市值÷GDP）",
    "source": "乐咕乐股",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 5265,
+   "last": "2026-12-23",
+   "days": 5266,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "mkt_cap": {
    "name": "A 股总市值",
    "source": "乐咕乐股",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 5265,
+   "last": "2026-12-23",
+   "days": 5266,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "m1": {
@@ -414,10 +410,10 @@
    "name": "纳指ETF 513100 净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-21",
-   "days": 3279,
+   "last": "2026-12-22",
+   "days": 3280,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "bank": {
@@ -425,7 +421,7 @@
    "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-23",
-   "days": 2835,
+   "days": 2836,
    "failed": [
     "东方财富：RemoteDisconnected Remote end closed connection without response"
    ],
@@ -436,40 +432,40 @@
    "name": "中证银行 市盈率",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 2837,
+   "last": "2026-12-23",
+   "days": 2838,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "bank_tr2": {
    "name": "中证银行 全收益（银行ETF 复权净值）",
    "source": "天天基金 512800",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 2298,
+   "last": "2026-12-23",
+   "days": 2299,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "nav006555": {
    "name": "浦银全球智能科技 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-21",
-   "days": 1908,
+   "last": "2026-12-22",
+   "days": 1909,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "nav539002": {
    "name": "建信新兴市场混合 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-21",
-   "days": 3577,
+   "last": "2026-12-22",
+   "days": 3578,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "nav007280": {
@@ -486,10 +482,10 @@
    "name": "南方亚太精选ETF联接 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-21",
-   "days": 612,
+   "last": "2026-12-22",
+   "days": 613,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "etf159687": {
@@ -508,10 +504,10 @@
    "name": "亚太精选ETF 159687 净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-21",
-   "days": 969,
+   "last": "2026-12-22",
+   "days": 970,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "flow_observe": {
@@ -519,7 +515,7 @@
    "source": "交易所份额与净值",
    "mode": "收盘更新",
    "last": "2026-12-22",
-   "days": 37,
+   "days": 38,
    "warning": "",
    "stale_days": 1,
    "ref": false
@@ -551,7 +547,7 @@
    "last": "2026-12-22",
    "days": 5,
    "warning": "",
-   "incomplete": 8,
+   "incomplete": 4,
    "groups": 70,
    "raw_date": "2026-12-22",
    "stale_days": 1,
