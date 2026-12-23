@@ -243,7 +243,17 @@ def main():
             with open(os.path.join(ROOT, "data", "secflow.json"), encoding="utf-8") as fh:
                 snap = json.load(fh)
                 last_market = max(S.load_cache("hs300"), default="")
-                if snap.get("cover", 1) < 0.95 or (snap.get("date") or "") < last_market:
+                observe = os.path.join(ROOT, "data", "flow_observe.json")
+                try:
+                    with open(observe, encoding="utf-8") as fh:
+                        ob = json.load(fh)
+                except (OSError, ValueError):
+                    ob = {}
+                integrity = snap.get("integrity") or {}
+                if (snap.get("cover", 1) < 0.95 or (snap.get("date") or "") < last_market
+                        or integrity.get("incomplete", 0) or not integrity
+                        or (ob.get("date") or "") < last_market
+                        or ob.get("latestCoverage", 0) < ob.get("total", 1)):
                     __import__("secflow").run()
         except Exception as e:  # noqa: BLE001
             print("行业 ETF 补数失败：", e)

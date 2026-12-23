@@ -15,7 +15,9 @@ window.loadFlowRadar = async function(getJ) {
  const labels=['潜伏','启动','跟踪','预警'];
  for (const [name,g] of Object.entries(groups)){
    const {p,f,events}=g;
-   for(const [i,j,r] of events) if(j!=null && j<end) rows.push([safe(name),i,j,p,f,r]);
+   const mask=data.series?.g?.[name]?.complete||[];
+   // 历史回放需要资金连续可用；缺数段不以 0 项参与回吐和净流入统计。
+   for(const [i,j,r] of events) if(j!=null && j<end && i>=9 && mask.slice(i-9,Math.min(end,j+41)+1).length===Math.min(end,j+41)-i+10 && mask.slice(i-9,Math.min(end,j+41)+1).every(x=>x===true)) rows.push([safe(name),i,j,p,f,r]);
    const active=events.filter(([i,j])=>j!==null && end-j<=41).at(-1);
    const wait=events.findLast(a=>a[1]===null);
    const [i,j]=active||wait||[null,null],t=j===null?null:j+1;

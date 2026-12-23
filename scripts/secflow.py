@@ -307,7 +307,12 @@ def run():
         json.dump(Z, fh, ensure_ascii=False, separators=(",", ":"))
     SH, NV = Z.get("shares", {}), Z.get("nav", {})
     top = _tops(Z)
-    days = sorted({d for c in SH for d in SH[c] if d >= SINCE})
+    with open(os.path.join(ROOT, "data", "etf300.json"), encoding="utf-8") as fh:
+        days = [r[0] for r in json.load(fh)["series"] if r[0] >= SINCE]
+    if days != sorted(set(days)):
+        raise ValueError("沪深300交易日历乱序")
+    if not days:
+        raise ValueError("沪深300交易日历缺失，保留旧资金快照")
     ix = {d: i for i, d in enumerate(days)}
     n = len(days)
     G = {}
@@ -385,8 +390,8 @@ def run():
             for j in range(1,n)]
         g["radar_flow"] = [f if ok else None for f,ok in zip(g["flow"],g["complete"])]
     i = n - 1
-    while i > 0 and all(not G[g]["flow"][i] for g in G):
-        i -= 1
+    if not G or n < 2:
+        raise ValueError("ETF资金无法形成有效快照")
     # 2026-12-23 完整性：最新日不完整分组过多（如深市份额整批未到，59/70）时，
     # 榜单/合计退回最近一个足够完整的交易日，缺数不按 0 计入；原始最新日与不完整数
     # 写进 integrity 供 health 告警和页面红字标注，补齐后下次运行自动推进。
@@ -394,6 +399,8 @@ def run():
     incomplete = [sum(1 for g in G.values() if not g["complete"][j]) for j in range(n)]
     while i > 0 and incomplete[i] > max(10, total_g * 0.15):
         i -= 1
+    if not i:
+        raise ValueError("没有满足覆盖率的交易日，保留旧资金快照")
     integrity = {"raw_date": days[raw_i] if days else None, "date": days[i] if days else None,
                  "total": total_g, "incomplete": incomplete[raw_i] if days else 0,
                  "complete": total_g - (incomplete[raw_i] if days else 0),
@@ -404,7 +411,9 @@ def run():
               f"（深市最新 {integrity['szse_last'] or '无'}），榜单截至 {days[i]}，缺数未按0计入")
 
     def win(g, w):
-        f = sum(G[g]["flow"][max(0, i - w + 1):i + 1])
+        if i < w or not all(G[g]["complete"][i-w+1:i+1]):
+            return None, None
+        f = sum(G[g]["flow"][i-w+1:i+1])
         s = G[g]["size"][i] or 1
         return round(f, 1), round(f / s * 100, 1)
     rows = []
@@ -415,7 +424,7 @@ def run():
         for w, k in ((5, "w1"), (20, "w4"), (60, "w13")):
             r[k], r[k + "p"] = win(g, w)
         rows.append(r)
-    rows.sort(key=lambda r: -r["w4p"])
+    rows.sort(key=lambda r: (r["w4p"] is None, -(r["w4p"] or 0)))
     # 概念细分（东财主力口径）并入 series 供板块进出图下拉；取不到时沿用上次 secflow.json 里的
     concepts = {} if os.environ.get("NO_FETCH") else concept_series(days[:i + 1])
     try:
@@ -442,7 +451,7 @@ def run():
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
     try:
         import flow_radar
-        flow_radar.build(data, G, top, S.http)
+        flow_radar.build(data, G, top, None if os.environ.get("NO_FETCH") else S.http)
     except Exception as exc:
         print("板块雷达跳过，不影响资金页", exc)
     try:
@@ -450,7 +459,7 @@ def run():
         flow_observe.build(data, Z)
     except Exception as exc:
         print("::warning::板块资金观察构建失败，保留上次有效快照", exc)
-    top3 = "、".join(f"{r['name']} {r['w4p']:+.1f}%" for r in rows[:3])
+    top3 = "、".join(f"{r['name']} {r['w4p']:+.1f}%" for r in rows[:3] if r["w4p"] is not None)
     print(f"写入 {OUT}：{data['date']} {len(rows)} 个板块；近 4 周流入最多（占规模）：{top3}；历史补齐 {cover:.0%}")
     return data
 

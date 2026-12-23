@@ -4,7 +4,9 @@ name: 今天盘中快照（资金页，实验）
 # 主要靠 cron-job.org 在尾盘触发（14:30、14:45、14:55、15:05）；GitHub 自带定时常晚，只作兜底。
 on:
   schedule:
+    - cron: "17 6 * * 1-5"    # 北京时间 14:17（备用）
     - cron: "33 6 * * 1-5"    # 北京时间 14:33（兜底）
+    - cron: "09 7 * * 1-5"    # 北京时间 15:09（收盘后补一次）
   workflow_dispatch:
     inputs:
       backup:
@@ -17,7 +19,7 @@ permissions:
 
 concurrency:
   group: live
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   snap:

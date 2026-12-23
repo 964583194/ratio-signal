@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-23 04:10",
- "ok": true,
+ "ok": false,
  "items": {
   "cyb50": {
    "name": "创业板50 收盘",
@@ -529,18 +529,41 @@
    "last": "2026-12-22",
    "days": 30,
    "warning": "",
-   "stale_days": 1,
-   "ref": false
+   "ref": false,
+   "stale_days": 1
   },
   "secflow": {
    "name": "行业 ETF 资金",
    "source": "沪深交易所 ETF 份额与基金净值",
    "mode": "收盘更新",
-   "last": "2026-12-22",
+   "last": "2026-12-21",
    "days": 5,
-   "warning": "",
-   "stale_days": 1,
-   "ref": false
+   "warning": "2026-12-22 ETF资金不完整：59/70分组缺份额（深市最新 2026-12-21），榜单截至 2026-12-21，缺数未按0计入",
+   "incomplete": 59,
+   "groups": 70,
+   "raw_date": "2026-12-22",
+   "ref": false,
+   "stale_days": 2
+  },
+  "flow_observe": {
+   "name": "板块资金观察",
+   "source": "交易所份额与净值",
+   "mode": "收盘更新",
+   "last": "2026-12-21",
+   "days": 38,
+   "warning": "板块资金观察截至 2026-12-21，待补齐 2026-12-22",
+   "ref": false,
+   "stale_days": 2
+  },
+  "wide_snapshot": {
+   "name": "宽基ETF服务器快照",
+   "source": "东方财富／腾讯",
+   "mode": "盘中与收盘",
+   "last": "2026-12-22",
+   "days": 22,
+   "warning": "宽基ETF服务器行情截至 2026-12-22，未更新到 2026-12-23",
+   "ref": false,
+   "stale_days": 1
   }
  }
 }

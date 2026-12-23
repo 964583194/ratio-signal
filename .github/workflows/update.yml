@@ -47,6 +47,8 @@ jobs:
         run: python scripts/update.py
 
       - name: 信号提醒与周报
+        id: notify
+        continue-on-error: true
         if: github.ref == 'refs/heads/main'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -81,8 +83,11 @@ jobs:
           python - <<'EOF'
           import json, sys
           h = json.load(open("data/health.json"))
-          bad = [f"{v['name']}（{v.get('stale_days')} 天）" for v in h["items"].values()
-                 if not v.get("ref") and (v.get("stale_days") is None or v["stale_days"] > 12)]
+          bad = [v.get("warning") or f"{v['name']}（{v.get('stale_days')} 天）" for v in h["items"].values()
+                 if v.get("warning") or not v.get("ref") and (v.get("stale_days") is None or v["stale_days"] > 12)]
           print("需要处理：" + "、".join(bad) if bad else "全部正常")
           sys.exit(1 if bad else 0)
           EOF
+      - name: 提醒发送失败告警
+        if: steps.notify.outcome == 'failure'
+        run: exit 1

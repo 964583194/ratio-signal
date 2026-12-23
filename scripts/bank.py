@@ -73,9 +73,12 @@ def flow_info():
     except Exception:  # noqa: BLE001
         return None
     f, sz, px, n = g["f"], g["s"], g["p"], len(D)
+    mask = g.get("complete") or []
+    if len(mask) != n or n < 11 or not all(mask[-10:]):
+        return None  # 实验资金信号缺数时不报，不影响银行正式规则
     r10 = [None] * n
     for i in range(10, n):
-        r10[i] = sum(f[i - 9:i + 1]) / sz[i - 10] * 100 if sz[i - 10] else None
+        r10[i] = sum(f[i - 9:i + 1]) / sz[i - 10] * 100 if sz[i - 10] and all(mask[i-9:i+1]) else None
     trig, last = [], -99
     for i in range(10, n):
         if r10[i] is not None and r10[i] >= FLOW_TH:

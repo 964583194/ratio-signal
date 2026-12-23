@@ -211,8 +211,8 @@ def closing_dates(hist, today, include_today=True, confirmed=()):
 
 
 def _hs_dates():
-    with open(os.path.join(ROOT, "data", "raw", "hs300.csv"), encoding="utf-8") as fh:
-        return [line.split(",", 1)[0] for line in fh if line[:1].isdigit()][-30:]
+    with open(os.path.join(ROOT, "data", "etf300.json"), encoding="utf-8") as fh:
+        return [r[0] for r in json.load(fh)["series"]][-30:]
 
 
 def _coverage(row):
@@ -256,7 +256,32 @@ def health_checks(now):
     if tot and inc > max(10, tot * 0.15):
         etf_warn = (f"{integ.get('raw_date')} ETF资金不完整：{inc}/{tot}分组缺份额"
                     f"（深市最新 {integ.get('szse_last') or '未知'}），榜单截至 {etf_day}，缺数未按0计入")
+    obs = _read_data("flow_observe.json", {})
+    obs_day = obs.get("date")
+    obs_warn = ""
+    if not obs_day or target and obs_day < target:
+        obs_warn = f"板块资金观察截至 {obs_day or '无数据'}，待补齐 {target or '最新交易日'}"
+    live = _read_data("live.json", {})
+    quote_days = [r.get("time", "")[:10] for r in live.get("wide_etfs", []) if isinstance(r, dict)]
+    quote_day = max(quote_days, default="")
+    # 仅有一只更新不算全组正常。按真实行情时间，不按运行时间。
+    quote_target = target
+    # 红利快速图当日行情已确认、且已过尾盘兜底时间时，盘中快照不能留在昨天。
+    quick_day = (_read_data("dividend_live.json", {}).get("latest") or {}).get("date")
+    if now.hour >= 15 and quick_day == now.date().isoformat():
+        quote_target = quick_day
+    fresh_codes = {r.get("code") for r in live.get("wide_etfs", []) if r.get("time", "")[:10] == quote_target}
+    if quote_target and quote_day < quote_target:
+        live_warn = f"宽基ETF服务器行情截至 {quote_day or '无数据'}，未更新到 {quote_target}"
+    elif quote_target and len(fresh_codes & set(W.CODES)) < len(W.CODES):
+        live_warn = f"宽基ETF服务器快照 {quote_target} 只有 {len(fresh_codes & set(W.CODES))}/{len(W.CODES)} 只更新"
+    else:
+        live_warn = ""
     return {
+        "flow_observe": {"name": "板块资金观察", "source": "交易所份额与净值", "mode": "收盘更新",
+                         "last": obs_day, "days": obs.get("coverage", 0), "warning": obs_warn},
+        "wide_snapshot": {"name": "宽基ETF服务器快照", "source": "东方财富／腾讯", "mode": "盘中与收盘",
+                          "last": quote_day or None, "days": len(quote_days), "warning": live_warn},
         "livehist": {"name": "盘中行业主力历史", "source": "东方财富（含 FTShare 同源备份）", "mode": "收盘留档",
                      "last": max(by_date, default=None), "days": len(hist), "warning": warn},
         "secflow": {"name": "行业 ETF 资金", "source": "沪深交易所 ETF 份额与基金净值", "mode": "收盘更新",
@@ -565,6 +590,10 @@ def main():
                 src.append("行业 新浪")
             except Exception as e2:  # noqa: BLE001
                 print("  新浪行业资金也取不到：", e2)
+                if old.get("sec") and old.get("sec_date"):
+                    sec, sec_date = old["sec"], old["sec_date"]
+                    sec_time = old.get("sec_time") or old.get("time")
+                    src.append("行业旧快照（" + sec_date + "）")
     # time/sec_time 均为北京时间（utcnow+8）；sec_date 是行业数据本身的日期（休市时为上个交易日）
     out = {"time": now.strftime("%Y-%m-%d %H:%M"), "sec_time": sec_time or now.strftime("%Y-%m-%d %H:%M"), "sec_date": sec_date or today, "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "wide_etfs": wide, "sec": sec, "broad": broad}
     with open(OUT, "w", encoding="utf-8") as fh:
