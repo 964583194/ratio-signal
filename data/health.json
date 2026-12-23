@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-24 01:45",
- "source_checked_at": "2026-12-24 01:45",
- "funding_checked_at": "2026-12-24 01:45",
- "ok": true,
+ "updated": "2026-12-24 02:03",
+ "source_checked_at": "2026-12-24 02:03",
+ "funding_checked_at": "2026-12-24 02:03",
+ "ok": false,
  "items": {
   "cyb50": {
    "name": "创业板50 收盘",
@@ -166,13 +166,11 @@
   },
   "gold": {
    "name": "黄金ETF 518880 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-23",
    "days": 3260,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 1,
    "ref": false
   },
@@ -240,51 +238,42 @@
   },
   "sh510300": {
    "name": "华泰柏瑞沪深300ETF 份额",
-   "source": "本地缓存",
-   "mode": "缓存",
-   "last": "2026-12-22",
-   "days": 2909,
-   "failed": [
-    "上交所：RuntimeError 没有取到",
-    "AKShare：RuntimeError 没有取到"
-   ],
-   "stale_days": 2,
+   "source": "上交所",
+   "mode": "增量",
+   "last": "2026-12-23",
+   "days": 2910,
+   "failed": [],
+   "stale_days": 1,
    "ref": true
   },
   "sh510310": {
    "name": "易方达沪深300ETF 份额",
-   "source": "本地缓存",
-   "mode": "缓存",
-   "last": "2026-12-22",
-   "days": 2909,
-   "failed": [
-    "上交所：RuntimeError 没有取到",
-    "AKShare：RuntimeError 没有取到"
-   ],
-   "stale_days": 2,
+   "source": "上交所",
+   "mode": "增量",
+   "last": "2026-12-23",
+   "days": 2910,
+   "failed": [],
+   "stale_days": 1,
    "ref": true
   },
   "sh510330": {
    "name": "华夏沪深300ETF 份额",
-   "source": "本地缓存",
-   "mode": "缓存",
-   "last": "2026-12-22",
-   "days": 2909,
-   "failed": [
-    "上交所：RuntimeError 没有取到",
-    "AKShare：RuntimeError 没有取到"
-   ],
-   "stale_days": 2,
+   "source": "上交所",
+   "mode": "增量",
+   "last": "2026-12-23",
+   "days": 2910,
+   "failed": [],
+   "stale_days": 1,
    "ref": true
   },
   "sz159919": {
    "name": "嘉实沪深300ETF 份额",
    "source": "深交所日频",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 2889,
+   "last": "2026-12-23",
+   "days": 2890,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "unav510300": {
@@ -527,11 +516,11 @@
    "name": "板块资金观察",
    "source": "交易所份额与净值",
    "mode": "收盘更新",
-   "last": "2026-12-22",
-   "days": 38,
+   "last": "2026-12-23",
+   "days": 35,
    "warning": "",
-   "pending": "板块资金观察截至 2026-12-22，待披露／补齐 2026-12-23；观察日 38/40 板块完整",
-   "stale_days": 2,
+   "pending": "观察日 35/40 板块完整",
+   "stale_days": 1,
    "ref": false
   },
   "wide_snapshot": {
@@ -562,11 +551,11 @@
    "mode": "收盘更新",
    "last": "2026-12-22",
    "days": 5,
-   "warning": "",
-   "pending": "ETF资金截至 2026-12-22，待披露／补齐 2026-12-23；已披露日 4/70 分组缺数（不参与合计）",
-   "incomplete": 4,
+   "warning": "2026-12-23 ETF资金不完整：12/70分组缺份额（深市最新 2026-12-23），榜单截至 2026-12-22，缺数未按0计入",
+   "pending": "ETF资金截至 2026-12-22，待披露／补齐 2026-12-23",
+   "incomplete": 12,
    "groups": 70,
-   "raw_date": "2026-12-22",
+   "raw_date": "2026-12-23",
    "stale_days": 2,
    "ref": false
   }
