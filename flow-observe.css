@@ -1,0 +1,117 @@
+/* Scoped to the new secondary tab. Theme, text, numbers and spacing follow the host. */
+#observeOnly {
+  --fo-blue:#276eb4;
+  --fo-amber:#955b06;
+  font:14px/1.55 var(--f-body);
+  color:var(--ink);
+  min-width:0;
+  font-variant-numeric:tabular-nums;
+}
+@media (prefers-color-scheme:dark) {
+  #observeOnly { --fo-blue:#83baff; --fo-amber:#eaba65 }
+}
+#observeOnly * {box-sizing:border-box;min-width:0}
+#observeOnly [hidden] {display:none!important}
+#observeOnly .fo-card {
+  background:var(--panel); border:1px solid var(--line); border-radius:10px;
+  margin:0 0 12px; padding:14px 16px; scroll-margin-top:68px;
+}
+#observeOnly h2 {color:var(--ink);font:900 18px/1.4 var(--f-display);margin:0}
+#observeOnly b {font-weight:650;font-family:var(--f-num);font-variant-numeric:tabular-nums}
+#observeOnly .fo-in {color:var(--mark)}
+#observeOnly .fo-out {color:var(--grow)}
+#observeOnly .fo-dim, #observeOnly .fo-note {color:var(--muted)}
+#observeOnly .fo-blue {color:var(--fo-blue)}
+#observeOnly .fo-warning {color:var(--fo-amber)}
+#observeOnly .fo-flex {display:flex;align-items:center;justify-content:space-between;gap:3px 8px;flex-wrap:wrap}
+#observeOnly .fo-note, #observeOnly #foStatus {font-size:12px;line-height:1.65}
+#observeOnly #foStatus {margin:0 2px 8px;color:var(--muted);display:flex;flex-wrap:wrap;gap:0 5px;justify-content:space-between}
+#observeOnly #foOverview>.fo-note:last-child {margin-top:7px}
+#observeOnly .fo-count {font-size:13px}
+#observeOnly button, #observeOnly select, #observeOnly input {font:inherit;cursor:pointer;color:var(--ink)}
+#observeOnly button {background:none;border:0;color:var(--fo-blue);font-size:13px;padding:4px 0;min-height:30px}
+#observeOnly :is(button,select,input,summary,[role=slider]):focus-visible {outline:2px solid var(--fo-blue);outline-offset:1px}
+#observeOnly input, #observeOnly select {
+  font-size:13px;background:var(--panel);border:1px solid var(--line);
+  border-radius:7px;padding:4px 5px;max-width:100%;min-height:34px;
+}
+#observeOnly .fo-tools {display:grid;grid-template-columns:1.12fr 1fr 1fr;gap:6px;margin:10px 0 7px}
+#observeOnly .fo-tools>* {width:100%}
+#observeOnly .fo-grid {
+  display:grid;grid-template-columns:1.14fr 1fr .9fr .96fr;gap:3px;
+  width:100%;align-items:center;text-align:right;
+  padding:8px 0;line-height:1.45;font-size:13px;color:var(--ink);border-bottom:1px solid var(--line);
+}
+#observeOnly .fo-grid>span {overflow-wrap:anywhere}
+#observeOnly .fo-grid>span:first-child {text-align:left}
+#observeOnly .fo-grid small {font:11px var(--f-body);display:block}
+#observeOnly .fo-head {padding:7px 0 6px;color:var(--muted);font-size:12px}
+#observeOnly .fo-row {font-size:14px}
+#observeOnly .fo-row>span:first-child {font-weight:650}
+#observeOnly .fo-row:hover, #observeOnly .fo-row:focus-visible {background:var(--bg)}
+#observeOnly .fo-row[aria-pressed=true]>span:first-child {color:var(--fo-blue)}
+#observeOnly .fo-row[aria-pressed=true]>span:first-child::after {content:' ›';font-family:var(--f-body)}
+#observeOnly .fo-heat {grid-template-columns:1.45fr repeat(5,1fr);font-size:12px;gap:2px}
+#observeOnly .fo-cell {font:12px var(--f-num);border-radius:4px;padding:6px 2px;position:relative}
+#observeOnly .fo-cell::before {content:'';position:absolute;inset:0;border-radius:4px;background:currentColor;opacity:var(--fo-tint)}
+#observeOnly .fo-scroller {overflow-y:auto;max-height:46vh;scrollbar-width:thin}
+#observeOnly .fo-empty {font-size:13px;padding:18px 2px;text-align:center;color:var(--muted)}
+#observeOnly .fo-select {flex-wrap:nowrap;margin-bottom:1px}
+#observeOnly #foName {font:900 21px/1.45 var(--f-display);padding:0;max-width:65%;border:0;border-radius:0;text-overflow:ellipsis}
+#observeOnly #foSource, #observeOnly #foScope {color:var(--muted);font-size:12px;padding:3px 5px;min-height:30px}
+#observeOnly #foSource {flex-shrink:0}
+#observeOnly .fo-brief {
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 3px;
+  margin:9px 0 12px;padding:9px 0;border-block:1px solid var(--line);font-size:14px;
+}
+#observeOnly .fo-brief span {margin-left:auto}
+#observeOnly .fo-brief b {font:700 16px/1.5 var(--f-body)}
+#observeOnly .fo-ranges {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#observeOnly .fo-ranges button {font-size:13px;border:1px solid var(--line);color:var(--ink);border-radius:999px;line-height:1.3}
+#observeOnly .fo-ranges button[aria-pressed=true] {color:var(--panel);background:var(--ink);border-color:var(--ink)}
+#observeOnly #foChart {touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}
+#observeOnly svg {display:block;overflow:visible;width:100%;height:auto;font-family:var(--f-num)}
+#observeOnly .fo-plot {margin-top:9px}
+#observeOnly .fo-caption {font-size:13px;margin-bottom:1px;gap:2px 6px}
+#observeOnly .fo-value {margin-left:auto;font:13px var(--f-num);white-space:nowrap}
+#observeOnly .fo-value .fo-dim {margin-left:5px;font-size:12px}
+#observeOnly .fo-bench {color:var(--muted);font-size:12px;margin-left:9px}
+#observeOnly .fo-chipline, #observeOnly .fo-bench::before {
+  content:'';display:inline-block;width:15px;margin:0 4px 3px 0;border-top:2px solid var(--fo-blue);
+}
+#observeOnly .fo-bench::before {border-top:2px dashed var(--muted)}
+#observeOnly #foRead {min-height:34px;margin-top:6px;padding:2px 0 6px;border-bottom:1px solid var(--line)}
+#observeOnly #foRead button {font-size:12px;min-height:21px;padding:0}
+#observeOnly .fo-actions {margin-top:4px;margin-bottom:-5px}
+#observeOnly .fo-stats {grid-template-columns:.90fr .99fr .95fr 1.18fr 1.25fr}
+#observeOnly #foPast>.fo-note {margin:5px 0}
+#observeOnly .fo-recent,#observeOnly .fo-entry {font-size:13px;line-height:1.7}
+#observeOnly .fo-recent {margin:8px 0 4px;padding:6px 10px 9px;background:var(--bg);border-radius:7px}
+#observeOnly .fo-returns {display:grid;grid-template-columns:repeat(4,1fr);text-align:center;color:var(--muted);font-size:12px}
+#observeOnly .fo-entry {border-bottom:1px solid var(--line);padding:7px 0}
+#observeOnly details {margin-top:9px;border-top:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+#observeOnly summary {padding:10px 0 2px;cursor:pointer;font-size:14px;font-weight:620}
+#observeOnly .fo-extra details:first-child {margin:0;border:0}
+#observeOnly .fo-extra details:first-child summary {padding-top:0}
+#observeOnly .fo-extra p,#observeOnly #foSample {color:var(--muted);margin:9px 0}
+@media(max-width:480px){
+  #observeOnly .fo-card {padding:11px 12px;margin-bottom:10px}
+  #observeOnly .fo-grid {font-size:13px}
+  #observeOnly .fo-head {font-size:12px}
+  #observeOnly .fo-heat {font-size:11px}
+  #observeOnly .fo-cell {font-size:11px}
+}
+@media(max-width:370px){
+  #observeOnly .fo-card {padding:10px}
+  #observeOnly .fo-grid {font-size:12px;gap:2px}
+  #observeOnly .fo-head, #observeOnly .fo-heat, #observeOnly .fo-cell {font-size:11px}
+  #observeOnly .fo-brief, #observeOnly .fo-caption, #observeOnly .fo-recent, #observeOnly .fo-count {font-size:12px}
+  #observeOnly .fo-brief b {font-size:14px}
+  #observeOnly .fo-tools {gap:3px}
+  #observeOnly .fo-tools>* {font-size:12px;padding:4px 1px}
+  #observeOnly #foStatus, #observeOnly .fo-note {font-size:11px}
+  #observeOnly .fo-ranges {gap:3px}
+  #observeOnly h2 {font-size:16px}
+  #observeOnly .fo-value,#observeOnly .fo-bench {font-size:11px}
+  #observeOnly .fo-chipline,#observeOnly .fo-bench::before {width:11px}
+}

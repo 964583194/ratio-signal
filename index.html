@@ -35,6 +35,9 @@
 #flowSwitch{margin:0 0 12px;display:flex;justify-content:center}
 #flowSwitch button{flex:1 1 auto;min-height:36px}
 #viewF.radarMode > :not(#flowSwitch):not(#radarOnly){display:none!important}
+#viewF.observeMode > :not(#flowSwitch):not(#observeOnly){display:none!important}
+#flowSwitch button{min-width:0;padding-inline:8px}
+@media(max-width:480px){#flowSwitch button{font-size:12px;padding:5px 3px;line-height:1.32;white-space:normal;overflow-wrap:anywhere}#flowSwitch{gap:4px}}
 #rr{font-size:13px;line-height:1.55;font-variant-numeric:tabular-nums}
 #rr .flex{display:flex;align-items:center;justify-content:space-between;gap:6px}
 #rr h2{margin:0;font-size:18px}
@@ -345,6 +348,16 @@
 <div id="flowSwitch" class="ranges" role="group" aria-label="资金视图">
   <button type="button" aria-pressed="true" aria-controls="viewF" id="flowHome">资金总览</button>
   <button type="button" aria-pressed="false" aria-controls="rr" id="flowRadar">板块机会雷达（实验）</button>
+  <button type="button" aria-pressed="false" aria-controls="observeOnly" id="flowObserve">板块资金观察</button>
+</div>
+<div id="observeOnly" hidden>
+  <link rel="stylesheet" href="flow-observe.css?v=20261223a">
+  <script defer src="flow-observe-core.js?v=20261223a"></script>
+  <script defer src="flow-observe-charts.js?v=20261223a"></script>
+  <script defer src="flow-observe.js?v=20261223a"></script>
+  <script defer src="flow-observe-loader.js?v=20261223a"></script>
+  <div id="foStatus" role="status">正在核对 ETF 数据…</div>
+  <div id="foMain" hidden></div>
 </div>
 <div id="radarOnly" hidden>
 <details id="rr" class="panel" open>
@@ -1533,14 +1546,21 @@ const LIVE=(()=>{let n=0,timer=null;const bj=t=>new Date((t||Date.now())+(480+ne
   async function go(){let err="";if(!useSnap){try{show(await direct());return}catch(e){err=e.message;useSnap=true}}
     try{show(await snap(),err||"之前试过")}catch(e){$("liveT").textContent="";$("liveNt").innerHTML=`取不到实时数据（${err||e.message}），服务器快照也还没有（${e.message}）。尾盘 14:30 以后会有。`;$("liveSec").textContent=""}}
   return {start(){go();clearInterval(timer);timer=setInterval(()=>{if(document.hidden||$("viewF").hidden||!fracAt(bj()).open)return;go()},60000);const b=$("liveGo");if(b&&!b.__on){b.__on=1;b.onclick=()=>{useSnap=false;go()}}}}})();
-function switchFlow(radar){
+function switchFlow(mode){
+  const radar=mode===true,observe=mode==="observe";
   $("viewF").classList.toggle("radarMode",radar);
+  $("viewF").classList.toggle("observeMode",observe);
   $("radarOnly").hidden=!radar;
-  $("flowHome").setAttribute("aria-pressed",String(!radar));
+  $("observeOnly").hidden=!observe;
+  $("flowHome").setAttribute("aria-pressed",String(!radar&&!observe));
   $("flowRadar").setAttribute("aria-pressed",String(radar));
+  $("flowObserve").setAttribute("aria-pressed",String(observe));
   if(radar){
     if(window.loadFlowRadar) window.loadFlowRadar(getJ);
     else $("rrStatus").textContent="雷达未加载，请刷新重试";
+  }else if(observe){
+    if(window.loadFlowObserve)window.loadFlowObserve(getJ);
+    else $("foStatus").textContent="观察页未加载，请刷新重试";
   }else{
     $("rrHistory").open=false;
     requestAnimationFrame(()=>dispatchEvent(new Event("resize")));
@@ -1548,6 +1568,7 @@ function switchFlow(radar){
 }
 $("flowHome").onclick=()=>switchFlow(false);
 $("flowRadar").onclick=()=>switchFlow(true);
+$("flowObserve").onclick=()=>switchFlow("observe");
 function loadFlow(){
   try{LIVE.start()}catch(e){console.error(e)}
   Promise.all([getJ("livehist.json"),getJ("hs300.json")]).then(([H,B])=>{
@@ -2234,7 +2255,7 @@ function showView(){
   if(g)sw.innerHTML=g.map(([key,lab])=>`<button type="button" data-k="${key}" aria-pressed="${key===k}">${lab}</button>`).join("");
   $("h1").textContent=VIEWS[k][3];
   try{$(VIEWS[k][1]).scrollIntoView({inline:"nearest",block:"nearest"})}catch(e){}
-  if(k!=="flow" && $("viewF").classList.contains("radarMode"))switchFlow(false);
+  if(k!=="flow" && ($("viewF").classList.contains("radarMode")||$("viewF").classList.contains("observeMode")))switchFlow(false);
   if(k==="broad")setBroad(BROAD);
   else if(!LOADED[k]){LOADED[k]=true;LOADERS[k]()}
 }
