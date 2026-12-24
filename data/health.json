@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-24 21:47",
+ "updated": "2026-12-24 22:09",
  "source_checked_at": "2026-12-24 21:47",
- "funding_checked_at": "2026-12-24 21:47",
+ "funding_checked_at": "2026-12-24 22:09",
  "ok": true,
  "formal_ready": true,
  "formal_target": "2026-12-24",
@@ -612,22 +612,22 @@
    "name": "宽基ETF服务器快照",
    "source": "东方财富／腾讯",
    "mode": "盘中与收盘",
-   "last": "2026-12-23",
+   "last": "2026-12-24",
    "days": 22,
    "warning": "",
-   "pending": "宽基ETF服务器行情截至 2026-12-23，未更新到 2026-12-24",
-   "stale_days": 1,
+   "pending": "",
+   "stale_days": 0,
    "ref": false
   },
   "livehist": {
    "name": "盘中行业主力历史",
    "source": "东方财富（含 FTShare 同源备份）",
    "mode": "收盘留档",
-   "last": "2026-12-23",
+   "last": "2026-12-24",
    "days": 30,
    "warning": "",
-   "pending": "",
-   "stale_days": 1,
+   "pending": "盘中行业主力历史缺数：12-24 4/48",
+   "stale_days": 0,
    "ref": false
   },
   "secflow": {
