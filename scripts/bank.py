@@ -86,7 +86,7 @@ def flow_info():
                 trig.append(i)
             last = i
     hist = [{"date": D[i], "r10": round(r10[i], 1), "net": round(sum(f[i - 9:i + 1]), 1), "px": round(px[i], 1),
-             "fwd": {str(h): round((px[i + h] / px[i] - 1) * 100, 1) for h in (20, 40, 60) if i + h < n}} for i in trig]
+             "fwd": {str(h): round((px[i + h] / px[i] - 1) * 100, 1) for h in (20, 40, 60) if i + h < n and px[i] and px[i + h] is not None}} for i in trig if px[i] is not None]
     return {"th": FLOW_TH, "date": D[-1], "r10": round(r10[-1], 1) if r10[-1] is not None else None,
             "net10": round(sum(f[-10:]), 1), "size": sz[-1], "on": bool(trig) and n - 1 - trig[-1] <= 4, "hist": hist}
 

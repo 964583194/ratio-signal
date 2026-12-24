@@ -1428,7 +1428,7 @@ function sfChart(Q){const X=Q.series;if(!X||!X.dates)return;$("sfSec").hidden=fa
   if(!sel.__on){sel.innerHTML+=["宽基","红利","黄金","港股","海外","行业","跨行业","概念（东财主力）"].map(k=>`<optgroup label="${k}">`+sfOrd(k).map(([n,ch])=>`<option value="${n}">${ch?"└ ":""}${flowLabel(n)}</option>`).join("")+"</optgroup>").join("")}
   // 合计：几类加起来；走势按规模加权
   const SUB=["机器人","半导体","创新药","商业航天","软件服务","黄金股"];   // 细分已含在大类（含…）里，合计时剔除防重复计算（2026-12-17统一口径）
-  const agg=k=>{const ms=names.filter(n=>G[n].kind===k&&!SUB.includes(n));const f=D.map((_,i)=>ms.length&&ms.every(n=>Number.isFinite(G[n].f[i]))?ms.reduce((p,n)=>p+G[n].f[i],0):null),sz=D.map((_,i)=>ms.reduce((p,n)=>p+(G[n].s[i]||0),0));
+  const agg=k=>{const ms=names.filter(n=>G[n].kind===k&&!SUB.includes(n));const f=D.map((_,i)=>ms.length&&ms.every(n=>Number.isFinite(G[n].f[i]))?ms.reduce((p,n)=>p+G[n].f[i],0):null),sz=D.map((_,i)=>ms.length&&ms.every(n=>Number.isFinite(G[n].s[i]))?ms.reduce((p,n)=>p+G[n].s[i],0):null);
     const p=[100];for(let i=1;i<N;i++){let a=0,w=0;ms.forEach(n=>{const g=G[n];if(g.p[i]&&g.p[i-1]&&g.s[i-1]){a+=g.s[i-1]*(g.p[i]/g.p[i-1]-1);w+=g.s[i-1]}});p.push(p[i-1]*(1+(w?a/w:0)))}
     return {f,s:sz,p,name:k+(k==="红利"||k==="黄金"?"":"合计")+(ms.length>1?`（${ms.length} 类）`:"")}};
   const wk=d=>{const x=new Date(d+"T00:00:00");x.setDate(x.getDate()-((x.getDay()+6)%7));return x.toISOString().slice(0,10)};
@@ -1440,7 +1440,7 @@ function sfChart(Q){const X=Q.series;if(!X||!X.dates)return;$("sfSec").hidden=fa
     DualChart($("sfChart"),{W:720,H:240,dates:ds,leftRange:[lt[0],lt[lt.length-1]],leftTicks:lt,leftFmt:v=>Math.round(v).toLocaleString(),left:[],
       bars:{v:fv,pos:"var(--mark)",neg:"var(--grow)",w:gm==="w"?4:1},right:{v:pv,c:"var(--ink)",fmt:v=>Math.round(v)},
       tip:i=>{let j=i;if(gm==="w")while(j<ds.length-1&&(N-1-(k+j))%5!==0)j++;const v=fv[j];
-        return `${ds[i]}${gm==="w"?` 这 5 个交易日（${ds[Math.max(0,j-4)].slice(5)} ~ ${ds[j].slice(5)}）`:""}<br>${g.name}净流入 <b style="color:${(v||0)>=0?"var(--mark)":"var(--grow)"}">${v==null?"缺数据":(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v).toLocaleString())+" 亿"}</b>${v!=null&&sv[i]?`（占规模 ${(v/sv[i]*100).toFixed(1)}%）`:""}${isC?"":"<br>规模 "+Math.round(sv[i]).toLocaleString()+" 亿"} · 走势 ${pv[i]??"—"}`}});
+        return `${ds[i]}${gm==="w"?` 这 5 个交易日（${ds[Math.max(0,j-4)].slice(5)} ~ ${ds[j].slice(5)}）`:""}<br>${g.name}净流入 <b style="color:${(v||0)>=0?"var(--mark)":"var(--grow)"}">${v==null?"缺数据":(v>0?"+":"")+(Math.abs(v)<10?v.toFixed(1):Math.round(v).toLocaleString())+" 亿"}</b>${v!=null&&sv[i]?`（占规模 ${(v/sv[i]*100).toFixed(1)}%）`:""}${isC?"":"<br>规模 "+(Number.isFinite(sv[i])?Math.round(sv[i]).toLocaleString()+" 亿":"缺数据")} · 走势 ${pv[i]??"—"}`}});
     const tot=fv.reduce((p,q)=>p+(q||0),0),missing=g.f.slice(k).filter(v=>!Number.isFinite(v)).length;$("sfNote").textContent=`这段时间合计 ${missing?"数据不足（"+missing+" 日缺数，不报合计）":(tot>0?"+":"")+Math.round(tot).toLocaleString()+" 亿"}，走势 ${pv[pv.length-1]==null?"—":(pv[pv.length-1]>100?"+":"")+(pv[pv.length-1]-100).toFixed(1)+"%"}。`+(gm==="w"?(isC?` 每根柱子 = 5 个交易日，从最新一天往前切。`:` 每根柱子 = 5 个交易日，从最新一天往前切，最后一根就是上面排行里的"近1周"。`):"")+(isC?" 东财主力口径；缺数不算零，不完整的五日不画周柱。历史最多 120 个交易日，与 ETF 份额口径不可直接比较；CRO 仅作 CXO 的部分参考。":Q.cover<.95?` 上交所历史还在补（${Math.round(Q.cover*100)}%），缺数日及不完整周不报净额。`:"")};
   const bars=[["sfG","g",x=>{gm=x;if(x==="d"&&!rg){rg=60;document.querySelectorAll('.ranges[data-for="sfChart"] button').forEach(b=>b.setAttribute("aria-pressed",b.dataset.r==="60"))}}],["sfChart","r",x=>rg=+x]];
   if(!sel.__on){sel.__on=1;bars.forEach(([id,at,set])=>{const bar=document.querySelector(`.ranges[data-for="${id}"]`);bar.querySelectorAll("button[data-"+at+"]").forEach(b=>b.addEventListener("click",()=>{bar.querySelectorAll("button[data-"+at+"]").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));set(b.dataset[at]);draw()}))});
@@ -1827,9 +1827,9 @@ function safeSecflow(Q){
   const usable=i>0&&incomplete(i)<=Math.max(10,gs.length*.15);
   if(!Q.integrity||Q.integrity.raw_date<days[raw])Q.integrity={raw_date:days[raw],date:usable?days[i]:null,total:gs.length,incomplete:incomplete(raw)};
   const names=Object.keys(G);
-  names.forEach(n=>{const g=G[n];g.f=g.f.slice(0,i+1).map((v,j)=>g.kind==="概念（东财主力）"||g.complete?.[j]===true?v:null);g.s=g.s.slice(0,i+1);g.p=g.p.slice(0,i+1);if(g.complete)g.complete=g.complete.slice(0,i+1)});
+  names.forEach(n=>{const g=G[n];for(const k of ["f","s","p"])g[k]=g[k].slice(0,i+1).map((v,j)=>g.kind==="概念（东财主力）"||g.complete?.[j]===true?v:null);if(g.complete)g.complete=g.complete.slice(0,i+1)});
   X.dates=days.slice(0,i+1);Q.date=usable?days[i]:"待补齐";
-  Q.rows.forEach(r=>{const g=G[r.name];r.size=g?.s[i]||0;
+  Q.rows.forEach(r=>{const g=G[r.name];r.size=g?.s[i]??null;
     for(const [k,w] of [["w1",5],["w4",20],["w13",60]]){
       const v=g?.f.slice(i-w+1,i+1);
       if(!usable||i<w||!v||v.length!==w||!v.every(Number.isFinite)||!r.size){r[k]=r[k+"p"]=null;continue}

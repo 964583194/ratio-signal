@@ -11,6 +11,16 @@ class FundingIntegrity(unittest.TestCase):
             g=d["series"]["g"][r["name"]]
             for n,k in [(5,"w1"),(20,"w4"),(60,"w13")]:
                 self.assertEqual(r[k] is not None, len(g["complete"])>n and all(g["complete"][-n:]),(r["name"],k))
+    def test_public_series_masks_all_incomplete_fields(self):
+        d=json.loads((ROOT/"data/secflow.json").read_text())
+        for name,g in d["series"]["g"].items():
+            if g["kind"]=="概念（东财主力）":
+                continue
+            for j,ok in enumerate(g["complete"]):
+                if not ok:
+                    self.assertTrue(all(g[k][j] is None for k in ("f","s","p")), (name,j))
+        self.assertEqual(secflow._public_series([9.0,0.0,-2.34],[False,True,True],3,1),[None,0.0,-2.3])
+        self.assertEqual(secflow._public_series([100,110,120],[False,True,False],3),[None,110,None])
     def test_broad_alert_fails_closed_even_if_legacy_numbers_exist(self):
         names=["沪深300","上证50","科创50","创业板","中证500","中证1000"]
         d={"rows":[dict(name=n,w1=60,w1p=6,w4=120) for n in names],

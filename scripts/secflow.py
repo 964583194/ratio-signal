@@ -302,6 +302,13 @@ def _tops(Z):
     return {g: [c for _, c in sorted(v, reverse=True)[:TOP]] for g, v in out.items()}
 
 
+def _public_series(values, complete, end, digits=None):
+    """Missing observations must stay missing, including size and price."""
+    return [((round(v) if digits == 0 else round(v, digits) if digits is not None else v)
+             if ok and v is not None else None)
+            for v, ok in zip(values[:end], complete[:end])]
+
+
 def run():
     try:
         with open(CACHE, encoding="utf-8") as fh:
@@ -451,8 +458,8 @@ def run():
             "integrity": integrity,
             # 每天的明细（资金页图用）：f = 净流入（亿元），s = 规模（亿元），p = 板块走势（起点 100）
             "series": {"dates": days[:i + 1], "g": {**{g: {"kind": "宽基" if g in BROAD else "红利" if g in ("红利", "红利低波") else g if g == "黄金" else "港股" if g in ("恒生科技", "港股医药", "港股红利", "港股金融", "港股其他") else "海外" if g in ("纳指", "日经", "亚太", "海外油气") else "跨行业" if g == "金融地产" else "行业",
-                                                       "f": [round(x, 1) for x in G[g]["flow"][:i + 1]], "s": [round(x) for x in G[g]["size"][:i + 1]],
-                                                       "p": G[g]["px"][:i + 1], "codes": G[g]["codes"], "navCodes": G[g]["navCodes"], "complete": G[g]["complete"][:i + 1]} for g in G if G[g]["size"][i]}, **concepts}}}
+                                                       "f": _public_series(G[g]["flow"], G[g]["complete"], i + 1, 1), "s": _public_series(G[g]["size"], G[g]["complete"], i + 1, 0),
+                                                       "p": _public_series(G[g]["px"], G[g]["complete"], i + 1), "codes": G[g]["codes"], "navCodes": G[g]["navCodes"], "complete": G[g]["complete"][:i + 1]} for g in G if G[g]["size"][i]}, **concepts}}}
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
     try:
