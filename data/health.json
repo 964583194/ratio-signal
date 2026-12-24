@@ -1,17 +1,17 @@
 {
- "updated": "2026-12-24 03:44",
- "source_checked_at": "2026-12-24 03:44",
- "funding_checked_at": "2026-12-24 03:44",
- "ok": false,
+ "updated": "2026-12-24 17:58",
+ "source_checked_at": "2026-12-24 17:58",
+ "funding_checked_at": "2026-12-24 17:58",
+ "ok": true,
  "items": {
   "cyb50": {
    "name": "创业板50 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 4024,
+   "last": "2026-12-24",
+   "days": 4025,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl100": {
@@ -78,40 +78,40 @@
    "name": "科创50 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 1707,
+   "last": "2026-12-24",
+   "days": 1708,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "zz1000": {
    "name": "中证1000 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 3642,
+   "last": "2026-12-24",
+   "days": 3643,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "a500": {
    "name": "中证A500 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 4135,
+   "last": "2026-12-24",
+   "days": 4136,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hs300": {
    "name": "沪深300 收盘",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 5351,
+   "last": "2026-12-24",
+   "days": 5352,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "pe300": {
@@ -148,72 +148,74 @@
    "name": "美国十年国债",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 4251,
+   "last": "2026-12-23",
+   "days": 4252,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "ndx": {
    "name": "纳指100 收盘",
    "source": "腾讯",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 3263,
+   "last": "2026-12-23",
+   "days": 3264,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "gold": {
    "name": "黄金ETF 518880 收盘",
-   "source": "东方财富",
+   "source": "腾讯",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 3260,
-   "failed": [],
-   "stale_days": 1,
+   "last": "2026-12-24",
+   "days": 3261,
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
+   "stale_days": 0,
    "ref": false
   },
   "pb_below": {
    "name": "全A破净率",
    "source": "乐咕乐股(AKShare)",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 5319,
+   "last": "2026-12-23",
+   "days": 5320,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "margin": {
    "name": "两市融资余额",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 4064,
+   "last": "2026-12-23",
+   "days": 4065,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "margin_ratio": {
    "name": "融资余额占流通市值",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 4064,
+   "last": "2026-12-23",
+   "days": 4065,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "mkt_amt": {
    "name": "两市成交额",
    "source": "腾讯（当天）",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 4122,
+   "last": "2026-12-24",
+   "days": 4123,
    "failed": [
     "东方财富：RemoteDisconnected Remote end closed connection without response"
    ],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "pe_cyb": {
@@ -320,10 +322,10 @@
    "name": "沪深300 流通市值",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 40,
+   "last": "2026-12-24",
+   "days": 41,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "buffett": {
@@ -370,42 +372,42 @@
    "name": "美国 10 年期实际利率",
    "source": "美国财政部",
    "mode": "增量",
-   "last": "2026-12-22",
-   "days": 4245,
+   "last": "2026-12-23",
+   "days": 4246,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "spdr": {
    "name": "SPDR 黄金 ETF 持仓",
    "source": "AKShare",
    "mode": "增量",
-   "last": "2026-12-21",
-   "days": 5559,
+   "last": "2026-12-23",
+   "days": 5560,
    "failed": [],
-   "stale_days": 3,
+   "stale_days": 1,
    "ref": true
   },
   "ag0": {
    "name": "白银期货主力",
    "source": "新浪",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 3559,
+   "last": "2026-12-24",
+   "days": 3560,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "etf513100": {
    "name": "纳指ETF 513100 收盘",
    "source": "腾讯",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 673,
+   "last": "2026-12-24",
+   "days": 674,
    "failed": [
     "东方财富：RemoteDisconnected Remote end closed connection without response"
    ],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "nav513100": {
@@ -494,12 +496,12 @@
    "name": "亚太精选ETF 159687 收盘",
    "source": "腾讯",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 960,
+   "last": "2026-12-24",
+   "days": 961,
    "failed": [
     "东方财富：RemoteDisconnected Remote end closed connection without response"
    ],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "nav159687": {
@@ -517,9 +519,9 @@
    "source": "交易所份额与净值",
    "mode": "收盘更新",
    "last": "2026-12-23",
-   "days": 35,
+   "days": 40,
    "warning": "",
-   "pending": "观察日 35/40 板块完整",
+   "pending": "板块资金观察截至 2026-12-23，待披露／补齐 2026-12-24",
    "stale_days": 1,
    "ref": false
   },
@@ -530,7 +532,7 @@
    "last": "2026-12-23",
    "days": 22,
    "warning": "",
-   "pending": "",
+   "pending": "宽基ETF服务器行情截至 2026-12-23，未更新到 2026-12-24",
    "stale_days": 1,
    "ref": false
   },
@@ -549,14 +551,14 @@
    "name": "行业 ETF 资金",
    "source": "沪深交易所 ETF 份额与基金净值",
    "mode": "收盘更新",
-   "last": "2026-12-22",
+   "last": "2026-12-23",
    "days": 5,
-   "warning": "2026-12-23 ETF资金不完整：12/70分组缺份额（深市最新 2026-12-23），榜单截至 2026-12-22，缺数未按0计入",
-   "pending": "ETF资金截至 2026-12-22，待披露／补齐 2026-12-23",
-   "incomplete": 12,
+   "warning": "",
+   "pending": "ETF资金截至 2026-12-23，待披露／补齐 2026-12-24；已披露日 3/70 分组缺数（不参与合计）",
+   "incomplete": 3,
    "groups": 70,
    "raw_date": "2026-12-23",
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   }
  }
