@@ -189,8 +189,19 @@ def build(g_raw, g_src, hl_raw, hl_src, out, lo, hi, sells, div_g, start, g_name
     bt = {"plan": res, "sell": backtest(dates, cyb, hl, ratio, "rot", sells=sells, **kw),
           "cyb": backtest(dates, cyb, hl, ratio, "cyb", **kw), "hl": backtest(dates, cyb, hl, ratio, "hl", **kw)}
 
+    import freshness as F
+    data_dir = os.path.join(ROOT, "data")
+    keys = F.RULE_INPUTS["创业板轮动" if g_name == "创业板50" else "科创板轮动"][1]
+    inputs = F.input_dates(data_dir, keys, common[-1])
+    try:
+        dv = json.load(open(os.path.join(data_dir, "dividend.json"), encoding="utf-8"))
+        dd = dv["latest"]["date"]
+        inputs["dividend_signal"] = dd if all(dv.get("input_dates", {}).get(k) == dd for k in F.RULE_INPUTS["红利打分"][1]) else None
+    except (OSError, ValueError, KeyError):
+        inputs["dividend_signal"] = None
     data = {
         "updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
+        "input_dates": inputs,
         "sources": {"cyb": g_src, "hl": hl_src},
         "params": {"th": T, "th_next": th_next, "th_date": th_hist[-1][0], "th_years": th_hist[-1][2], "pct": PL.PCT,
                    "old": {"lo": lo, "hi": hi, "sells": [[a, round(b, 4)] for a, b in sells]},
@@ -227,7 +238,9 @@ def main():
     changed = S.refresh_all()
     outputs = ["market.json", "ratio.json", "kc.json", "dividend.json", "a500.json", "hs300.json", "zz1000.json", "ndx.json", "gold.json", "bond.json", "topsig.json", "temp.json", "myfunds.json", "goldmodel.json"]
     missing = [f for f in outputs if not os.path.exists(os.path.join(ROOT, "data", f))]
-    if not changed and not missing and os.environ.get("FORCE") != "1":
+    import freshness as F
+    current = F.readiness(os.path.join(ROOT, "data"))
+    if not changed and not missing and current["ready"] and os.environ.get("FORCE") != "1":
         print("数据没有变化（非交易日或接口还没更新），跳过计算")
         try:   # 红利 ETF 历史没补齐时，空闲的时候（周末等）也补一批
             with open(os.path.join(ROOT, "data", "divflow.json"), encoding="utf-8") as fh:

@@ -19,6 +19,8 @@ import re
 import time
 import urllib.parse
 import urllib.request
+import math
+import freshness as F
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "data", "raw")
@@ -97,6 +99,26 @@ def sina_kline(symbol, n=1000):
            f"?symbol={symbol}&scale=240&ma=no&datalen={n}")
     rows = json.loads(http(url, "https://finance.sina.com.cn/") or "[]") or []
     return {r["day"][:10]: float(r["close"]) for r in rows}
+
+
+def em_verified_index_close(key, secid):
+    """Exact index quote after close, never an ETF proxy or a made-up TR."""
+    q = jget(f"https://push2.eastmoney.com/api/qt/stock/get?secid={secid}&fltt=2&fields=f43,f60,f86,f57",
+             "https://quote.eastmoney.com/").get("data") or {}
+    if str(q.get("f57")) != secid.split(".")[-1] or not q.get("f86"):
+        raise ValueError("指数代码或时间缺失")
+    stamp = dt.datetime.fromtimestamp(q["f86"], dt.timezone(dt.timedelta(hours=8)))
+    day = stamp.date().isoformat()
+    days = F.market_dates(os.path.join(ROOT, "data"))
+    if not days or day != days[-1] or stamp.time() < dt.time(15) or len(days) < 2:
+        raise ValueError("不是已确认交易日收盘价")
+    old = load_cache(key)
+    prev = old.get(days[-2])
+    price, prior = q.get("f43"), q.get("f60")
+    if not (isinstance(price, (int,float)) and price > 0 and isinstance(prior,(int,float))
+            and prev and abs(prior-prev) <= .02):
+        raise ValueError("昨收无法与官方历史精确核对")
+    return {day: float(price)}
 
 
 def cs_perf(code, field="close", start="20100101"):
@@ -750,6 +772,7 @@ CATALOG = {
     "hl100": ("红利低波100 收盘", 2500, [
         ("中证指数官网", lambda s: cs_perf("930955", "close", _ymd(s, "20100101"))),
         ("东方财富", lambda s: em_kline("2.930955", _ymd(s, "19900101"))),
+        ("东方财富收盘快照（精确指数）", lambda s: em_verified_index_close("hl100", "2.930955")),
     ]),
     "hl100_pe": ("红利低波100 市盈率", 2000, [
         ("中证指数官网", lambda s: cs_perf("930955", "peg", _ymd(s, "20100101"))),
@@ -763,6 +786,7 @@ CATALOG = {
     "hl50": ("红利低波50 收盘", 2500, [
         ("中证指数官网", lambda s: cs_perf("H30269", "close", _ymd(s, "20100101"))),
         ("东方财富", lambda s: em_kline("2.H30269", _ymd(s, "19900101"))),
+        ("东方财富收盘快照（精确指数）", lambda s: em_verified_index_close("hl50", "2.H30269")),
     ]),
     "hl50_pe": ("红利低波50 市盈率", 2000, [
         ("中证指数官网", lambda s: cs_perf("H30269", "peg", _ymd(s, "20100101"))),
@@ -941,6 +965,10 @@ def _check(key, new, cache, incremental):
     if not new:
         return "没有数据"
     last = max(new)
+    if any(not isinstance(v, (int, float)) or not math.isfinite(v) for v in new.values()):
+        return "含无效数值"
+    if last > F.beijing_now().date().isoformat():
+        return f"数据日期在未来（{last}）"
     if (dt.date.today() - dt.date.fromisoformat(last)).days > (80 if key in MONTHLY_KEYS else HEALTH_DAYS):
         return f"数据太旧（最新 {last}）"
     common = sorted(set(new) & set(cache))[-INCR_DAYS:]
@@ -993,11 +1021,11 @@ def _get_series(key, min_days=None):
     since = (dt.date.fromisoformat(max(cache)) - dt.timedelta(days=INCR_DAYS)).isoformat() if incremental else None
     tried = []
     # 中证官网有时会好几天不更新某个指数（不报错、只是没有新日期）：主源落后于最近一个交易日时，再试备用源，取最新的
-    lagcheck = cands[0][0] == "中证指数官网" and len(cands) > 1
-    now = dt.datetime.utcnow() + dt.timedelta(hours=8)
-    want = now.date() if now.hour >= 18 else now.date() - dt.timedelta(days=1)
-    while want.weekday() >= 5:
-        want -= dt.timedelta(days=1)
+    lagcheck = key in F.CN_DAILY and len(cands) > 1
+    now = F.beijing_now()
+    want = F.last_market(os.path.join(ROOT, "data"), now)
+    if key in F.ANCHORS and now.weekday() < 5 and now.time() >= dt.time(15, 10):
+        want = max(want, now.date().isoformat())
     best = None
     for k, (label, fn) in enumerate(cands):
         try:
@@ -1005,11 +1033,13 @@ def _get_series(key, min_days=None):
         except Exception as e:  # noqa: BLE001
             tried.append(f"{label}：{type(e).__name__} {str(e)[:60]}")
             continue
+        if key in F.CN_CLOSE and now.time() < dt.time(15, 10):
+            new = {d: v for d, v in new.items() if d < now.date().isoformat()}
         why = _check(key, new, cache, incremental)
         if why:
             tried.append(f"{label}：{why}")
             continue
-        if lagcheck and max(new) < want.isoformat():
+        if lagcheck and want and max(max(new), max(cache, default="")) < want:
             if best is None or max(new) > max(best[1]):
                 best = (label, new)
             tried.append(f"{label}：最新只到 {max(new)}")
@@ -1017,7 +1047,7 @@ def _get_series(key, min_days=None):
                 continue
         if best and max(best[1]) >= max(new):
             label, new = best
-        merged = {**cache, **new}
+        merged = {**cache, **new} if label == cands[0][0] else {**new, **cache}
         if len(merged) < need:
             tried.append(f"{label}：合并后只有 {len(merged)} 天")
             continue
@@ -1032,7 +1062,7 @@ def _get_series(key, min_days=None):
         return _MEMO[key]
     if best:          # 备用源都失败，用主源（虽然落后一点）
         label, new = best
-        merged = {**cache, **new}
+        merged = {**cache, **new} if label == cands[0][0] else {**new, **cache}
         if merged != cache:
             save_cache(key, merged)
         HEALTH[key] = {"name": name, "source": label, "mode": "增量" if incremental else "全量",
@@ -1053,7 +1083,8 @@ def _get_series(key, min_days=None):
 def refresh_all():
     """逐项刷新全部数据。返回本次是否有任何数据变化。"""
     before = {k: load_cache(k) for k in CATALOG}
-    for key in CATALOG:
+    # Refresh anchor indices first, then check actual latest trading day.
+    for key in dict.fromkeys((*F.ANCHORS, *CATALOG)):
         try:
             get_series(key)
         except Exception as e:  # noqa: BLE001
@@ -1061,9 +1092,9 @@ def refresh_all():
     return any(load_cache(k) != before[k] for k in CATALOG)
 
 
-def write_health(reuse_existing=False):
+def write_health(reuse_existing=False, now=None):
     """全量体检；快照任务只刷新资金项目，保留其他源上次真实检查结果。"""
-    now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+    now = now or F.beijing_now()
     stamp = now.strftime("%Y-%m-%d %H:%M")
     source_checked_at = stamp
     if reuse_existing:
@@ -1081,14 +1112,44 @@ def write_health(reuse_existing=False):
         print("资金数据体检失败：", e)
         HEALTH["livehist"] = {"name": "盘中行业主力历史", "source": "东方财富", "last": None,
                               "days": 0, "warning": "盘中行业主力历史：无法完成覆盖检查"}
+    ready = F.readiness(os.path.join(ROOT, "data"), now=now)
+    target = ready["target"]
+    sessions = F.market_dates(os.path.join(ROOT, "data"), now)
+    previous = sessions[-2] if len(sessions) > 1 else ""
+    for k in F.CN_DAILY:
+        if k not in HEALTH:
+            continue
+        v = HEALTH[k]
+        last = v.get("last")
+        v["expected"] = target
+        if target and (not last or last < target):
+            label = f"{v['name']} 截至 {last or '无数据'}，待披露／补齐 {target}"
+            v["pending"] = label
+            if k in F.CORE_DAILY and (not last or previous and last < previous):
+                v["warning"] = label
+            else:
+                v.pop("warning", None)
+        else:
+            v.pop("pending", None)
+            v.pop("warning", None)
+    if target and not ready["ready"]:
+        HEALTH["formal_signals"] = {"name": "正式交易信号", "source": "实际收盘及必要输入日期校验",
+                                    "mode": "待确认", "last": ready["date"], "days": 0,
+                                    "pending": f"正式清单待确认 {target}：" + F.missing_text(ready),
+                                    "ref": True}
+        # Raw data all present but formal calculations still stale = real processing failure.
+        if not ready.get("await_session") and all(target in F.raw_dates(os.path.join(ROOT, "data"), k) for k in F.CORE_DAILY):
+            HEALTH["formal_signals"]["warning"] = "正式数据已到但信号未成功复算：" + F.missing_text(ready)
+    else:
+        HEALTH.pop("formal_signals", None)
     ok = True
     for k, v in HEALTH.items():
         v["stale_days"] = (now.date() - dt.date.fromisoformat(v["last"])).days if v["last"] else None
-        v["ref"] = k in REF_KEYS          # 参考指标过期不算异常
+        v["ref"] = k in REF_KEYS or k == "formal_signals"          # 参考指标过期不算异常
         if v.get("warning") or not v["ref"] and (v["stale_days"] is None or v["stale_days"] > HEALTH_DAYS):
             ok = False
     with open(os.path.join(ROOT, "data", "health.json"), "w", encoding="utf-8") as f:
-        json.dump({"updated": stamp, "source_checked_at": source_checked_at, "funding_checked_at": stamp, "ok": ok, "items": HEALTH},
+        json.dump({"updated": stamp, "source_checked_at": source_checked_at, "funding_checked_at": stamp, "ok": ok, "formal_ready": ready["ready"], "formal_target": target, "formal_signals": ready["items"], "items": HEALTH},
                   f, ensure_ascii=False, indent=1)
     return ok
 

@@ -421,7 +421,9 @@ def run(cyb_raw, key="hl100", out=None, iname="红利低波100"):
     cyb_dates = [d for d in ck if d >= dates[0]]
     cyb_close = [cyb_raw[d] for d in cyb_dates]
     r1 = lambda x: round(x, 1)  # noqa: E731
+    import freshness as F
     data = {
+        "input_dates": F.input_dates(os.path.join(ROOT, "data"), (key, key+"_pe", key+"_tr", "cn10y", "cyb50"), last["date"]),
         "updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
         "params": {"base": BASE, "fee": FEE, "cash": CASH, "weights": W},
         "latest": {

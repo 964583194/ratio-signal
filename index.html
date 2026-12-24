@@ -1139,7 +1139,7 @@ fetch("data/health.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).the
   const warnings=it.filter(v=>v.warning).map(v=>v.warning),pending=it.filter(v=>v.pending).map(v=>v.pending);
   $("health").textContent=warnings.length?`数据源异常：${warnings.join("；")}${stale.length?"；另有数据逾期："+stale.map(v=>v.name).join("、"):""}`:stale.length?`数据源异常：${stale.map(v=>v.name).join("、")} 已超过 12 天没更新`
     :cache.length?`数据源：${cache.slice(0,3).map(v=>v.name).join("、")}${cache.length>3?` 等 ${cache.length} 项`:""} 今天接口失败，暂用缓存（${hh.updated}）`
-    :pending.length?`数据源：无异常；${pending.join("；")}（${hh.updated} 体检）`:
+    :pending.length?`数据源：${hh.formal_ready===false?"正式清单待确认":"部分数据待披露"}；${pending.join("；")}（${hh.updated} 体检）`:
     `数据源：${it.length} 项全部正常（${hh.updated} 体检）`;
   if(warnings.length||stale.length||cache.length)$("health").style.color="var(--mark)";
 }).catch(()=>{$("health").textContent=""});
@@ -1158,8 +1158,21 @@ function nextUpdate(){
 const OCLS=s=>/卖出预警|过热|偏贵|利率偏低|先等等|^不动/.test(s)?"h1":/卖出|很贵|减仓|异常|卖一部分/.test(s)?"r1":/买入区|低区|便宜|加码|多买|深度|大幅|回撤 ≥/.test(s)?"g1":"c0";
 // 本周下单清单：data/plan.json 是每 1000 元的清单（notify.py 生成，和周报同一套），按自己的预算等比例换算
 // 总览最上面：一眼看懂这周要做什么（买什么、多少钱、要不要卖），按自己填的预算换算
+function planConfirmed(P,now=new Date(Date.now()+8*3600e3)){
+  if(P?.ready!==true||!P.target||P.date!==P.target)return false;
+  const wd=now.getUTCDay(),h=now.getUTCHours();
+  if((wd===4&&h>=17)||(wd===5&&h<15)){
+    const thu=new Date(now.getTime()-(wd===5?864e5:0)).toISOString().slice(0,10);
+    return P.target===thu;
+  }
+  return true;
+}
 function todayCard(P,k,tot,b){
   const box=$("todayCard");if(!box)return;
+  if(!planConfirmed(P)){
+    box.innerHTML='<h2>本周清单待确认</h2><div class="note">待收盘数据齐全后再出正式清单。上次信号截至 '+(P.date||'—')+'，目标 '+(P.target||'待确认')+'。'+(P.pending||'')+'</div>';
+    return;
+  }
   const buy={};P.rows.forEach(r=>{const a=Math.round(r.amt*k);if(a>0)buy[r.what]=(buy[r.what]||0)+a});
   const items=Object.entries(buy).map(([w,a])=>`<span style="white-space:nowrap"><b>${w.replace("（或沪深300）","")}</b> ${a.toLocaleString()} 元</span>`).join("　");
   const n=new Date(Date.now()+8*3600e3),wd=n.getUTCDay(),h=n.getUTCHours();
@@ -1183,6 +1196,12 @@ function loadPlan(){
   getJ("plan.json").then(P=>{
     if(!P){$("planRows").innerHTML=`<div class="note">下次自动更新后会出现</div>`;return}
     const draw=()=>{const b=+inp.value||0,k=b/P.base;let tot=0,fx=0;
+      if(!planConfirmed(P)){
+        $("planRows").textContent="正式交易数据待确认，暂不生成可执行金额。"+(P.pending||"");
+        $("planSum").textContent="待确认";
+        $("planNote").textContent="数据截至 "+(P.date||"—")+"；目标 "+(P.target||"待确认")+"。请等正式清单。";
+        todayCard(P,k,tot,b);return;
+      }
       $("planRows").innerHTML=P.rows.map(r=>{const a=Math.round(r.amt*k);tot+=a;fx+=r.fixed;
         return `<div class="prow"><div class="n">${r.name}<small>${r.what}</small></div><div class="a">${r.note}</div><div class="amt num">${a.toLocaleString()} 元${r.daily?`<small>攒着，连跌 2 天一起买</small>`:""}${r.fixed?`<small>另加 ${r.fixed} 元</small>`:""}</div></div>`}).join("")
         +(P.side||[]).map(r=>`<div class="prow"><div class="n">${r.name}<small>${r.what}</small></div><div class="a">${r.note}</div><div class="amt num"><small>单独</small></div></div>`).join("");
@@ -1388,7 +1407,7 @@ function ntf3(S,G,E,TT,V,GX){
 // 组合信号（实验）：data/verdict.json。几个指标同时出现才算的组合，一句话怎么做；点开看原因和回测
 // 大方向 + 宽基加大 / 暂停 + 国家队 vs 红利资金（data/overall.json，实验）
 // 总览"要卖"：按各板块的状态判断，不从文字里找"卖"字（文字里提到卖出线、已经卖过、买回都会误报）
-function isSellState(nm,v){const st=String(v.state||""),a=v.act||"";
+function isSellState(nm,v){if(v.ready===false)return false;const st=String(v.state||""),a=v.act||"";
   if(nm==="红利打分")return st.startsWith("减仓");
   if(nm==="我的基金")return /减:[^|]+/.test(st);
   if(nm==="宽基卖出 · 看国家队（实验）")return st==="卖出";
@@ -1728,7 +1747,7 @@ function keyChips(){
     const sell=Object.entries(st).filter(([nm,v])=>isSellState(nm,v)).map(([nm])=>nm);
     const dv=st["红利打分"],nt=N&&N.latest,tl=T&&T.latest;
     box.innerHTML=[tl&&chip("市场温度",tl.zone,tl.cls,"#temp"),nt&&chip("国家队",nt.state,nt.cls==="g1"?"g1":nt.state==="集中大买"?"g1":nt.state==="集中大卖"?"h1":"c0","#temp"),
-      chip("要卖",sell.length?sell.join("、"):"不用卖",sell.length?"r1":"c0","#overview"),dv&&chip("红利",dv.state.split("|")[0],OCLS(dv.state),"#dividend")].filter(Boolean).join("");
+      chip("要卖",Object.values(st).some(v=>v.ready===false)?"待确认":sell.length?sell.join("、"):"不用卖",sell.length?"r1":"c0","#overview"),dv&&chip("红利",dv.state.split("|")[0],OCLS(dv.state),"#dividend")].filter(Boolean).join("");
   });
 }
 function loadKeyInd(){

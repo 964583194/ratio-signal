@@ -18,6 +18,7 @@ import json
 import os
 import re
 import urllib.request
+import freshness as F
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
@@ -428,7 +429,8 @@ def broad_alert(d):
         return "大额流入", now, "宽基有大钱在进，托底扩散中；照规则分批跟，不额外追【实验，只提醒】", "flow"
     return "正常", now, "宽基流入未到大额阈值，照规则【实验，只提醒】", "flow"
 
-def collect(prev):
+def collect(prev, readiness=None):
+    ready = readiness if readiness is not None else F.readiness(DATA)
     out = {}
     pairs = [("创业板轮动", "ratio.json", lambda d: rotation(d, "创业板50", "rotation")),
              ("科创板轮动", "kc.json", lambda d: rotation(d, "科创50", "kc")),
@@ -482,6 +484,16 @@ def collect(prev):
         out["市场温度"] = {"state": f"{L['zone']}·见底{L['bottom']['count']}", "tab": "temp", "date": L["date"],
                        "now": f"{L['zone']}区：见底灯 {L['bottom']['count']}/6，见顶灯 {L['top']['count']}/7，方向{L['dir']['label']}（{L['dir']['text']}）",
                        "act": L["action"] + "（只作提醒，不改规则）" + pb}
+    for name, status in ready["items"].items():
+        if name not in out:
+            out[name] = {"state": "待确认", "now": "无正式信号", "act": "等待数据", "tab": "", "date": None}
+        v = out[name]
+        v["ready"] = status["ready"] and not ready.get("await_session")
+        v["expected"] = ready["target"]
+        if not v["ready"]:
+            v["act"] = f"截至 {v.get('date') or '无数据'}，等待 {ready['target']} 正式数据；暂不据此操作。"
+        v["confirmed_state"] = (v["state"] if v["ready"] else
+                                (prev.get(name) or {}).get("confirmed_state", (prev.get(name) or {}).get("state")))
     h = load("health.json") or {}
     stale = [v["name"] for v in (h.get("items") or {}).values()
              if not v.get("warning") and not v.get("ref") and (v.get("stale_days") is None or v["stale_days"] > 12)]
@@ -497,8 +509,8 @@ def collect(prev):
     except Exception:  # noqa: BLE001
         pass
     pending = [v["pending"] for v in (h.get("items") or {}).values() if v.get("pending")]
-    out["数据源"] = {"state": "异常:" + "、".join(stale) if stale else "正常",
-                    "now": f"{len(h.get('items') or {})} 项" + ("；待更新：" + "、".join(pending) if pending else ""), "act": "请查看 Actions 运行记录" if stale else "无需处理",
+    out["数据源"] = {"state": "异常:" + "、".join(stale) if stale else "待确认" if not ready["ready"] else "正常",
+                    "now": f"{len(h.get('items') or {})} 项" + ("；待更新：" + "、".join(pending) if pending else ""), "act": "请查看 Actions 运行记录" if stale else "正式信号待确认，暂缓下单" if not ready["ready"] else "无需处理",
                     "tab": "", "date": h.get("updated", "")[:10]}
     return out
 
@@ -551,8 +563,9 @@ def table(cur):
 OPS = list(WEIGHTS) + ["纳指100", "债基"]          # 要操作的（定投板块）
 
 
-def build_plan(cur):
+def build_plan(cur, readiness=None):
     """每周下单清单（每 1000 元）：按组合比例和各板块本周信号。没买的钱放红利低波100；红利打分空仓的钱存着。"""
+    ready = readiness if readiness is not None else F.readiness(DATA)
     base, rows = 1000, []
     for name, f, g in (("创业板轮动", "ratio.json", "创业板50"), ("科创板轮动", "kc.json", "科创50")):
         d = load(f)
@@ -608,7 +621,10 @@ def build_plan(cur):
                          "note": f"国家队集中大买（{ep} 开始）：额外 4 周的量分 2 周买，这是第 {1 if k < 5 else 2} / 2 周"})
     for r in rows:
         r["amt"] = round(r["amt"])
-    data = {"date": TODAY, "base": base, "rows": rows, "side": side,
+    data = {"date": ready["date"], "updated": TODAY, "target": ready["target"],
+            "ready": ready["ready"], "readiness": ready["items"],
+            "pending": F.missing_text(ready),
+            "base": base, "rows": rows, "side": side,
             "buy": sum(r["amt"] for r in rows), "fixed": sum(r["fixed"] for r in rows),
             "note": "金额按每周预算等比例换算；“另外加码”是固定金额（破净率见底时），不随预算变。超出预算的部分从备用金出。"}
     with open(os.path.join(DATA, "plan.json"), "w", encoding="utf-8") as f:
@@ -725,28 +741,41 @@ def headline():
     return "\n".join(out)
 
 
+def weekly_report_gate(bj, ready, record, force=False):
+    wk = "%d-W%02d" % bj.isocalendar()[:2]
+    thu = (bj.date() - dt.timedelta(days=bj.weekday() - 3)).isoformat()
+    same = record.get("week") == wk
+    already = same and record.get("confirmed") is True and record.get("signal_date") == thu
+    window = bj.weekday() == 3 and bj.hour >= 17 or bj.weekday() == 4
+    # Do not use Friday's close or a stale Wednesday in a Thursday report.
+    eligible = bool((window or force) and not already and ready["ready"] and ready["target"] == thu)
+    return wk, thu, eligible, bool(same and not already)
+
+
 def main():
     global SCN_LV
     SCN_LV = {v["name"]: v["level"] for v in ((load("ntfstage.json") or {}).get("scen") or {}).values()}
     prev = load("state.json")
     first = prev is None
     prev = prev or {}
-    cur = collect(prev)
-    P = build_plan(cur)
-    changes = [(n, prev[n]["state"], v["state"]) for n, v in cur.items()
-               if n in prev and prev[n].get("state") != v["state"]]
+    ready = F.readiness(DATA)
+    cur = collect(prev, ready)
+    P = build_plan(cur, ready)
+    changes = [(n, (prev[n].get("confirmed_state") or prev[n]["state"]), v["state"]) for n, v in cur.items()
+               if n in prev and v.get("ready") is not False
+               and (prev[n].get("confirmed_state") or prev[n]["state"]) != v["state"]]
     rem = load("reminders.json") or []
     due = [r for r in rem if not r.get("done") and r["date"] <= TODAY]
-    # 周报：周四收盘后的第一次更新就发（周四 17 点后，或周五全天），每周只发一次；不再只靠周五 08:13 那次定时（GitHub 常晚几个小时）
-    bj = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) + dt.timedelta(hours=8)
-    wk = "%d-W%02d" % bj.isocalendar()[:2]
+    # Weekly plans are executable only when all formal inputs and outputs
+    # correspond to Thursday's close. Forced runs must pass the same gate.
+    bj = F.beijing_now()
+    wk, thu, eligible, correction = weekly_report_gate(bj, ready, load("report.json") or {},
+                                                        force=os.environ.get("REPORT") == "1")
     RJ = os.path.join(DATA, "report.json")
-    sent = (load("report.json") or {}).get("week")
-    hs = load("hs300.json") or {}
-    thu = (bj.date() - dt.timedelta(days=bj.weekday() - 3)).isoformat()
-    auto = sent != wk and ((bj.weekday() == 3 and bj.hour >= 17 and (hs.get("latest") or {}).get("date", "") >= thu) or bj.weekday() == 4)
-    report = (os.environ.get("REPORT") == "1" or auto) and not first and sent != wk
+    report = eligible and not first
     late = report and bj.weekday() == 4 and bj.hour >= 15
+    if not ready["ready"]:
+        print("正式信号待确认：" + F.missing_text(ready))
     if not report:   # 平时只为"要做的事"发邮件：红利只在下单 / 减仓时；急买只在开始时（结束、攒着↔暂停这种不发）
         changes = [(n, a, b) for n, a, b in changes
                    if not (n == "红利打分" and not b.startswith(("下单", "减仓")))
@@ -777,9 +806,12 @@ def main():
                 + "\n\n轮动、A500 / 沪深300、黄金每周五买一次；红利打分先攒着，红利低波100 连跌 2 天后一起买；卖出信号出现时当天另发邮件。没买完的钱都放红利低波100。")
         when = "明天（周五）15:00 前下单" if bj.weekday() == 3 else "今天 15:00 前下单" if not late else "今天已过 15:00，下周一 15:00 前补买"
         body = body.replace("**今天（周五）15:00 前下单**", f"**{when}**", 1)
+        if correction:
+            body = "**更正：此前本周周报发出时正式收盘数据尚未齐全，请以本封为准。**\n\n" + body
+        post(f"【{'更正周报' if correction else '周报'}】{TODAY} {when}" + ("（含变化）" if chg else "") + ("（含到期复盘）" if due else ""), body, "【周报】")
         with open(RJ, "w", encoding="utf-8") as fh:
-            json.dump({"week": wk, "sent": bj.strftime("%Y-%m-%d %H:%M")}, fh)
-        post(f"【周报】{TODAY} {when}" + ("（含变化）" if chg else "") + ("（含到期复盘）" if due else ""), body, "【周报】")
+            json.dump({"week": wk, "sent": bj.strftime("%Y-%m-%d %H:%M"), "signal_date": thu,
+                       "confirmed": True}, fh)
     elif changes or due:
         tt = []
         for k, lab in (("今天就做", "今天就做"), ("周五再定", "周五再定"), ("提醒", "提醒"), ("数据源", "数据源")):

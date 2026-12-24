@@ -251,7 +251,9 @@ def run_a500(price_key="a500", name="中证A500", kind="a500", out="a500.json"):
     i = len(dates) - 1
     m, zn, act = a_zone(cheap[i])
     last_pe_a = pe_a[max(pe_a)] if pe_a else None
+    import freshness as F
     data = {
+        "input_dates": F.input_dates(os.path.join(ROOT, "data"), (price_key, "hs300", "pe300", "cn10y"), dates[i]),
         "updated": now_str(), "name": name, "kind": kind,
         "latest": {"date": dates[i], "close": px[i], "pe300": pe[i], "pe_a500": last_pe_a,
                    "y10": y10[i], "erp": round(erp[i], 2), "pe_pct": round(pe_pct[i], 3),
@@ -384,7 +386,9 @@ def run_gold():
     key, why = ST[i]
     lab, cls, m, act = GM.SMAP[key]
     hi_i = max(range(len(px)), key=lambda k: px[k])
+    import freshness as F
     data = {
+        "input_dates": F.input_dates(os.path.join(ROOT, "data"), ("gold",), dates[i]),
         "updated": now_str(), "name": "黄金", "kind": "gold",
         "latest": {"date": dates[i], "close": px[i], "prev_close": px[i - 1], "high": px[hi_i],
                    "high_date": dates[hi_i], "dd": round(dd[i], 4), "zone": lab, "state": key, "cls": cls, "why": why, "mult": m, "action": act,
