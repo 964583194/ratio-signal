@@ -1165,9 +1165,10 @@ function todayCard(P,k,tot,b){
   const n=new Date(Date.now()+8*3600e3),wd=n.getUTCDay(),h=n.getUTCHours();
   // 规则：每周五按周四收盘的信号下单，周中变化不算数。所以只有周四收盘后到周五 15:00 这段是"这周要下的单"，其余时间是"下周参考"
   const when=wd===5&&h<15?"今天（周五）15:00 前下单，按周四收盘":wd===4&&h>=17?"明天（周五）15:00 前下单，按今天收盘":"下周参考：周四收盘后才定稿，周中变化不算数";
-  Promise.all([getJ("state.json"),getJ("verdict.json")]).then(([st,vd])=>{
+  Promise.all([getJ("state.json"),getJ("verdict.json"),getJ("dividend_live.json")]).then(([st,vd,dl])=>{
     const sell=st?Object.entries(st).filter(([nm,v])=>isSellState(nm,v)).map(([nm])=>nm):[];
-    const dv=st&&st["红利打分"],dvTxt=dv?(dv.state==="下单"?dv.act:dv.state==="暂停"?"红利评分暂停，暂不攒新钱":"红利评分 "+dv.act.split("（")[0]):"";
+    const dv=st&&st["红利打分"],DL=dl&&dl.latest;
+    const dvTxt=DL&&dv&&DL.date>dv.date&&DL.owed!=null?`红利评分 ${DL.tier} · 先攒着，已攒 ${DL.owed} 元（盘中估算）`:dv?(dv.state==="下单"?dv.act:dv.state==="暂停"?"红利评分暂停，暂不攒新钱":"红利评分 "+dv.act.split("（")[0]):"";
     const C={g2:"var(--grow)",g1:"var(--grow)",c0:"var(--ink)",h1:"var(--div)",r1:"var(--mark)"},L=vd&&vd.latest;
     box.innerHTML=`<h2 style="margin-bottom:4px">这周买多少</h2><div class="label">${when} · 每周 ${b.toLocaleString()} 元</div>
       <div class="tc-main">买 ${tot.toLocaleString()} 元</div>
@@ -1544,7 +1545,7 @@ const LIVE=(()=>{let n=0,timer=null;const bj=t=>new Date((t||Date.now())+(480+ne
       +`<p class="note" style="margin:4px 0 0"><a href="javascript:void 0" id="secAllL">${secAll?"只看流入 / 流出前 8 大类":"看全部 "+parents.length+" 个大类"}</a></p>`;bindSec()}
   function bindSec(){const es=$("liveSec");es.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{secP=b.dataset.sp;paintSec()});const a=$("secAllL");if(a)a.onclick=()=>{secAll=!secAll;paintSec()}}
   let useSnap=false;
-  async function go(){let err="";if(!useSnap){try{show(await direct());return}catch(e){err=e.message;useSnap=true}}
+  async function go(){let err="";try{show(await direct());useSnap=false;return}catch(e){err=e.message;useSnap=true}   // 2026-12-24 不再一次失败就整天用旧快照：交易时段每分钟重试直连，失败才读服务器快照
     try{show(await snap(),err||"之前试过")}catch(e){$("liveT").textContent="";$("liveNt").innerHTML=`取不到实时数据（${err||e.message}），服务器快照也还没有（${e.message}）。尾盘 14:30 以后会有。`;$("liveSec").textContent=""}}
   return {start(){go();clearInterval(timer);timer=setInterval(()=>{if(document.hidden||$("viewF").hidden||!fracAt(bj()).open)return;go()},60000);const b=$("liveGo");if(b&&!b.__on){b.__on=1;b.onclick=()=>{useSnap=false;go()}}}}})();
 function switchFlow(mode){
@@ -1674,7 +1675,7 @@ function loadFlow(){
       paint();sfChart(Q);
       getJ("hs300.json").then(B=>{const latest=B?.latest?.date;
         const label=$("secFlowDate");
-        label.textContent=`ETF 资金截至 ${Q.date}`+(integBad?` ⚠ ${integ.raw_date} 份额不完整：${integ.incomplete}/${integ.total}分组缺数（深市最新 ${integ.szse_last||"未知"}），该日未计入榜单、缺数不按0`:(latest&&latest>Q.date?`（尚未更新到沪深300最近收盘日 ${latest}）`:""));
+        label.textContent=`ETF 资金截至 ${Q.date}（总览榜单口径：不完整分组超阈值整日不计入；板块资金观察为85%口径，日期可能不同）`+(integBad?` ⚠ ${integ.raw_date} 份额不完整：${integ.incomplete}/${integ.total}分组缺数（深市最新 ${integ.szse_last||"未知"}），该日未计入榜单、缺数不按0`:(latest&&latest>Q.date?`（尚未更新到沪深300最近收盘日 ${latest}）`:""));
         label.style.color=(integBad||latest&&latest>Q.date)?"var(--mark)":"";
       });
       // 横屏大图：所有板块一次列全，近 1 周 / 4 周 / 3 个月三列一起看，按现在选的那一列排；点一行就关掉大图、下面的图切到这个板块
@@ -1769,7 +1770,11 @@ tickClock();setInterval(tickClock,20000);
 function loadOverview(){
   $("o_next").textContent=nextUpdate();
   if($("ovNtfBox")&&!$("ntf3"))getJ("hs300.json").then(d=>loadEtf300($("viewF"),d&&d.latest));   // 国家队图在总览：借市场温度页的国家队区块渲染，再搬过来
-  fetch("data/state.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);if(r.headers.get("X-From-Cache"))offlineNote();return r.json()}).then(st=>{
+  Promise.all([fetch("data/state.json?t="+Date.now(),{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);if(r.headers.get("X-From-Cache"))offlineNote();return r.json()}),getJ("dividend_live.json")]).then(([st,dl])=>{
+    // 2026-12-24 总览与红利页统一：盘中估算比晚间 state 新时，红利行用盘中评分/已攒（原总览180 vs 红利页240差当天60）
+    const L=dl&&dl.latest;if(L&&st["红利打分"]&&L.date>st["红利打分"].date&&L.owed!=null){
+      st["红利打分"]={...st["红利打分"],date:L.date,now:`评分 ${L.score} / 20（${L.tier}，盘中估算）`,
+        act:L.buy_next?`明天买 ${L.buy_amt} 元（已攒 ${L.owed} 元）`:`${L.tier} · 先攒着（已攒 ${L.owed} 元，等红利低波100 连跌 2 天一起买；${L.date} 盘中估算）`};}
     const W={"创业板轮动":1,"科创板轮动":1,"红利打分":1,"A500 / 沪深300":1,"黄金":1,"纳指100":0,"债基":0};   // 只用来排顺序；纳指、债基不占比例
     const dates=new Set();
     $("o_rows").innerHTML=Object.keys(W).filter(n=>st[n]).map(n=>{const v=st[n];dates.add(v.date);

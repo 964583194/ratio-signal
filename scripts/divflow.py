@@ -128,7 +128,11 @@ def _szse_backup(Z, keep):
         return
     n = 0
     for c, (nm, v) in rows.items():
-        if keep(nm) and v > 0:
+        try:
+            ok = keep(nm, c)
+        except TypeError:
+            ok = keep(nm)
+        if ok and v > 0:
             names[c] = nm
             history = sh.setdefault(c, {})
             # 单只ETF补缺；别因为另一只已更新就跳过，也不覆盖已核实份额。

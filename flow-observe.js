@@ -378,7 +378,7 @@
     const status=error?'刷新失败，沿用上次数据':stale?newer.slice(5)+' 行情已更新，观察待同步':
       d.date!==d.latest?d.latest.slice(5)+' 仅 '+d.latestCoverage+'/'+d.total+'，待补齐':
       lag?'请留意数据日期':'';
-    $('Status').innerHTML=`<span>${d.date} · ${d.coverage}/${d.total} 板块齐全</span><span class="fo-warning">${status}</span>`;
+    $('Status').innerHTML=`<span>${d.date} · ${d.coverage}/${d.total} 板块齐全（观察口径：行业≥85%齐全即推进，与资金总览榜单日期可能不同）</span><span class="fo-warning">${status}</span>`;
     if(bundle===d) return;
     const first=!bundle;
     const selectedDay=first || state.day==null || state.day===dataset().dates.length-1 ? null : dataset().dates[state.day];

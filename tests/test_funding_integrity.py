@@ -1,7 +1,7 @@
 import json, sys, unittest, datetime as dt
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import notify, live, divflow
+import notify, live, divflow, secflow
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 class FundingIntegrity(unittest.TestCase):
@@ -45,4 +45,17 @@ class FundingIntegrity(unittest.TestCase):
             x=live.health_checks(dt.datetime(2026,12,23,23,0));self.assertTrue(x["secflow"]["warning"])
             data["live.json"]["wide_etfs"]=[]
             x=live.health_checks(dt.datetime(2026,12,23,23,0));self.assertTrue(x["wide_snapshot"]["warning"])
+    def test_renamed_etf_short_names_still_group(self):
+        # 2026-12-24 简称改名后份额没存：半导设备/半导材料/标普红利/500增强
+        self.assertEqual(secflow.group_of("半导设备","560780"),"半导体")
+        self.assertEqual(secflow.group_of("半导材料","562590"),"半导体")
+        self.assertEqual(secflow.group_of("标普红利","562060"),"红利")
+        self.assertEqual(secflow.group_of("500增强ETF博时","159678"),"中证500")
+        self.assertIsNone(secflow.group_of("标普500","513500"))
+    def test_szse_backup_keeps_by_code_for_verified_groups(self):
+        z={"names":{},"shares":{}}
+        with patch.object(divflow,"szse_now",return_value=("2026-12-23",{"159335":("央企科创ETF融通",123),"159761":("新材料ETF国泰",456)})):
+            divflow._szse_backup(z,lambda nm,c=None: secflow.group_of(nm,c) is not None)
+        self.assertEqual(z["shares"]["159335"]["2026-12-23"],123)
+        self.assertEqual(z["shares"]["159761"]["2026-12-23"],456)
 if __name__=="__main__": unittest.main()
