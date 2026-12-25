@@ -2,7 +2,7 @@
  "date": "2026-12-24",
  "updated": "2026-12-25",
  "target": "2026-12-24",
- "ready": true,
+ "ready": false,
  "readiness": {
   "创业板轮动": {
    "date": "2026-12-24",
@@ -30,7 +30,7 @@
    "missing": []
   }
  },
- "pending": "",
+ "pending": "本日交易日尚未确认（或休市）；",
  "base": 1000,
  "rows": [
   {

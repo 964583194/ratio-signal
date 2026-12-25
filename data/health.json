@@ -1,9 +1,9 @@
 {
- "updated": "2026-12-25 03:40",
- "source_checked_at": "2026-12-25 03:40",
- "funding_checked_at": "2026-12-25 03:40",
+ "updated": "2026-12-25 15:16",
+ "source_checked_at": "2026-12-25 15:16",
+ "funding_checked_at": "2026-12-25 15:16",
  "ok": true,
- "formal_ready": true,
+ "formal_ready": false,
  "formal_target": "2026-12-24",
  "formal_signals": {
   "创业板轮动": {
@@ -35,33 +35,40 @@
  "items": {
   "hs300": {
    "name": "沪深300 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-24",
    "days": 5353,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-24",
    "stale_days": 1,
    "ref": false
   },
   "cyb50": {
    "name": "创业板50 收盘",
-   "source": "东方财富",
+   "source": "腾讯",
    "mode": "增量",
    "last": "2026-12-24",
    "days": 4025,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response",
+    "国证指数官网：URLError <urlopen error timed out>"
+   ],
    "expected": "2026-12-24",
    "stale_days": 1,
    "ref": false
   },
   "kc50": {
    "name": "科创50 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-24",
    "days": 1709,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-24",
    "stale_days": 1,
    "ref": false
@@ -145,11 +152,13 @@
   },
   "zz1000": {
    "name": "中证1000 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-24",
    "days": 3644,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-24",
    "stale_days": 1,
    "ref": false
@@ -191,20 +200,20 @@
    "name": "美国十年国债",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 4252,
+   "last": "2026-12-24",
+   "days": 4253,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "ndx": {
    "name": "纳指100 收盘",
    "source": "腾讯",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 3264,
+   "last": "2026-12-24",
+   "days": 3265,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "gold": {
@@ -235,33 +244,31 @@
    "name": "两市融资余额",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 4065,
+   "last": "2026-12-24",
+   "days": 4066,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "margin_ratio": {
    "name": "融资余额占流通市值",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 4065,
+   "last": "2026-12-24",
+   "days": 4066,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "mkt_amt": {
    "name": "两市成交额",
-   "source": "腾讯（当天）",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 4123,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "last": "2026-12-25",
+   "days": 4124,
+   "failed": [],
    "expected": "2026-12-24",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "pe_cyb": {
@@ -376,10 +383,10 @@
    "name": "沪深300 流通市值",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 41,
+   "last": "2026-12-25",
+   "days": 42,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "buffett": {
@@ -426,10 +433,10 @@
    "name": "美国 10 年期实际利率",
    "source": "美国财政部",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 4246,
+   "last": "2026-12-24",
+   "days": 4247,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "spdr": {
@@ -456,12 +463,12 @@
    "name": "纳指ETF 513100 收盘",
    "source": "腾讯",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 674,
+   "last": "2026-12-25",
+   "days": 675,
    "failed": [
     "东方财富：RemoteDisconnected Remote end closed connection without response"
    ],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "nav513100": {
@@ -553,12 +560,12 @@
    "name": "亚太精选ETF 159687 收盘",
    "source": "腾讯",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 961,
+   "last": "2026-12-25",
+   "days": 962,
    "failed": [
     "东方财富：RemoteDisconnected Remote end closed connection without response"
    ],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "nav159687": {
@@ -578,7 +585,7 @@
    "last": "2026-12-24",
    "days": 39,
    "warning": "",
-   "pending": "观察日 39/40 板块完整",
+   "pending": "板块资金观察截至 2026-12-24，待披露／补齐 2026-12-25；观察日 39/40 板块完整",
    "stale_days": 1,
    "ref": false
   },
@@ -589,7 +596,7 @@
    "last": "2026-12-24",
    "days": 22,
    "warning": "",
-   "pending": "",
+   "pending": "宽基ETF服务器行情截至 2026-12-24，未更新到 2026-12-25",
    "stale_days": 1,
    "ref": false
   },
@@ -611,12 +618,22 @@
    "last": "2026-12-24",
    "days": 5,
    "warning": "",
-   "pending": "已披露日 5/70 分组缺数（不参与合计）",
+   "pending": "ETF资金截至 2026-12-24，待披露／补齐 2026-12-25；已披露日 5/70 分组缺数（不参与合计）",
    "incomplete": 5,
    "groups": 70,
    "raw_date": "2026-12-24",
    "stale_days": 1,
    "ref": false
+  },
+  "formal_signals": {
+   "name": "正式交易信号",
+   "source": "实际收盘及必要输入日期校验",
+   "mode": "待确认",
+   "last": "2026-12-24",
+   "days": 0,
+   "pending": "正式清单待确认 2026-12-24：本日交易日尚未确认（或休市）；",
+   "ref": true,
+   "stale_days": 1
   }
  }
 }
