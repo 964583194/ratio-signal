@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-26 01:03",
- "source_checked_at": "2026-12-26 01:03",
- "funding_checked_at": "2026-12-26 01:03",
+ "updated": "2026-12-26 01:53",
+ "source_checked_at": "2026-12-26 01:53",
+ "funding_checked_at": "2026-12-26 01:53",
  "ok": true,
  "formal_ready": true,
  "formal_target": "2026-12-25",
@@ -323,15 +323,11 @@
    "name": "嘉实沪深300ETF 份额",
    "source": "深交所日频",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 2891,
-   "failed": [
-    "深交所日频：最新只到 2026-12-24",
-    "深交所当前：最新只到 2026-12-24"
-   ],
+   "last": "2026-12-25",
+   "days": 2892,
+   "failed": [],
    "expected": "2026-12-25",
-   "pending": "嘉实沪深300ETF 份额 截至 2026-12-24，待披露／补齐 2026-12-25",
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "unav510300": {
