@@ -1,51 +1,30 @@
 {
- "updated": "2026-12-25 18:03",
- "source_checked_at": "2026-12-25 18:03",
- "funding_checked_at": "2026-12-25 18:03",
+ "updated": "2026-12-25 21:52",
+ "source_checked_at": "2026-12-25 21:52",
+ "funding_checked_at": "2026-12-25 21:52",
  "ok": true,
- "formal_ready": false,
+ "formal_ready": true,
  "formal_target": "2026-12-25",
  "formal_signals": {
   "创业板轮动": {
-   "date": "2026-12-24",
-   "ready": false,
-   "missing": [
-    "hl100_tr",
-    "hl100_pe",
-    "cyb50未复算",
-    "hl100未复算",
-    "cn10y未复算",
-    "红利评分未复算"
-   ]
+   "date": "2026-12-25",
+   "ready": true,
+   "missing": []
   },
   "科创板轮动": {
-   "date": "2026-12-24",
-   "ready": false,
-   "missing": [
-    "hl100_tr",
-    "hl100_pe",
-    "kc50未复算",
-    "hl100未复算",
-    "cn10y未复算",
-    "cyb50未复算",
-    "红利评分未复算"
-   ]
+   "date": "2026-12-25",
+   "ready": true,
+   "missing": []
   },
   "红利打分": {
    "date": "2026-12-25",
-   "ready": false,
-   "missing": [
-    "hl100_pe",
-    "hl100_tr"
-   ]
+   "ready": true,
+   "missing": []
   },
   "A500 / 沪深300": {
    "date": "2026-12-25",
-   "ready": false,
-   "missing": [
-    "pe300",
-    "沪深300估值未复算"
-   ]
+   "ready": true,
+   "missing": []
   },
   "黄金": {
    "date": "2026-12-25",
@@ -56,57 +35,63 @@
  "items": {
   "hs300": {
    "name": "沪深300 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-25",
    "days": 5354,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-25",
    "stale_days": 0,
    "ref": false
   },
   "cyb50": {
    "name": "创业板50 收盘",
-   "source": "东方财富",
+   "source": "国证指数官网",
    "mode": "增量",
    "last": "2026-12-25",
    "days": 4026,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-25",
    "stale_days": 0,
    "ref": false
   },
   "kc50": {
    "name": "科创50 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-25",
    "days": 1710,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-25",
    "stale_days": 0,
    "ref": false
   },
   "a500": {
    "name": "中证A500 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-25",
    "days": 4138,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-25",
    "stale_days": 0,
    "ref": false
   },
   "hl100": {
    "name": "红利低波100 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-25",
    "days": 4143,
-   "failed": [
-    "中证指数官网：最新只到 2026-12-24"
-   ],
+   "failed": [],
    "expected": "2026-12-25",
    "stale_days": 0,
    "ref": false
@@ -115,30 +100,22 @@
    "name": "红利低波100 市盈率",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 2361,
-   "failed": [
-    "中证指数官网：最新只到 2026-12-24",
-    "中证日度指标：与已有数据对不上（9/20 天差异过大）"
-   ],
+   "last": "2026-12-25",
+   "days": 2362,
+   "failed": [],
    "expected": "2026-12-25",
-   "pending": "红利低波100 市盈率 截至 2026-12-24，待披露／补齐 2026-12-25",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl100_tr": {
    "name": "红利低波100 全收益",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 4142,
-   "failed": [
-    "中证指数官网：最新只到 2026-12-24",
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "last": "2026-12-25",
+   "days": 4143,
+   "failed": [],
    "expected": "2026-12-25",
-   "pending": "红利低波100 全收益 截至 2026-12-24，待披露／补齐 2026-12-25",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl50": {
@@ -156,15 +133,11 @@
    "name": "红利低波50 市盈率",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 3187,
-   "failed": [
-    "中证指数官网：最新只到 2026-12-24",
-    "中证日度指标：与已有数据对不上（11/20 天差异过大）"
-   ],
+   "last": "2026-12-25",
+   "days": 3188,
+   "failed": [],
    "expected": "2026-12-25",
-   "pending": "红利低波50 市盈率 截至 2026-12-24，待披露／补齐 2026-12-25",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl50_tr": {
@@ -195,41 +168,31 @@
    "name": "沪深300 市盈率",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 3716,
-   "failed": [
-    "中证指数官网：最新只到 2026-12-24",
-    "中证日度指标（折算）：最新只到 2026-12-24"
-   ],
+   "last": "2026-12-25",
+   "days": 3717,
+   "failed": [],
    "expected": "2026-12-25",
-   "pending": "沪深300 市盈率 截至 2026-12-24，待披露／补齐 2026-12-25",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "pe_a500": {
    "name": "中证A500 市盈率",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 575,
-   "failed": [
-    "中证指数官网：最新只到 2026-12-24",
-    "中证日度指标（折算）：最新只到 2026-12-24"
-   ],
+   "last": "2026-12-25",
+   "days": 576,
+   "failed": [],
    "expected": "2026-12-25",
-   "pending": "中证A500 市盈率 截至 2026-12-24，待披露／补齐 2026-12-25",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "cn10y": {
    "name": "中国十年国债",
-   "source": "中债",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-25",
    "days": 4251,
-   "failed": [
-    "东方财富：最新只到 2026-12-24"
-   ],
+   "failed": [],
    "expected": "2026-12-25",
    "stale_days": 0,
    "ref": false
@@ -275,7 +238,7 @@
    "days": 5321,
    "failed": [
     "乐咕乐股(AKShare)：最新只到 2026-12-24",
-    "东方财富快照自算：RuntimeError 只有 397 只股票有市净率"
+    "东方财富快照自算：RuntimeError 只有 298 只股票有市净率"
    ],
    "expected": "2026-12-25",
    "pending": "全A破净率 截至 2026-12-24，待披露／补齐 2026-12-25",
@@ -319,20 +282,20 @@
    "name": "创业板指市盈率(周)",
    "source": "蛋卷基金",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 577,
+   "last": "2026-12-25",
+   "days": 578,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "pe_kc": {
    "name": "科创50市盈率(周)",
    "source": "蛋卷基金",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 387,
+   "last": "2026-12-25",
+   "days": 388,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "sh510300": {
@@ -397,66 +360,52 @@
   },
   "unav510300": {
    "name": "510300 单位净值",
-   "source": "天天基金",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 3560,
+   "last": "2026-12-25",
+   "days": 3561,
    "failed": [
-    "天天基金：最新只到 2026-12-24",
-    "东方财富：最新只到 2026-12-24",
-    "新浪：最新只到 2026-12-24"
+    "天天基金：最新只到 2026-12-24"
    ],
    "expected": "2026-12-25",
-   "pending": "510300 单位净值 截至 2026-12-24，待披露／补齐 2026-12-25",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "unav510310": {
    "name": "510310 单位净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 3360,
-   "failed": [
-    "天天基金：最新只到 2026-12-24",
-    "东方财富：最新只到 2026-12-24",
-    "新浪：最新只到 2026-12-24"
-   ],
+   "last": "2026-12-25",
+   "days": 3361,
+   "failed": [],
    "expected": "2026-12-25",
-   "pending": "510310 单位净值 截至 2026-12-24，待披露／补齐 2026-12-25",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "unav510330": {
    "name": "510330 单位净值",
-   "source": "天天基金",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 3402,
+   "last": "2026-12-25",
+   "days": 3403,
    "failed": [
-    "天天基金：最新只到 2026-12-24",
-    "东方财富：最新只到 2026-12-24",
-    "新浪：最新只到 2026-12-24"
+    "天天基金：最新只到 2026-12-24"
    ],
    "expected": "2026-12-25",
-   "pending": "510330 单位净值 截至 2026-12-24，待披露／补齐 2026-12-25",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "unav159919": {
    "name": "159919 单位净值",
-   "source": "天天基金",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 3560,
+   "last": "2026-12-25",
+   "days": 3561,
    "failed": [
-    "天天基金：最新只到 2026-12-24",
-    "东方财富：最新只到 2026-12-24",
-    "新浪：最新只到 2026-12-24"
+    "天天基金：最新只到 2026-12-24"
    ],
    "expected": "2026-12-25",
-   "pending": "159919 单位净值 截至 2026-12-24，待披露／补齐 2026-12-25",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "cap300": {
@@ -555,19 +504,21 @@
    "name": "纳指ETF 513100 净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 3281,
+   "last": "2026-12-24",
+   "days": 3282,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "bank": {
    "name": "中证银行 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-25",
    "days": 2839,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-25",
    "stale_days": 0,
    "ref": true
@@ -576,70 +527,62 @@
    "name": "中证银行 市盈率",
    "source": "中证指数官网",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 2841,
-   "failed": [
-    "中证指数官网：最新只到 2026-12-24",
-    "中证日度指标：与已有数据对不上（20/20 天差异过大）"
-   ],
+   "last": "2026-12-25",
+   "days": 2842,
+   "failed": [],
    "expected": "2026-12-25",
-   "pending": "中证银行 市盈率 截至 2026-12-24，待披露／补齐 2026-12-25",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "bank_tr2": {
    "name": "中证银行 全收益（银行ETF 复权净值）",
    "source": "天天基金 512800",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 2300,
-   "failed": [
-    "天天基金 512800：最新只到 2026-12-24",
-    "天天基金 001594（折算）：最新只到 2026-12-24"
-   ],
+   "last": "2026-12-25",
+   "days": 2301,
+   "failed": [],
    "expected": "2026-12-25",
-   "pending": "中证银行 全收益（银行ETF 复权净值） 截至 2026-12-24，待披露／补齐 2026-12-25",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "nav006555": {
    "name": "浦银全球智能科技 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 1910,
+   "last": "2026-12-24",
+   "days": 1911,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "nav539002": {
    "name": "建信新兴市场混合 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 3579,
+   "last": "2026-12-24",
+   "days": 3580,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "nav007280": {
    "name": "摩根日本精选 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 1771,
+   "last": "2026-12-25",
+   "days": 1772,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "nav021189": {
    "name": "南方亚太精选ETF联接 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 614,
+   "last": "2026-12-24",
+   "days": 615,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "etf159687": {
@@ -658,10 +601,10 @@
    "name": "亚太精选ETF 159687 净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-23",
-   "days": 971,
+   "last": "2026-12-24",
+   "days": 972,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "flow_observe": {
@@ -704,22 +647,12 @@
    "last": "2026-12-24",
    "days": 5,
    "warning": "",
-   "pending": "ETF资金截至 2026-12-24，待披露／补齐 2026-12-25；已披露日 3/70 分组缺数（不参与合计）",
-   "incomplete": 3,
+   "pending": "ETF资金截至 2026-12-24，待披露／补齐 2026-12-25",
+   "incomplete": 0,
    "groups": 70,
    "raw_date": "2026-12-24",
    "stale_days": 1,
    "ref": false
-  },
-  "formal_signals": {
-   "name": "正式交易信号",
-   "source": "实际收盘及必要输入日期校验",
-   "mode": "待确认",
-   "last": "2026-12-24",
-   "days": 0,
-   "pending": "正式清单待确认 2026-12-25：创业板轮动（2026-12-24；缺 hl100_tr、hl100_pe、cyb50未复算、hl100未复算、cn10y未复算、红利评分未复算）、科创板轮动（2026-12-24；缺 hl100_tr、hl100_pe、kc50未复算、hl100未复算、cn10y未复算、cyb50未复算、红利评分未复算）、红利打分（2026-12-25；缺 hl100_pe、hl100_tr）、A500 / 沪深300（2026-12-25；缺 pe300、沪深300估值未复算）",
-   "ref": true,
-   "stale_days": 1
   }
  }
 }
