@@ -1,36 +1,57 @@
 {
  "date": "2026-12-24",
  "updated": "2026-12-25",
- "target": "2026-12-24",
+ "target": "2026-12-25",
  "ready": false,
  "readiness": {
   "创业板轮动": {
    "date": "2026-12-24",
-   "ready": true,
-   "missing": []
+   "ready": false,
+   "missing": [
+    "hl100_tr",
+    "hl100_pe",
+    "cyb50未复算",
+    "hl100未复算",
+    "cn10y未复算",
+    "红利评分未复算"
+   ]
   },
   "科创板轮动": {
    "date": "2026-12-24",
-   "ready": true,
-   "missing": []
+   "ready": false,
+   "missing": [
+    "hl100_tr",
+    "hl100_pe",
+    "kc50未复算",
+    "hl100未复算",
+    "cn10y未复算",
+    "cyb50未复算",
+    "红利评分未复算"
+   ]
   },
   "红利打分": {
-   "date": "2026-12-24",
-   "ready": true,
-   "missing": []
+   "date": "2026-12-25",
+   "ready": false,
+   "missing": [
+    "hl100_pe",
+    "hl100_tr"
+   ]
   },
   "A500 / 沪深300": {
-   "date": "2026-12-24",
-   "ready": true,
-   "missing": []
+   "date": "2026-12-25",
+   "ready": false,
+   "missing": [
+    "pe300",
+    "沪深300估值未复算"
+   ]
   },
   "黄金": {
-   "date": "2026-12-24",
+   "date": "2026-12-25",
    "ready": true,
    "missing": []
   }
  },
- "pending": "本日交易日尚未确认（或休市）；",
+ "pending": "创业板轮动（2026-12-24；缺 hl100_tr、hl100_pe、cyb50未复算、hl100未复算、cn10y未复算、红利评分未复算）、科创板轮动（2026-12-24；缺 hl100_tr、hl100_pe、kc50未复算、hl100未复算、cn10y未复算、cyb50未复算、红利评分未复算）、红利打分（2026-12-25；缺 hl100_pe、hl100_tr）、A500 / 沪深300（2026-12-25；缺 pe300、沪深300估值未复算）",
  "base": 1000,
  "rows": [
   {
