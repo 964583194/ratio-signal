@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-26 03:28",
- "source_checked_at": "2026-12-26 03:28",
- "funding_checked_at": "2026-12-26 03:28",
+ "updated": "2026-12-26 15:52",
+ "source_checked_at": "2026-12-26 15:52",
+ "funding_checked_at": "2026-12-26 15:52",
  "ok": true,
  "formal_ready": true,
  "formal_target": "2026-12-25",
@@ -35,44 +35,52 @@
  "items": {
   "hs300": {
    "name": "沪深300 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-25",
    "days": 5354,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-25",
    "stale_days": 1,
    "ref": false
   },
   "cyb50": {
    "name": "创业板50 收盘",
-   "source": "东方财富",
+   "source": "国证指数官网",
    "mode": "增量",
    "last": "2026-12-25",
    "days": 4026,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-25",
    "stale_days": 1,
    "ref": false
   },
   "kc50": {
    "name": "科创50 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-25",
    "days": 1710,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-25",
    "stale_days": 1,
    "ref": false
   },
   "a500": {
    "name": "中证A500 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-25",
    "days": 4138,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-25",
    "stale_days": 1,
    "ref": false
@@ -321,11 +329,14 @@
   },
   "sz159919": {
    "name": "嘉实沪深300ETF 份额",
-   "source": "深交所日频",
-   "mode": "增量",
+   "source": "本地缓存",
+   "mode": "缓存",
    "last": "2026-12-25",
    "days": 2892,
-   "failed": [],
+   "failed": [
+    "深交所日频：ConnectionError HTTPSConnectionPool(host='www.szse.cn', port=443): Max retri",
+    "深交所当前：URLError <urlopen error [Errno 101] Network is unreachable>"
+   ],
    "expected": "2026-12-25",
    "stale_days": 1,
    "ref": true
@@ -376,11 +387,14 @@
   },
   "cap300": {
    "name": "沪深300 流通市值",
-   "source": "东方财富",
-   "mode": "增量",
+   "source": "本地缓存",
+   "mode": "缓存",
    "last": "2026-12-25",
    "days": 42,
-   "failed": [],
+   "failed": [
+    "东方财富：RuntimeError 没有取到",
+    "按沪深300 涨跌推算：没有数据"
+   ],
    "stale_days": 1,
    "ref": true
   },
