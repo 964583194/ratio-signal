@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-29 01:39",
- "source_checked_at": "2026-12-28 21:47",
- "funding_checked_at": "2026-12-29 01:39",
+ "updated": "2026-12-29 04:34",
+ "source_checked_at": "2026-12-29 04:34",
+ "funding_checked_at": "2026-12-29 04:34",
  "ok": true,
  "formal_ready": true,
  "formal_target": "2026-12-28",
@@ -145,11 +145,13 @@
   },
   "zz1000": {
    "name": "中证1000 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-28",
    "days": 3646,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-28",
    "stale_days": 1,
    "ref": false
@@ -224,15 +226,11 @@
    "name": "全A破净率",
    "source": "乐咕乐股(AKShare)",
    "mode": "增量",
-   "last": "2026-12-25",
-   "days": 5322,
-   "failed": [
-    "乐咕乐股(AKShare)：最新只到 2026-12-25",
-    "东方财富快照自算：RuntimeError 只有 298 只股票有市净率"
-   ],
+   "last": "2026-12-28",
+   "days": 5323,
+   "failed": [],
    "expected": "2026-12-28",
-   "pending": "全A破净率 截至 2026-12-25，待披露／补齐 2026-12-28",
-   "stale_days": 4,
+   "stale_days": 1,
    "ref": false
   },
   "margin": {
@@ -292,60 +290,44 @@
    "name": "华泰柏瑞沪深300ETF 份额",
    "source": "上交所",
    "mode": "增量",
-   "last": "2026-12-25",
-   "days": 2912,
-   "failed": [
-    "上交所：最新只到 2026-12-25",
-    "AKShare：最新只到 2026-12-25"
-   ],
+   "last": "2026-12-28",
+   "days": 2913,
+   "failed": [],
    "expected": "2026-12-28",
-   "pending": "华泰柏瑞沪深300ETF 份额 截至 2026-12-25，待披露／补齐 2026-12-28",
-   "stale_days": 4,
+   "stale_days": 1,
    "ref": true
   },
   "sh510310": {
    "name": "易方达沪深300ETF 份额",
    "source": "上交所",
    "mode": "增量",
-   "last": "2026-12-25",
-   "days": 2912,
-   "failed": [
-    "上交所：最新只到 2026-12-25",
-    "AKShare：最新只到 2026-12-25"
-   ],
+   "last": "2026-12-28",
+   "days": 2913,
+   "failed": [],
    "expected": "2026-12-28",
-   "pending": "易方达沪深300ETF 份额 截至 2026-12-25，待披露／补齐 2026-12-28",
-   "stale_days": 4,
+   "stale_days": 1,
    "ref": true
   },
   "sh510330": {
    "name": "华夏沪深300ETF 份额",
    "source": "上交所",
    "mode": "增量",
-   "last": "2026-12-25",
-   "days": 2912,
-   "failed": [
-    "上交所：最新只到 2026-12-25",
-    "AKShare：最新只到 2026-12-25"
-   ],
+   "last": "2026-12-28",
+   "days": 2913,
+   "failed": [],
    "expected": "2026-12-28",
-   "pending": "华夏沪深300ETF 份额 截至 2026-12-25，待披露／补齐 2026-12-28",
-   "stale_days": 4,
+   "stale_days": 1,
    "ref": true
   },
   "sz159919": {
    "name": "嘉实沪深300ETF 份额",
    "source": "深交所日频",
    "mode": "增量",
-   "last": "2026-12-25",
-   "days": 2892,
-   "failed": [
-    "深交所日频：最新只到 2026-12-25",
-    "深交所当前：最新只到 2026-12-25"
-   ],
+   "last": "2026-12-28",
+   "days": 2893,
+   "failed": [],
    "expected": "2026-12-28",
-   "pending": "嘉实沪深300ETF 份额 截至 2026-12-25，待披露／补齐 2026-12-28",
-   "stale_days": 4,
+   "stale_days": 1,
    "ref": true
   },
   "unav510300": {
@@ -372,26 +354,22 @@
   },
   "unav510330": {
    "name": "510330 单位净值",
-   "source": "东方财富",
+   "source": "天天基金",
    "mode": "增量",
    "last": "2026-12-28",
    "days": 3404,
-   "failed": [
-    "天天基金：最新只到 2026-12-25"
-   ],
+   "failed": [],
    "expected": "2026-12-28",
    "stale_days": 1,
    "ref": true
   },
   "unav159919": {
    "name": "159919 单位净值",
-   "source": "东方财富",
+   "source": "天天基金",
    "mode": "增量",
    "last": "2026-12-28",
    "days": 3562,
-   "failed": [
-    "天天基金：最新只到 2026-12-25"
-   ],
+   "failed": [],
    "expected": "2026-12-28",
    "stale_days": 1,
    "ref": true
@@ -599,11 +577,11 @@
    "name": "板块资金观察",
    "source": "交易所份额与净值",
    "mode": "收盘更新",
-   "last": "2026-12-25",
-   "days": 40,
+   "last": "2026-12-28",
+   "days": 39,
    "warning": "",
-   "pending": "板块资金观察截至 2026-12-25，待披露／补齐 2026-12-28",
-   "stale_days": 4,
+   "pending": "观察日 39/40 板块完整",
+   "stale_days": 1,
    "ref": false
   },
   "wide_snapshot": {
@@ -621,25 +599,25 @@
    "name": "盘中行业主力历史",
    "source": "东方财富（含 FTShare 同源备份）",
    "mode": "收盘留档",
-   "last": "2026-12-25",
+   "last": "2026-12-28",
    "days": 30,
    "warning": "",
    "pending": "",
-   "stale_days": 4,
+   "stale_days": 1,
    "ref": false
   },
   "secflow": {
    "name": "行业 ETF 资金",
    "source": "沪深交易所 ETF 份额与基金净值",
    "mode": "收盘更新",
-   "last": "2026-12-25",
+   "last": "2026-12-28",
    "days": 5,
    "warning": "",
-   "pending": "ETF资金截至 2026-12-25，待披露／补齐 2026-12-28；已披露日 1/70 分组缺数（不参与合计）",
-   "incomplete": 1,
+   "pending": "已披露日 5/70 分组缺数（不参与合计）",
+   "incomplete": 5,
    "groups": 70,
-   "raw_date": "2026-12-25",
-   "stale_days": 4,
+   "raw_date": "2026-12-28",
+   "stale_days": 1,
    "ref": false
   }
  }
