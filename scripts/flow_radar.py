@@ -1,6 +1,7 @@
 """Read-only signal calculations. No orders or portfolio changes."""
 import json
 import math
+import radar_support as RS
 import os
 from pathlib import Path
 from statistics import mean
@@ -63,7 +64,7 @@ def sector(g, bench):
         events.append([i,j,round(100*rates[i],2)])
     if None in rates[-121:]:
         return None
-    return dict(p=p, f=[round(x,6) for x in f], events=events,
+    return dict(p=p, f=[round(x,6) if x is not None else None for x in f], events=events,
                 rank=round(100*sum(x<rates[-1] for x in rates[-121:-1])/120,1),
                 ratio=round(100*rates[-1],3), abnormal=residual_rank(p,bench,rates,end) if all(p[-126:]) else None,
                 out=rates[-1]<min(0,sorted(rates[-121:-1])[12]) and sum(x<0 for x in f[-5:])>=4)
@@ -107,7 +108,7 @@ def write_file(path,obj):
     os.replace(tmp,path)
 
 
-def build(data,G,top,http=None):
+def build(data,G,top,http=None,raw=None):
     dates=data['series']['dates']
     prices=dict((a[0],a[-1]) for a in json.loads((DATA/'etf300.json').read_text(encoding='utf8'))['series'])
     if [d for d in sorted(prices) if dates[0]<=d<=dates[-1]]!=dates or not all(prices[d] for d in dates):
@@ -119,6 +120,22 @@ def build(data,G,top,http=None):
         row=sector(G[k],bench)
         if row:
             groups[k]=row
+    excluded = {k:sum(not ok for ok in data['series']['g'][k]['complete'][-125:])
+                for k in industry if k not in groups}
+    themes, missing = {}, []
+    if raw:
+        import sources
+        for name, cs in RS.THEMES.items():
+            try:
+                g = RS.theme_data(raw,dates,cs,sources.split_ratio)
+                row = sector(g,bench)
+                if row:
+                    themes[name] = dict(row, complete=g['complete'], codes=cs)
+                else:
+                    missing.append(name)
+            except Exception as exc:
+                missing.append(name)
+                print('::warning::细分跳过',name,exc)
     if not groups:
         raise ValueError('行业历史不足')
     if http:
@@ -128,4 +145,4 @@ def build(data,G,top,http=None):
             write_file(path,volume(groups,top,dates,cache,http))
         except Exception as exc:
             print('量能未更新，仍计算资金和价格',exc)
-    write_file(DATA/'flow_radar.json',dict(dates=dates,bench=bench,groups=groups,total=len(industry)))
+    write_file(DATA/'flow_radar.json',dict(dates=dates,bench=bench,groups=groups,total=len(industry),excluded=excluded,themes=themes,themeMissing=missing))

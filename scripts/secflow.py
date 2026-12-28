@@ -14,6 +14,7 @@ import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
 import sources as S
+import radar_support as RS
 from divflow import _sse, _sse_ak, _timed, _szse_backup, nav_hist
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -272,24 +273,46 @@ def fetch(Z):
     _szse_backup(Z, lambda nm, c=None: group_of(nm, c) is not None)   # 按代码放行：央企科技/新材料/深证50 只靠 verified 分组，名字匹配不上
     # 每组份额最大的几只拿净值
     top = _tops(Z)
+    extra = {c for cs in RS.THEMES.values() for c in cs}
+    targets = {c for cs in top.values() for c in cs} | extra
+    try:
+        with open(os.path.join(ROOT, "data", "etf300.json"), encoding="utf8") as f:
+            sessions = [r[0] for r in json.load(f)["series"] if r[0] >= SINCE]
+        def sz_rows(a, b):
+            if not ak:
+                return []
+            frame = _timed(lambda: ak.fund_scale_daily_szse(
+                start_date=a.replace("-", ""), end_date=b.replace("-", "")), 45)
+            if frame is None:
+                return []
+            return [(str(r["基金代码"]).zfill(6), str(r["日期"])[:10], r["基金份额"])
+                    for _,r in frame.iterrows()]
+        selected = {c for k,cs in top.items() if k not in BROAD for c in cs} | extra
+        added = RS.repair(Z, selected, sessions, _sse, sz_rows)
+        print("雷达补回份额", added)
+    except Exception as exc:
+        print("::warning::雷达补数跳过", exc)
     last = max((max(v) for v in sh.values() if v), default="")
 
     def one(c):
-        # 最新5个已披露份额日逐项检查，近期缺洞也重试。
+        # 最近126个已披露份额日逐项检查，近期缺洞也重试。
         share_dates = sorted(sh.get(c, {}))
         target = share_dates[-1] if share_dates else last
-        missing = [d for d in share_dates[-5:] if d not in nav.get(c, {})]
+        missing = [d for d in share_dates[-126:] if d not in nav.get(c, {})]
         if nav.get(c) and max(nav[c]) >= target and not missing:
             return c, None
         try:
-            return c, nav_hist(c, "2025-05-01", bool(nav.get(c)), target=target, missing=missing)
+            return c, nav_hist(c, "2025-05-01", bool(nav.get(c)) and not missing, target=target, missing=missing)
         except Exception as e:  # noqa: BLE001
             print("  净值", c, e)
             return c, None
     with ThreadPoolExecutor(3) as ex:
-        for c, v in ex.map(one, [c for cs in top.values() for c in cs]):
+        for c, v in ex.map(one, sorted(targets)):
             if v:
-                nav[c] = {**nav.get(c, {}), **v}
+                recent = set(sorted(sh.get(c, {}))[-5:])
+                for d, x in v.items():
+                    if RS.positive(x) and (d in recent or d not in nav.setdefault(c, {})):
+                        nav.setdefault(c, {})[d] = x
 
 
 def _tops(Z):
@@ -464,9 +487,9 @@ def run():
         json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
     try:
         import flow_radar
-        flow_radar.build(data, G, top, None if os.environ.get("NO_FETCH") else S.http)
+        flow_radar.build(data, G, top, None if os.environ.get("NO_FETCH") else S.http, raw=Z)
     except Exception as exc:
-        print("板块雷达跳过，不影响资金页", exc)
+        print("::warning::板块雷达跳过，不影响资金页", exc)
     try:
         import flow_observe
         flow_observe.build(data, Z)

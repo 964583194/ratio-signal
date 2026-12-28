@@ -264,6 +264,8 @@ def main():
                     ob = {}
                 integrity = snap.get("integrity") or {}
                 if (snap.get("cover", 1) < 0.95 or (snap.get("date") or "") < last_market
+                        or __import__("radar_support").needs_retry(
+                            os.path.join(ROOT, "data", "flow_radar.json"), snap.get("date"))
                         or integrity.get("incomplete", 0) or not integrity
                         or (ob.get("date") or "") < last_market
                         or ob.get("latestCoverage", 0) < ob.get("total", 1)):

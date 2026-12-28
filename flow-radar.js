@@ -7,7 +7,8 @@ window.loadFlowRadar = async function(getJ) {
  try {
  const [q,data]=await Promise.all([getJ('flow_radar.json'),getJ('secflow.json')]);
  if(!q?.dates?.length || !data || q.dates.at(-1)!==data.date) throw Error('等待 ETF 与指数日期对齐');
- const {dates,bench,groups}=q, end=dates.length-1;
+ const {dates,bench}=q, groups={...q.groups,...q.themes}, end=dates.length-1;
+ if(JSON.stringify(dates)!==JSON.stringify(data.series?.dates)) throw Error('日期序列不一致');
  const sum=a=>a.reduce((x,y)=>x+y,0), change=(p,t)=>100*(p[end]/p[t]-1);
  const fmt=(x,u='%')=>'<span class="'+(x>0?'red':x<0?'green':'')+'">'+(x>0?'+':'')+x.toFixed(2)+u+'</span>';
  const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
@@ -15,9 +16,9 @@ window.loadFlowRadar = async function(getJ) {
  const labels=['潜伏','启动','跟踪','预警'];
  for (const [name,g] of Object.entries(groups)){
    const {p,f,events}=g;
-   const mask=data.series?.g?.[name]?.complete||[];
+   const mask=g.complete||data.series?.g?.[name]?.complete||[];
    // 历史回放需要资金连续可用；缺数段不以 0 项参与回吐和净流入统计。
-   for(const [i,j,r] of events) if(j!=null && j<end && i>=9 && mask.slice(i-9,Math.min(end,j+41)+1).length===Math.min(end,j+41)-i+10 && mask.slice(i-9,Math.min(end,j+41)+1).every(x=>x===true)) rows.push([safe(name),i,j,p,f,r]);
+   for(const [i,j,r] of events) if(!q.themes?.[name] && j!=null && j<end && i>=9 && mask.slice(i-9,Math.min(end,j+41)+1).length===Math.min(end,j+41)-i+10 && mask.slice(i-9,Math.min(end,j+41)+1).every(x=>x===true)) rows.push([safe(name),i,j,p,f,r,mask]);
    const active=events.filter(([i,j])=>j!==null && end-j<=41).at(-1);
    const wait=events.findLast(a=>a[1]===null);
    const [i,j]=active||wait||[null,null],t=j===null?null:j+1;
@@ -30,15 +31,26 @@ window.loadFlowRadar = async function(getJ) {
  rows.sort((a,b)=>b[2]-a[2]);
  const age=(Date.now()-Date.parse(data.date+'T15:00:00+08:00'))/86400000;
  el('Date').textContent=data.date+' 收盘';
- el('Status').textContent='已扫描 '+items.length+' / '+q.total+' 个行业 · '+(q.total-items.length)+' 个历史不足'+(age>4?' · 数据可能滞后':'');
+ const status=el('Status'), count=Object.keys(q.groups).length;
+ status.textContent='行业 '+count+'/'+q.total+' · 独立细分 '+Object.keys(q.themes||{}).length+(age>4?' · 数据可能滞后':'');
+ if(q.excluded){
+   const detail=document.createElement('details'), head=document.createElement('summary');
+   head.textContent='未扫描 '+(q.total-count)+' 个行业 · 查看缺数与样本';
+   detail.append(head);
+   const note=document.createElement('p');
+   note.textContent='近125日不完整天数或历史不足：'+(Object.entries(q.excluded).map(([k,v])=>k+' '+v+'天').join('、')||'无')+
+    '。独立细分只作观察，与行业有重叠，不计入行业回测。'+Object.entries(q.themes||{}).map(([k,v])=>k+' '+v.codes.join('/')).join('；')+
+    (q.themeMissing?.length?'。细分缺数：'+q.themeMissing.join('、'):'');
+   detail.append(note);status.append(detail);
+ }
  const show=(o)=>{
    const {name,g,i,j,t,kind,why}=o,{p,f}=g;
    const r=change(p,end-5),net=sum(f.slice(-5)), tracking=t!=null&&t<=end;
    const peak=tracking?Math.max(...p.slice(t)):0;
-   const position=p.length>=250? (p.slice(-250).filter(x=>x<=p[end]).length*.4).toFixed(1)+'%':'不足250天';
+   const position=p.length>=250&&(!g.complete||g.complete.slice(-250).every(Boolean))? (p.slice(-250).filter(x=>x<=p[end]).length*.4).toFixed(1)+'%':'不足250天';
    const desc=kind===0?'等待突破 · 剩 '+(5-end+i)+' 天':kind===4?'未触发':dates[j].slice(5)+' 突破 · '+(tracking?'跟踪 '+(end-t)+' 天':'待次日收盘');
    const metric=(title,value)=>'<div><small>'+title+'</small><b>'+value+'</b></div>';
-   const primary=data.series?.g?.[o.key], complete=new Map((data.series?.dates||[]).map((d,k)=>[d,primary?.complete?.[k]===true]));
+   const primary=g.complete?g:data.series?.g?.[o.key], complete=new Map((data.series?.dates||[]).map((d,k)=>[d,primary?.complete?.[k]===true]));
    const ma=w=>p.map((_,h)=>h<w-1||p.slice(h-w+1,h+1).some(v=>!Number.isFinite(v))?null:sum(p.slice(h-w+1,h+1))/w);
    const overlays=[{v:ma(5),c:'var(--div)'},{v:ma(10),c:'var(--grow)'},{v:ma(20),c:'var(--muted)'}];
    const marks=[[i,'潜'],[j,'破'],[kind===3?end:null,'警']].filter(([k])=>k!=null).map(([k,t])=>({d:dates[k],t,c:'var(--blue)'}));
@@ -96,7 +108,7 @@ window.loadFlowRadar = async function(getJ) {
    if(!current.length)list.textContent=chosen<0?'本期没有触发信号。':'本期没有'+labels[chosen]+'信号。';
    for(const item of current)list.append(show(item));
    const more=document.createElement('button');
-   more.className='rrMore';more.textContent=chosen>=0?'返回全部信号':expanded?'收起其他行业':'查看其他行业 · 按资金分位排序';
+   more.className='rrMore';more.textContent=chosen>=0?'返回全部信号':expanded?'收起其他行业':'查看其他行业与细分 · 按资金分位排序';
    more.onclick=()=>{if(chosen>=0)chosen=-1;else expanded=!expanded;paint()};
    list.append(more);
    if(expanded)for(const item of items.filter(o=>o.kind===4))list.append(show(item));
@@ -104,10 +116,10 @@ window.loadFlowRadar = async function(getJ) {
  paint();el('Main').hidden=false;
  el('Count').textContent=rows.length+' 次突破';
  if(!rows.length){el('History').hidden=true;return}
- el('Stats').innerHTML='<div class="grid">'+[5,10,20].map(h=>{
- const a=rows.filter(z=>z[2]+1+h<=end).map(z=>100*(z[3][z[2]+1+h]/z[3][z[2]+1]-1));
+ el('Stats').innerHTML='<div class="grid">'+[5,10,20,40,60].map(h=>{
+ const a=rows.filter(z=>z[2]+1+h<=end && z[6].slice(z[2]+1,z[2]+2+h).every(Boolean)).map(z=>100*(z[3][z[2]+1+h]/z[3][z[2]+1]-1));
  return '<div><small>'+h+'日 · '+a.length+' 次</small><b>'+(a.length?fmt(sum(a)/a.length):'—')+'</b><small>'+(a.length?'上涨 '+(100*a.filter(x=>x>0).length/a.length).toFixed(0)+'%':'待观察')+'</small></div>';
- }).join('')+'</div><p>按突破次日收盘起算的平均涨跌，不含交易费用。按现有 ETF 分组回算，历史可能随样本更新。</p>';
+ }).join('')+'</div><p>突破次日收盘起算，固定持有各期限，回放上限40日。未模拟预警卖出或扣费。按现有 ETF 分组回算，历史可能随样本更新。</p>';
  const s=el('Sel'),d=el('Day'),play=el('Play');
 s.innerHTML=rows.map(([k,i,j],a)=>'<option value="'+a+'">'+k+' · '+dates[j]+' 突破 ▾</option>').join('')
 s.value=0
