@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-29 04:34",
- "source_checked_at": "2026-12-29 04:34",
- "funding_checked_at": "2026-12-29 04:34",
+ "updated": "2026-12-29 05:43",
+ "source_checked_at": "2026-12-29 05:43",
+ "funding_checked_at": "2026-12-29 05:43",
  "ok": true,
  "formal_ready": true,
  "formal_target": "2026-12-28",
@@ -35,44 +35,52 @@
  "items": {
   "hs300": {
    "name": "沪深300 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-28",
    "days": 5355,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-28",
    "stale_days": 1,
    "ref": false
   },
   "cyb50": {
    "name": "创业板50 收盘",
-   "source": "东方财富",
+   "source": "国证指数官网",
    "mode": "增量",
    "last": "2026-12-28",
    "days": 4027,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-28",
    "stale_days": 1,
    "ref": false
   },
   "kc50": {
    "name": "科创50 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-28",
    "days": 1711,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-28",
    "stale_days": 1,
    "ref": false
   },
   "a500": {
    "name": "中证A500 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-28",
    "days": 4139,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-28",
    "stale_days": 1,
    "ref": false
@@ -428,10 +436,10 @@
    "name": "美国 10 年期实际利率",
    "source": "美国财政部",
    "mode": "增量",
-   "last": "2026-12-24",
-   "days": 4247,
+   "last": "2026-12-28",
+   "days": 4248,
    "failed": [],
-   "stale_days": 5,
+   "stale_days": 1,
    "ref": true
   },
   "spdr": {
