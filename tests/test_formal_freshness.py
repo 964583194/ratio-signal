@@ -15,6 +15,56 @@ OLD = "2026-12-23"
 NOW = dt.datetime(2026, 12, 24, 17, 45)
 
 class FormalFreshness(unittest.TestCase):
+    def test_turnover_requires_both_closes_on_same_day(self):
+        def quote(code, stamp):
+            fields = [""] * 38
+            fields[2], fields[30], fields[37] = code[-6:], stamp, "10000"
+            return 'v_' + code + '="' + '~'.join(fields) + '";'
+        sh = quote("sh000001", "20261224150000")
+        sz = quote("sz399001", "20261224150100")
+        with patch.object(S, "http", return_value=sh + sz):
+            self.assertEqual(S.tx_mkt_amount(), {DAY: 2.0})
+        for text in (sh, sh+sh, sh+quote("sz399001","20261224135500"),
+                     sh+quote("sz399001","20261223150000")):
+            with patch.object(S, "http", return_value=text), self.assertRaises(ValueError):
+                S.tx_mkt_amount()
+
+    def test_aux_backup_replaces_only_current_snapshot(self):
+        for key in F.CLOSE_AUX:
+            cat = {key: ("快照", 1, [("主", lambda _: {OLD: 100.}),
+                                    ("备", lambda _: {OLD: 100.1, DAY: 101.})])}
+            with (self.subTest(key=key), patch.object(S, "CATALOG", cat),
+                  patch.object(S, "_MEMO", {}), patch.object(S, "HEALTH", {}),
+                  patch.object(S, "load_cache", return_value={OLD: 100., DAY: 65.}),
+                  patch.object(S, "save_cache") as save,
+                  patch.object(F, "beijing_now", return_value=NOW),
+                  patch.object(F, "last_market", return_value=OLD),
+                  patch.object(S, "_check", return_value=None)):
+                data, src = S._get_series(key)
+                self.assertEqual((data, src), ({OLD: 100., DAY: 101.}, "备"))
+                save.assert_called_once_with(key, data)
+
+    def test_holiday_week_is_reference_only(self):
+        holiday = dt.date(2027, 1, 1)
+        self.assertFalse(F.is_session(holiday))
+        self.assertEqual(F.session_on_or_after(holiday), dt.date(2027, 1, 4))
+        self.assertIn("仅供参考", F.weekly_window(dt.date(2026,12,29))["notice"])
+        self.assertFalse(F.weekly_window(dt.date(2027,1,5))["notice"])
+
+    def test_rotation_requires_same_dividend_score(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            self.fixture(root)
+            p=root/"ratio.json"
+            obj=json.loads(p.read_text())
+            for value in (None, 7.21, True):
+                obj["plan"]["score"]=value
+                p.write_text(json.dumps(obj))
+                result=F.readiness(root,now=NOW)
+                self.assertFalse(result["ready"])
+                self.assertIn("红利评分未复算", result["items"]["创业板轮动"]["missing"])
+                self.assertTrue(result["items"]["科创板轮动"]["ready"])
+
     def test_stale_valid_primary_uses_backup_before_18(self):
         cache = {OLD: 100.0}
         called = []

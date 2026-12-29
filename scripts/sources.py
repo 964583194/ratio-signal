@@ -1034,7 +1034,7 @@ def _get_series(key, min_days=None):
     want = F.last_market(os.path.join(ROOT, "data"), now)
     today = now.date().isoformat()
     closed = F.is_session(now.date()) and now.time() >= dt.time(15, 10)
-    if key in F.ANCHORS | F.CLOSE_AUX and closed:
+    if closed and (key in F.ANCHORS or key in F.CLOSE_AUX):
         want = max(want, today)
     # 旧缓存可能含有今天的盘中快照。只对这三项以此前的交易日核价，
     # 允许核验后的当日收盘覆盖快照，备用源仍不能覆盖历史。

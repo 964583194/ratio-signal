@@ -1,5 +1,5 @@
 """小红书分享图：用 share.html 渲染两张 3:4 竖图（1080×1440），放在 data/share/。
-div.png / div2.png 红利每日两张（今天买不买、近半个月怎么买）；week.png / wsum.png / wdiv.png / wrot.png 每周四张（本周这么做、周记总结、红利本周日记、创业板科创板离买点多远）。
+div.png / div2.png 红利每日两张（今天买不买、近半个月怎么买）；week.png / wsum.png / wdiv.png / wrot.png 每周五张，包含本周清单、周记总结、红利本周日记、创业板科创板离买点多远和板块资金。
 info.json 里还有配套文案 cap_div / cap_week。网页上的“生成分享图”按钮打开图，长按保存，下面一键复制文案。"""
 import functools
 import http.server
@@ -40,7 +40,7 @@ def run(only=None):
             info[k] = pg.evaluate("document.body.dataset.date || ''")
             if k == "div":
                 info["div_live"] = pg.evaluate("document.body.dataset.live || ''")   # 盘中估算的时间，正式版为空
-            if k not in ("div", "week"):                                   # 周记 3 张图共用一段文案
+            if k not in ("div", "week"):                                   # 周记 5 张图共用一段文案
                 continue
             pg.goto(f"http://127.0.0.1:{port}/share.html?card=cap_{k}")      # 配套小红书文案
             pg.wait_for_selector("body[data-ready]", timeout=20000)

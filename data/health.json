@@ -1,51 +1,30 @@
 {
- "updated": "2026-12-29 18:06",
+ "updated": "2026-12-29 18:10",
  "source_checked_at": "2026-12-29 18:06",
- "funding_checked_at": "2026-12-29 18:06",
+ "funding_checked_at": "2026-12-29 18:10",
  "ok": true,
- "formal_ready": false,
+ "formal_ready": true,
  "formal_target": "2026-12-29",
  "formal_signals": {
   "创业板轮动": {
-   "date": "2026-12-28",
-   "ready": false,
-   "missing": [
-    "hl100_tr",
-    "hl100_pe",
-    "cyb50未复算",
-    "hl100未复算",
-    "cn10y未复算",
-    "红利评分未复算"
-   ]
+   "date": "2026-12-29",
+   "ready": true,
+   "missing": []
   },
   "科创板轮动": {
-   "date": "2026-12-28",
-   "ready": false,
-   "missing": [
-    "hl100_tr",
-    "hl100_pe",
-    "kc50未复算",
-    "hl100未复算",
-    "cn10y未复算",
-    "cyb50未复算",
-    "红利评分未复算"
-   ]
+   "date": "2026-12-29",
+   "ready": true,
+   "missing": []
   },
   "红利打分": {
    "date": "2026-12-29",
-   "ready": false,
-   "missing": [
-    "hl100_pe",
-    "hl100_tr"
-   ]
+   "ready": true,
+   "missing": []
   },
   "A500 / 沪深300": {
    "date": "2026-12-29",
-   "ready": false,
-   "missing": [
-    "pe300",
-    "沪深300估值未复算"
-   ]
+   "ready": true,
+   "missing": []
   },
   "黄金": {
    "date": "2026-12-29",
@@ -114,31 +93,23 @@
   "hl100_pe": {
    "name": "红利低波100 市盈率",
    "source": "中证指数官网",
-   "mode": "增量",
-   "last": "2026-12-28",
-   "days": 2363,
-   "failed": [
-    "中证指数官网：最新只到 2026-12-28",
-    "中证日度指标：与已有数据对不上（11/20 天差异过大）"
-   ],
+   "mode": "收盘核验",
+   "last": "2026-12-29",
+   "days": 2364,
+   "failed": [],
    "expected": "2026-12-29",
-   "pending": "红利低波100 市盈率 截至 2026-12-28，待披露／补齐 2026-12-29",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl100_tr": {
    "name": "红利低波100 全收益",
    "source": "中证指数官网",
-   "mode": "增量",
-   "last": "2026-12-28",
-   "days": 4144,
-   "failed": [
-    "中证指数官网：最新只到 2026-12-28",
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "mode": "收盘核验",
+   "last": "2026-12-29",
+   "days": 4145,
+   "failed": [],
    "expected": "2026-12-29",
-   "pending": "红利低波100 全收益 截至 2026-12-28，待披露／补齐 2026-12-29",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl50": {
@@ -158,31 +129,23 @@
   "hl50_pe": {
    "name": "红利低波50 市盈率",
    "source": "中证指数官网",
-   "mode": "增量",
-   "last": "2026-12-28",
-   "days": 3189,
-   "failed": [
-    "中证指数官网：最新只到 2026-12-28",
-    "中证日度指标：与已有数据对不上（9/20 天差异过大）"
-   ],
+   "mode": "收盘核验",
+   "last": "2026-12-29",
+   "days": 3190,
+   "failed": [],
    "expected": "2026-12-29",
-   "pending": "红利低波50 市盈率 截至 2026-12-28，待披露／补齐 2026-12-29",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "hl50_tr": {
    "name": "红利低波50 全收益",
    "source": "中证指数官网",
-   "mode": "增量",
-   "last": "2026-12-28",
-   "days": 4138,
-   "failed": [
-    "中证指数官网：最新只到 2026-12-28",
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "mode": "收盘核验",
+   "last": "2026-12-29",
+   "days": 4139,
+   "failed": [],
    "expected": "2026-12-29",
-   "pending": "红利低波50 全收益 截至 2026-12-28，待披露／补齐 2026-12-29",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "zz1000": {
@@ -202,31 +165,23 @@
   "pe300": {
    "name": "沪深300 市盈率",
    "source": "中证指数官网",
-   "mode": "增量",
-   "last": "2026-12-28",
-   "days": 3718,
-   "failed": [
-    "中证指数官网：最新只到 2026-12-28",
-    "中证日度指标（折算）：最新只到 2026-12-28"
-   ],
+   "mode": "收盘核验",
+   "last": "2026-12-29",
+   "days": 3719,
+   "failed": [],
    "expected": "2026-12-29",
-   "pending": "沪深300 市盈率 截至 2026-12-28，待披露／补齐 2026-12-29",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "pe_a500": {
    "name": "中证A500 市盈率",
    "source": "中证指数官网",
-   "mode": "增量",
-   "last": "2026-12-28",
-   "days": 577,
-   "failed": [
-    "中证指数官网：最新只到 2026-12-28",
-    "中证日度指标（折算）：最新只到 2026-12-28"
-   ],
+   "mode": "收盘核验",
+   "last": "2026-12-29",
+   "days": 578,
+   "failed": [],
    "expected": "2026-12-29",
-   "pending": "中证A500 市盈率 截至 2026-12-28，待披露／补齐 2026-12-29",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "cn10y": {
@@ -312,14 +267,11 @@
   },
   "mkt_amt": {
    "name": "两市成交额",
-   "source": "本地缓存",
-   "mode": "缓存",
+   "source": "腾讯（当天）",
+   "mode": "收盘核验",
    "last": "2026-12-29",
    "days": 4126,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response",
-    "腾讯（当天）：与已有数据对不上（1/1 天差异过大）"
-   ],
+   "failed": [],
    "expected": "2026-12-29",
    "stale_days": 0,
    "ref": true
@@ -551,14 +503,13 @@
   "etf513100": {
    "name": "纳指ETF 513100 收盘",
    "source": "腾讯",
-   "mode": "增量",
+   "mode": "收盘核验",
    "last": "2026-12-29",
    "days": 677,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 0,
-   "ref": false
+   "ref": false,
+   "expected": "2026-12-29"
   },
   "nav513100": {
    "name": "纳指ETF 513100 净值",
@@ -652,14 +603,13 @@
   "etf159687": {
    "name": "亚太精选ETF 159687 收盘",
    "source": "腾讯",
-   "mode": "增量",
+   "mode": "收盘核验",
    "last": "2026-12-29",
    "days": 964,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "stale_days": 0,
-   "ref": true
+   "ref": true,
+   "expected": "2026-12-29"
   },
   "nav159687": {
    "name": "亚太精选ETF 159687 净值",
@@ -711,22 +661,12 @@
    "last": "2026-12-28",
    "days": 5,
    "warning": "",
-   "pending": "ETF资金截至 2026-12-28，待披露／补齐 2026-12-29；已披露日 3/70 分组缺数（不参与合计）",
-   "incomplete": 3,
+   "pending": "ETF资金截至 2026-12-28，待披露／补齐 2026-12-29；已披露日 2/70 分组缺数（不参与合计）",
+   "incomplete": 2,
    "groups": 70,
    "raw_date": "2026-12-28",
    "stale_days": 1,
    "ref": false
-  },
-  "formal_signals": {
-   "name": "正式交易信号",
-   "source": "实际收盘及必要输入日期校验",
-   "mode": "待确认",
-   "last": "2026-12-28",
-   "days": 0,
-   "pending": "正式清单待确认 2026-12-29：创业板轮动（2026-12-28；缺 hl100_tr、hl100_pe、cyb50未复算、hl100未复算、cn10y未复算、红利评分未复算）、科创板轮动（2026-12-28；缺 hl100_tr、hl100_pe、kc50未复算、hl100未复算、cn10y未复算、cyb50未复算、红利评分未复算）、红利打分（2026-12-29；缺 hl100_pe、hl100_tr）、A500 / 沪深300（2026-12-29；缺 pe300、沪深300估值未复算）",
-   "ref": true,
-   "stale_days": 1
   }
  }
 }

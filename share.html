@@ -41,7 +41,7 @@ html,body{margin:0;padding:0;background:var(--bg)}
 .tipx{font-size:12px;line-height:1.5}
 .wt{width:100%;border-collapse:collapse;font-size:12.5px;font-family:var(--f-num)}.wt th{font-size:11px;color:var(--muted);font-weight:400;text-align:left;padding:4px 2px}
 .sr .seg{white-space:nowrap;padding:0;font-size:11.5px}
-.ovr{display:grid;grid-template-columns:7.4em 1fr;gap:8px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.45}.ovr:first-child{border-top:0}.ovr .pill{font-size:12px;padding:1px 8px;margin-right:2px}
+.ovr{display:grid;grid-template-columns:7.4em 1fr;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:13.5px;line-height:1.45}.ovr:first-child{border-top:0}.ovr .pill{font-size:12px;padding:1px 8px;margin-right:2px}
 .wt.d2{font-size:12.5px}.wt.d2 td{padding:3px 2px}.wt.d2 .pill{font-size:11.5px}
 .wt.big3{font-size:14.5px}.wt.big3 td{padding:9px 2px}.wt td{padding:5px 2px;border-top:1px solid var(--line);white-space:nowrap}.wt .pill{font-size:11.5px;padding:1px 7px}
 .sc{position:relative;height:12px;margin:12px 0 2px;border-radius:3px;overflow:visible}.sc i{position:absolute;top:0;bottom:0}
@@ -159,7 +159,7 @@ async function weekData(){
   const IX=[["cyb50","创业板50"],["kc50","科创50"],["hs300","沪深300"],["a500","中证A500"],["hl100","红利低波"],["gold","黄金"],["ndx","纳指100"]];
   const rows=await Promise.all(IX.map(async([f,n])=>{const s=(await CSV(f)).filter(x=>x[0]<=date);if(s.length<6)return null;   // 只算到周记那天，别混进下周的数
     const last=s[s.length-1],wk=WK(last[0]);let i=s.length-1;while(i>0&&WK(s[i-1][0])===wk)i--;const base=s[Math.max(0,i-1)];return {n,r:last[1]/base[1]-1,d:last[0]}}));
-  return {st,T,C,NT,OV,DJ,SF,notice:P?.week?.notice||(!P?.ready?"收盘数据待确认":""),ret:rows.filter(Boolean),date};
+  return {st,T,C,NT,OV,DJ,SF,P,notice:P?.week?.notice||(!P?.ready?"收盘数据待确认":""),ret:rows.filter(Boolean),date};
 }
 function w1(D){
   const {st,T,ret,date}=D,[h1,h2]=weekHead(st),L=T.latest;
@@ -186,26 +186,31 @@ function w2(D){
 }
 // 周记都只说买 / 不买，不讲规则
 const amtTag=a=>/翻倍|加大|[23]\s*倍|1\.5\s*倍|多加|加码/.test(a)?"多买":/0\.[356]\s*倍|少买/.test(a)?"少买":"";
-function weekLists(st){
+function weekLists(st,P){
   // 只看每个板块"该做的事"那一句（去掉后面的距离、阈值说明）；红利低波：其他板块暂停的钱也每周买它，所以只要有钱进来就算买
-  const buy=[],stop=[],sell=[],head=a=>a.split(/；距|（阈值|；场内/)[0];
+  const buy=[],stop=[],sell=[],head=a=>a.split(/；|（阈值/)[0];
   const paused=["创业板轮动","科创板轮动"].some(k=>st[k]&&/暂停/.test(head(st[k].act)));
-  const inflow=paused||Object.values(st).some(v=>v&&/放红利|买红利/.test(v.act||""));   // 别的板块没买完的钱转进红利，本周也算买红利
+  const inflow=P?.rows?.some(r=>r.what==="红利低波100"&&r.amt>0&&!r.daily)??paused;
   NM.forEach(([k,n])=>{if(!st[k]||k==="黄金")return;const a=head(st[k].act);
+    if(st[k].ready===false)return;
+    const allocation=P?.rows?.find(r=>r.name===k);
+    if(/卖出预警/.test(a))return;
     if(/^卖|卖出|减仓 ?\d|止盈：卖/.test(a))sell.push(n);
+    else if(allocation&&(/轮动/.test(k)||k==="A500 / 沪深300")&&(allocation.what==="红利低波100"||allocation.amt<=0))stop.push(n);
+    else if(k==="红利打分"&&st[k].state==="攒着"&&!inflow)stop.push(n+"（先攒）");
     else if(k==="红利打分"){const t=amtTag(a);/空仓|暂停/.test(a)&&!inflow?stop.push(n):buy.push(t&&!paused?`${n}（${t}）`:n)}
     else if(/暂停|空仓|不买|不加|不动/.test(a))stop.push(n);
     else{const t=amtTag(a);buy.push(t?`${n}（${t}）`:n)}});
   return {buy,stop,sell};
 }
 function w3(D){
-  const {st,T,ret,date}=D,m=Math.max(...ret.map(y=>Math.abs(y.r)),.02),L=T.latest,{buy,stop,sell}=weekLists(st);
-  const head=stop.length?`${stop.join("、")}不买`:"全部照常买";
+  const {st,T,ret,date}=D,m=Math.max(...ret.map(y=>Math.abs(y.r)),.02),L=T.latest,{buy,stop,sell}=weekLists(st,D.P);
+  const head=D.notice?"本周仅供参考":stop.length?`${stop.join("、")}不买`:"全部照常买";
   $("card").innerHTML=`<div class="band"><b>指数定投 · 周记</b><span>${date} · 第 ${WK(date)} 周</span></div>
     <div class="big" style="font-size:30px"><span class="hl">${head}</span></div>
-    <div class="sub" style="font-size:14px">市场：<b style="color:var(--ink)">${L.zone}</b></div>
+    <div class="sub" style="font-size:14px">市场：<b style="color:var(--ink)">${L.zone}</b>${D.notice?" · "+D.notice.split("。")[0]:""}</div>
     <div class="box bars" style="padding:6px 12px"><div class="lbl" style="margin-bottom:2px">本周涨跌</div>${ret.map(x=>barRow(x,m)).join("")}</div>
-    <div class="box" style="padding:9px 12px"><div class="kv2" style="font-size:14px;gap:7px 12px"><span class="k">买</span><span><b style="color:var(--grow)">${buy.join("、")||"—"}</b></span>
+    <div class="box" style="padding:9px 12px"><div class="kv2" style="font-size:14px;gap:7px 12px"><span class="k">${D.notice?"计划":"买"}</span><span><b style="color:var(--grow)">${buy.join("、")||"—"}</b></span>
       <span class="k">不买</span><span>${stop.join("、")||"—"}</span>${sell.length?`<span class="k">卖</span><span><b style="color:var(--mark)">${sell.join("、")}</b></span>`:""}
       <span class="k">黄金</span><span style="color:var(--muted)">暂不给建议</span></div></div>
     ${FT}`;
@@ -254,31 +259,37 @@ function wov(D){
     <div class="sub" style="font-size:13px;margin-top:2px">市场：<b style="color:var(--ink)">${T.latest.zone}</b> · ${D.notice||"周四收盘后定，周五 15:00 前下单"}</div>
     <div class="box" style="padding:2px 12px">${rows}</div>
     ${FT}`;
+  const card=$("card");
+  for(let pad=4;card.scrollHeight>card.clientHeight && pad>=1;pad--)
+    card.querySelectorAll(".ovr").forEach(r=>r.style.padding=pad+"px 0");
 }
 // 每周第 5 张（2026-11-30）：这周钱流到哪——ETF 净流入最多 / 最少各 5 个板块（近 1 周，红进绿出，金额 + 占规模）
 function wflow(D){
   const Q=D.SF;if(!Q||!Q.rows){$("card").innerHTML="没有数据";return}
-  const R=Q.rows.slice().sort((a,b)=>b.w1p-a.w1p),inn=R.filter(r=>r.w1p>0).slice(0,5),out=R.filter(r=>r.w1p<0).reverse().slice(0,5),mx=Math.max(...inn.concat(out).map(r=>Math.abs(r.w1p)),1);
+  const R=Q.rows.filter(r=>Number.isFinite(r.w1)&&Number.isFinite(r.w1p)).sort((a,b)=>b.w1p-a.w1p),inn=R.filter(r=>r.w1p>0).slice(0,5),out=R.filter(r=>r.w1p<0).reverse().slice(0,5),mx=Math.max(...inn.concat(out).map(r=>Math.abs(r.w1p)),1);
   const row=r=>{const c=r.w1p>=0?"var(--mark)":"var(--grow)";return `<div style="display:grid;grid-template-columns:7.4em 1fr 3.6em 4em;gap:5px;align-items:center;font-size:12.5px;padding:2px 0">
     <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.name} <small style="color:var(--muted);font-size:10px">${r.kind}</small></span><span style="height:9px;background:var(--mid);border-radius:3px;position:relative"><i style="position:absolute;left:0;top:0;bottom:0;width:${Math.max(3,Math.abs(r.w1p)/mx*100)}%;background:${c};border-radius:3px"></i></span>
     <b style="text-align:right;color:${c};font-family:var(--f-num)">${r.w1p>0?"+":""}${r.w1p.toFixed(1)}%</b><span style="text-align:right;color:var(--muted);font-family:var(--f-num)">${r.w1>0?"+":""}${Math.round(r.w1)}亿</span></div>`};
-  const tot=R.reduce((p,r)=>p+r.w1,0);
+  const groups=Q.series?.g||{};
+  const netRows=Q.rows.filter(r=>!Q.rows.some(s=>s!==r&&groups[r.name]?.codes?.length&&groups[s.name]?.codes?.length>groups[r.name].codes.length&&groups[r.name].codes.every(c=>groups[s.name].codes.includes(c))));
+  const codes=netRows.flatMap(r=>groups[r.name]?.codes||[]);
+  const tot=netRows.length&&Q.rows.length===(Q.integrity?.total??Q.rows.length)&&netRows.every(r=>Number.isFinite(r.w1)&&groups[r.name]?.codes?.length)&&new Set(codes).size===codes.length?netRows.reduce((p,r)=>p+r.w1,0):null;
   $("card").innerHTML=`<div class="band"><b>指数定投 · 这周钱流到哪</b><span>${Q.date} · 第 ${WK(Q.date)} 周</span></div>
-    <div class="sub" style="font-size:13px;margin-top:2px">ETF 每天份额 × 净值，看这一周各板块净申购（%= 占这类 ETF 规模）</div>
+    <div class="sub" style="font-size:13px;margin-top:2px">ETF 每日份额变化 × 净值，近 5 日净申购占板块规模的比例</div>
     <div class="box" style="padding:6px 12px"><div class="lbl" style="color:var(--mark);font-weight:700">流入最多</div>${inn.map(row).join("")||'<div class="lbl">没有</div>'}</div>
     <div class="box" style="padding:6px 12px"><div class="lbl" style="color:var(--grow);font-weight:700">流出最多</div>${out.map(row).join("")||'<div class="lbl">没有</div>'}</div>
-    <div class="lbl">${R.length} 类板块合计 ${tot>0?"+":""}${Math.round(tot)} 亿 · 只看资金去向，不代表涨跌</div>
+    <div class="lbl">${tot==null?R.length+"/"+Q.rows.length+" 类数据完整，暂不报合计":"剔除重叠后合计 "+(tot>0?"+":"")+Math.round(tot)+" 亿"} · 只看资金去向</div>
     ${FT}`;
   document.body.dataset.date=Q.date;
 }
 function weekCap(D){
-  const {st,ret,date,T}=D,{buy,stop,sell}=weekLists(st);
-  return `第 ${WK(date)} 周定投记录｜${stop.length?stop.join("、")+"不买":"全部照常买"}
+  const {st,ret,date,T}=D,{buy,stop,sell}=weekLists(st,D.P);
+  return `第 ${WK(date)} 周定投记录｜${D.notice?"本周仅供参考":stop.length?stop.join("、")+"不买":"全部照常买"}${D.notice?"\n"+D.notice:""}
 
 本周涨跌：${ret.map(x=>`${x.n} ${sg(x.r)}`).join("，")}。
 市场：${T.latest.zone}。
 
-买：${buy.join("、")||"—"}
+${D.notice?"计划":"买"}：${buy.join("、")||"—"}
 不买：${stop.join("、")||"—"}${sell.length?`\n卖：${sell.join("、")}`:""}
 黄金：暂不给建议
 
@@ -291,7 +302,7 @@ ${TAGS} #A股 #创业板`;
   if(K==="div"||K==="div2"||K==="cap_div"){const [d0,dl]=await Promise.all([J("dividend.json"),J("dividend_live.json")]),d=dl&&dl.latest.date>d0.latest.date?dl:d0;if(d.live)document.body.dataset.live=d.live.time;if(K==="div")divCard(d);else if(K==="div2")div2Card(d);else{$("card").outerHTML=`<pre id="cap">${divCap(d)}</pre>`};document.body.dataset.date=d.latest.date}
   else if(K==="wdiv"){const d=await J("dividend.json");wdiv(d);document.body.dataset.date=d.latest.date}
   else if(K==="wrot"){const [R,Kc]=await Promise.all([J("ratio.json"),J("kc.json")]);wrot(R,Kc);document.body.dataset.date=R.latest.date}
-  else{const D=await weekData();({week:wov,wsum:w3,week1:w1,week2:w2,week3:w3,wflow})[K]?.(D);if(K==="cap_week")$("card").outerHTML=`<pre id="cap">${weekCap(D)}</pre>`;document.body.dataset.date=D.date}
+  else{const D=await weekData();({week:wov,wsum:w3,week1:w1,week2:w2,week3:w3,wflow})[K]?.(D);if(K==="cap_week")$("card").outerHTML=`<pre id="cap">${weekCap(D)}</pre>`;document.body.dataset.date=K==="wflow"?(D.SF?.date||""):D.date}
   document.body.dataset.ready=1;
 })();
 </script>

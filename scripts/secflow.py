@@ -302,7 +302,11 @@ def fetch(Z):
         if nav.get(c) and max(nav[c]) >= target and not missing:
             return c, None
         try:
-            return c, nav_hist(c, "2025-05-01", bool(nav.get(c)) and not missing, target=target, missing=missing)
+            # 刚披露份额、净值尚未发布时，只需翻近期页。旧缺口仍取完整历史。
+            recent_only = bool(nav.get(c)) and all(
+                (dt.date.fromisoformat(target) - dt.date.fromisoformat(d)).days <= 30
+                for d in missing)
+            return c, nav_hist(c, "2025-05-01", recent_only, target=target, missing=missing)
         except Exception as e:  # noqa: BLE001
             print("  净值", c, e)
             return c, None
