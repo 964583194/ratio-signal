@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-30 02:56",
- "source_checked_at": "2026-12-30 02:56",
- "funding_checked_at": "2026-12-30 02:56",
+ "updated": "2026-12-30 05:01",
+ "source_checked_at": "2026-12-30 05:01",
+ "funding_checked_at": "2026-12-30 05:01",
  "ok": true,
  "formal_ready": true,
  "formal_target": "2026-12-29",
@@ -145,11 +145,13 @@
   },
   "zz1000": {
    "name": "中证1000 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-29",
    "days": 3647,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-29",
    "stale_days": 1,
    "ref": false
@@ -426,10 +428,10 @@
    "name": "美国 10 年期实际利率",
    "source": "美国财政部",
    "mode": "增量",
-   "last": "2026-12-28",
-   "days": 4248,
+   "last": "2026-12-29",
+   "days": 4249,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "spdr": {
