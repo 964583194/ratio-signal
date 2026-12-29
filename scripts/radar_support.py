@@ -7,6 +7,20 @@ THEMES = {"工业母机（机床ETF）": ["159663"], "稀土（2只ETF）": ["51
           "电池（非固态专属）": ["561160", "561910", "159755", "159796"]}
 
 
+THEMES.update({
+    '信息安全': ['159613', '562920'],
+    '工业软件': ['159108', '159145', '159180'],
+    '电网设备': ['159326', '561380', '159320', '560390'],
+    '大数据产业': ['515400', '516000', '516700'],
+    '储能电池': ['159566', '159305', '159193', '159052', '159071', '158008'],
+})
+# 短历史样本仅展示贡献，不能随新基金上市改变固定序列。
+EXTRA = {'电网设备': ['515940', '562720', '562220'], '大数据产业': ['158066']}
+BASE_DATE = {'储能电池': '2026-09-21'}
+# 按基金公司份额拆分结果公告的权益登记日与拆后份数处理
+SPLITS = {('159305','2026-05-20'):2, ('561380','2026-06-24'):2.5, ('159320','2026-07-14'):3}
+
+
 def positive(x):
     return type(x) in (int, float) and math.isfinite(x) and x > 0
 
@@ -69,12 +83,12 @@ def needs_retry(path, day):
         return True
 
 
-def theme_data(z, days, cs, split):
+def theme_data(z, days, cs, split, start=""):
     sh, nv = z['shares'], z['nav']
     size, flow, price, mask = [], [], [100.], []
     for i, d in enumerate(days):
         p = days[max(0, i-1)]
-        ok = all(positive(src.get(c, {}).get(t)) for c in cs for t in (p,d) for src in (sh,nv))
+        ok = p >= start and all(positive(src.get(c, {}).get(t)) for c in cs for t in (p,d) for src in (sh,nv))
         size.append(sum(sh[c][d]*nv[c][d] for c in cs)/1e8 if ok else 0)
         if not i or not ok:
             flow.append(None)
@@ -85,7 +99,7 @@ def theme_data(z, days, cs, split):
         total = change = weight = 0.
         for c in cs:
             a,b,x,y = sh[c][p],sh[c][d],nv[c][p],nv[c][d]
-            k = split(a,b,x,y)
+            k = 1/SPLITS[c,d] if (c,d) in SPLITS else split(a,b,x,y)
             total += (b-a/k)*y/1e8
             change += a*(y/k-x)
             weight += a*x

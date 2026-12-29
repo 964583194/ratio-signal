@@ -273,7 +273,7 @@ def fetch(Z):
     _szse_backup(Z, lambda nm, c=None: group_of(nm, c) is not None)   # 按代码放行：央企科技/新材料/深证50 只靠 verified 分组，名字匹配不上
     # 每组份额最大的几只拿净值
     top = _tops(Z)
-    extra = {c for cs in RS.THEMES.values() for c in cs}
+    extra = {c for cs in (*RS.THEMES.values(), *RS.EXTRA.values()) for c in cs}
     targets = {c for cs in top.values() for c in cs} | extra
     try:
         with open(os.path.join(ROOT, "data", "etf300.json"), encoding="utf8") as f:

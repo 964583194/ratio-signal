@@ -13,7 +13,7 @@ window.loadFlowRadar = async function(getJ) {
  const fmt=(x,u='%')=>'<span class="'+(x>0?'red':x<0?'green':'')+'">'+(x>0?'+':'')+x.toFixed(2)+u+'</span>';
  const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
  const rows=[], items=[];
- const labels=['潜伏','启动','跟踪','预警'];
+ const labels=['潜伏','启动','跟踪','预警','资金异动'];
  for (const [name,g] of Object.entries(groups)){
    const {p,f,events}=g;
    const mask=g.complete||data.series?.g?.[name]?.complete||[];
@@ -24,8 +24,9 @@ window.loadFlowRadar = async function(getJ) {
    const [i,j]=active||wait||[null,null],t=j===null?null:j+1;
    const weak=p[end]<sum(p.slice(-5))/5;
    const why=[weak?'低于5日线':'',g.out?'持续大额流出':f.slice(-3).every(x=>x<0)?'连续3天流出':''].filter(Boolean);
-   const kind=active?(why.length?3:end<=t?1:2):wait?0:4;
-   items.push({name:safe(name),key:name,g,i,j,t,kind,why,wait});
+   const unusual=g.rank>=90 && g.ratio>0 && f.slice(-5).filter(x=>x>0).length>=4;
+   const kind=active?(why.length?3:end<=t?1:2):wait?0:unusual?4:5;
+   items.push({name:safe(name),key:name,g,i,j,t,kind,why,wait,unusual});
  }
  items.sort((a,b)=>a.kind-b.kind||b.g.rank-a.g.rank);
  rows.sort((a,b)=>b[2]-a[2]);
@@ -43,13 +44,29 @@ window.loadFlowRadar = async function(getJ) {
     (q.themeMissing?.length?'。细分缺数：'+q.themeMissing.join('、'):'');
    detail.append(note);status.append(detail);
  }
+ const pool=el('Prices');
+ if(pool && q.watch){
+   pool.innerHTML='<small>'+dates[end]+' 收盘 · 当日 / 近5日</small>'+Object.entries(q.watch).map(([label,rows])=>
+     '<h3 style="margin:10px 0 4px;font-size:14px">'+safe(label)+'</h3>'+rows.map(([n,c])=>{
+       const v=q.watchPrices?.[c];
+       return '<div class="flex" style="font-size:13px;padding:4px 0"><span>'+safe(n)+' <small>'+safe(c.replace(/^(sz|sh)/,''))+'</small></span><span>'+(v?.length===2?v.map(x=>fmt(x)).join(' / '):'待更新')+'</span></div>';
+     }).join('')).join('');
+ }
+ const money=x=>x==null?'数据不足':x!==0&&Math.abs(x)<.01?fmt(x*10000,'万'):fmt(x,'亿');
+ function samples(g){
+   if(!g.contributions)return '';
+   const rows=Object.entries(g.contributions), extra=rows.filter(([c,x])=>!g.codes.includes(c)&&x!=null);
+   const fixed=sum(g.f.slice(-5)),combined=fixed+sum(extra.map(x=>x[1]));
+   const note=extra.length?'<div class="flag">'+(fixed*combined<0?'样本分歧 · ':'')+'含可比新基金 '+(g.codes.length+extra.length)+' 只合计 '+money(combined)+'，仅供对照</div>':'';
+   return note+'<details><summary>5日净申购明细 · 固定样本 '+g.codes.length+' 只</summary>'+rows.map(([c,x])=>'<div class="flex"><small>'+safe(c)+(g.codes.includes(c)?'':' · 新样本')+'</small>'+money(x)+'</div>').join('')+'<small>新样本不计入信号。未满 5 个变化日不计算净申购。</small></details>';
+ }
  const show=(o)=>{
    const {name,g,i,j,t,kind,why}=o,{p,f}=g;
    const r=change(p,end-5),net=sum(f.slice(-5)), tracking=t!=null&&t<=end;
    const peak=tracking?Math.max(...p.slice(t)):0;
    const mask=g.complete||data.series?.g?.[o.key]?.complete||[];
    const position=p.length>=250&&mask.length>=250&&mask.slice(-250).every(Boolean)? (p.slice(-250).filter(x=>x<=p[end]).length*.4).toFixed(1)+'%':'不足250天';
-   const desc=kind===0?'等待突破 · 剩 '+(5-end+i)+' 天':kind===4?'未触发':dates[j].slice(5)+' 突破 · '+(tracking?'跟踪 '+(end-t)+' 天':'待次日收盘');
+   const desc=kind===0?'等待突破 · 剩 '+(5-end+i)+' 天':kind===4?'近5日资金异常 · 仅观察':kind===5?(g.observing?'新口径积累中 · '+g.validDays+'/125 天':'未触发'):dates[j].slice(5)+' 突破 · '+(tracking?'跟踪 '+(end-t)+' 天':'待次日收盘');
    const metric=(title,value)=>'<div><small>'+title+'</small><b>'+value+'</b></div>';
    const primary=g.complete?g:data.series?.g?.[o.key], complete=new Map((data.series?.dates||[]).map((d,k)=>[d,primary?.complete?.[k]===true]));
    const ma=w=>p.map((_,h)=>h<w-1||p.slice(h-w+1,h+1).some(v=>!Number.isFinite(v))?null:sum(p.slice(h-w+1,h+1))/w);
@@ -60,13 +77,13 @@ window.loadFlowRadar = async function(getJ) {
    const chartId='rrBoardChart'+Object.keys(groups).indexOf(o.key);
    const entry=document.createElement('details');
    entry.className='rrEntry';
-   entry.innerHTML='<summary><div class="flex"><strong>'+name+'</strong><span class="rrBadge">'+(labels[kind]||'观察')+'</span></div><small>'+desc+'</small>'+
-    '<div class="grid">'+metric('5日净申购',fmt(net,'亿'))+metric(tracking?'跟踪涨跌':'5日涨跌',fmt(tracking?change(p,t):r))+metric(tracking?'高点回撤':'资金分位',tracking?fmt(100*(p[end]/peak-1)):g.rank+'%')+'</div>'+
+   entry.innerHTML='<summary><div class="flex"><strong>'+name+'</strong><span class="rrBadge">'+(o.unusual&&kind!==4?'资金异动 · ':'')+(labels[kind]||'观察')+'</span></div><small>'+desc+'</small>'+
+    '<div class="grid">'+metric('5日净申购',fmt(net,'亿'))+metric(tracking?'跟踪涨跌':'5日涨跌',fmt(tracking?change(p,t):r))+metric(tracking?'高点回撤':'资金分位',tracking?fmt(100*(p[end]/peak-1)):(g.rank==null?'积累中':g.rank+'%'))+'</div>'+
     (kind===3?'<div class="flag">'+why.join(' · ')+'</div>':'')+'<div class="flex"><small>5日超额 '+fmt(r-change(bench,end-5),' 个百分点')+'</small><small class="rrExpand"></small></div></summary>'+
-    '<div class="grid">'+metric('5日涨跌',fmt(r))+metric('5日沪深300',fmt(change(bench,end-5)))+metric('250日位置',position)+metric('流入占规模',fmt(g.ratio))+metric('资金分位',g.rank+'%')+metric('异常分位',g.abnormal==null?'—':g.abnormal+'%')+
+    '<div class="grid">'+metric('5日涨跌',fmt(r))+metric('5日沪深300',fmt(change(bench,end-5)))+metric('250日位置',position)+metric('流入占规模',fmt(g.ratio))+metric('资金分位',(g.rank==null?'积累中':g.rank+'%'))+metric('异常分位',g.abnormal==null?'—':g.abnormal+'%')+
     metric('今日净申购',fmt(f[end],'亿'))+metric('日均增量',fmt((sum(f.slice(-3))-sum(f.slice(-6,-3)))/3,'亿'))+metric('量能倍数',g.volume!=null?g.volume+'倍':g.volumeDays?g.volumeDays+'/25天':'待采集')+
     (tracking?metric('跟踪最高',fmt(100*(peak/p[t]-1)))+metric('资金回吐',Math.max(0,-sum(f.slice(t+1))/sum(f.slice(i-4,i+1))*100).toFixed(1)+'%')+metric('跟踪超额',fmt(change(p,t)-change(bench,t),'百分点')):'')+'</div>'+
-    '<p class="note" style="margin:5px 0">量能倍数 = 近5日ETF日均成交额 ÷ 此前20日日均成交额。高于1倍表示放量，低于1倍表示缩量。'+(g.volume==null?'天数是近25个交易日中成分成交额齐全的天数，满25天才计算。':'放量本身不能判断资金流向。')+'</p>'+
+    samples(g)+'<p class="note" style="margin:5px 0">量能倍数 = 近5日ETF日均成交额 ÷ 此前20日日均成交额。高于1倍表示放量，低于1倍表示缩量。'+(g.volume==null?'天数是近25个交易日中成分成交额齐全的天数，满25天才计算。':'放量本身不能判断资金流向。')+'</p>'+
     '<h3 class="h3">'+name+'走势<button type="button" class="bigbtn" data-big="'+chartId+'">⤢ 横屏看大图</button></h3>'+
     '<div class="ranges" aria-label="走势图时间范围">'+[[20,'20日'],[60,'60日'],[120,'120日'],[0,'全部']].map(([w,t])=>'<button type="button" data-w="'+w+'" data-r="'+w+'">'+t+'</button>').join('')+'</div>'+
     '<div class="ranges" style="margin-top:4px"><button type="button" data-extra aria-pressed="false">均线与信号 ▾</button></div>'+'<div class="chartwrap"><svg class="chart" id="'+chartId+'" role="img" aria-label="板块走势和ETF净申购" style="touch-action:pan-y"></svg><div class="tip" hidden></div></div>'+
@@ -75,7 +92,7 @@ window.loadFlowRadar = async function(getJ) {
    let range=60, extras=false;
    const draw=w=>{
      range=w;
-     const start=w?Math.max(0,p.length-w):0, ds=dates.slice(start), fv=f.slice(start).map((v,k)=>complete.get(ds[k])&&Number.isFinite(v)?v:null);
+     const start=Math.max(w?p.length-w:0,g.validDays?p.length-g.validDays-1:0), ds=dates.slice(start), fv=f.slice(start).map((v,k)=>complete.get(ds[k])&&Number.isFinite(v)?v:null);
      const max=Math.max(1,...fv.filter(Number.isFinite).map(Math.abs)), step=niceStep(max*1.6), ticks=[];
      for(let x=-Math.ceil(max/step)*step;x<=max+step/2;x+=step)ticks.push(+x.toFixed(6));
      const wrap=entry.querySelector('.chartwrap'), sv=wrap.querySelector('svg'), fresh=sv.cloneNode(false);
@@ -125,8 +142,10 @@ window.loadFlowRadar = async function(getJ) {
  reset.onclick=()=>{select.value='';select.onchange();select.focus()};
  function paint(){
    const tabs=el('Tabs'),list=el('List');
-   tabs.innerHTML=labels.map((l,i)=>'<button aria-pressed="'+(chosen===i)+'">'+l+'<b>'+items.filter(o=>o.kind===i).length+'</b></button>').join('');
-   tabs.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{select.value='';chosen=chosen===i?-1:i;expanded=false;paint()});
+   const matches=(o,i)=>i===4?o.unusual:o.kind===i;
+   const order=[4,0,1,2,3];
+   tabs.innerHTML=order.map(i=>'<button aria-pressed="'+(chosen===i)+'">'+labels[i]+'<b>'+items.filter(o=>matches(o,i)).length+'</b></button>').join('');
+   tabs.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{select.value='';chosen=chosen===order[i]?-1:order[i];expanded=false;paint()});
    list.replaceChildren();
    reset.hidden=!select.value;
    select.options[0].textContent=chosen<0?'全部信号':labels[chosen]+'板块';
@@ -141,14 +160,14 @@ window.loadFlowRadar = async function(getJ) {
      entry.open=true;
      return;
    }
-   const current=items.filter(o=>chosen<0?o.kind<4:o.kind===chosen);
+   const current=items.filter(o=>chosen<0?o.kind<5:matches(o,chosen));
    if(!current.length)list.textContent=chosen<0?'本期没有触发信号。':'本期没有'+labels[chosen]+'信号。';
    for(const item of current)list.append(show(item));
    const more=document.createElement('button');
    more.className='rrMore';more.textContent=chosen>=0?'返回全部信号':expanded?'收起其他行业':'查看其他行业与细分 · 按资金分位排序';
    more.onclick=()=>{if(chosen>=0)chosen=-1;else expanded=!expanded;paint()};
    list.append(more);
-   if(expanded)for(const item of items.filter(o=>o.kind===4))list.append(show(item));
+   if(expanded)for(const item of items.filter(o=>o.kind===5))list.append(show(item));
  }
  paint();el('Main').hidden=false;
  el('Count').textContent=rows.length+' 次突破';

@@ -165,6 +165,61 @@ def write_file(path,obj):
     os.replace(tmp,path)
 
 
+def theme_row(raw, dates, bench, name, cs, split):
+    g = RS.theme_data(raw, dates, cs, split, RS.BASE_DATE.get(name, ''))
+    count = 0
+    for ok in reversed(g['complete']):
+        if not ok:
+            break
+        count += 1
+    row = sector(g, bench)
+    if not row:
+        if count < 5 or name not in RS.BASE_DATE:
+            return None
+        row = dict(p=g['px'], f=g['flow'], events=[], rank=None, abnormal=None,
+                   ratio=round(100*sum(g['flow'][-5:])/g['size'][-1],3), out=False, observing=True)
+    row.update(complete=g['complete'], codes=cs, validDays=count)
+    if name in EXTRA_NAMES:
+        row['contributions'] = {}
+        for c in cs + RS.EXTRA.get(name, []):
+            part = RS.theme_data(raw, dates[-6:], [c], split)['flow'][1:]
+            row['contributions'][c] = None if None in part else round(sum(part),6)
+    return row
+
+
+EXTRA_NAMES = {'信息安全','工业软件','电网设备','大数据产业','储能电池'}
+WATCH = {'液冷': [('英维克','sz002837'),('申菱环境','sz301018')],
+         '机器视觉': [('奥普特','sh688686'),('凌云光','sh688400')],
+         '核电': [('中证核能精选','932688'),('中国核电','sh601985'),('中国广核','sz003816')]}
+
+
+def watch_prices(dates, http):
+    import sources as S
+    from concurrent.futures import ThreadPoolExecutor
+    if not http:
+        return {}
+    def fetch(code):
+        try:
+            if code == '932688':
+                url = ('https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=932688'
+                       '&startDate='+dates[-6].replace('-','')+'&endDate='+dates[-1].replace('-',''))
+                data = json.loads(http(url,'https://www.csindex.com.cn/',tries=1,timeout=7))
+                series = {S.iso(x['tradeDate']):float(x['close']) for x in data['data'] if x.get('close')}
+            else:
+                url = 'https://web.ifzq.gtimg.cn/appstock/app/kline/kline?param='+code+',day,,,65'
+                data = json.loads(http(url,'https://gu.qq.com/',tries=1,timeout=7))
+                series = {x[0]:float(x[2]) for x in data['data'][code]['day']}
+            prices = [series[d] for d in dates[-6:]]
+            if all(RS.positive(x) for x in prices):
+                return [round(100*(prices[-1]/prices[i]-1),2) for i in (-2,0)]
+        except Exception as exc:
+            print('观察池待补',code,str(exc)[:80])
+        return None
+    codes = [c for rows in WATCH.values() for _,c in rows]
+    with ThreadPoolExecutor(4) as ex:
+        return dict(zip(codes,ex.map(fetch,codes)))
+
+
 def build(data,G,top,http=None,raw=None):
     dates=data['series']['dates']
     prices=dict((a[0],a[-1]) for a in json.loads((DATA/'etf300.json').read_text(encoding='utf8'))['series'])
@@ -184,10 +239,9 @@ def build(data,G,top,http=None,raw=None):
         import sources
         for name, cs in RS.THEMES.items():
             try:
-                g = RS.theme_data(raw,dates,cs,sources.split_ratio)
-                row = sector(g,bench)
+                row = theme_row(raw, dates, bench, name, cs, sources.split_ratio)
                 if row:
-                    themes[name] = dict(row, complete=g['complete'], codes=cs)
+                    themes[name] = row
                 else:
                     missing.append(name)
             except Exception as exc:
@@ -210,5 +264,13 @@ def build(data,G,top,http=None,raw=None):
             write_file(path,history)
     except Exception as exc:
         print('::warning::量能未更新，仍计算资金和价格',exc)
-    write_file(DATA/'flow_radar.json',dict(dates=dates,bench=bench,groups=groups,total=len(industry),
+    path = DATA/'flow_radar.json'
+    try:
+        prev = json.loads(path.read_text())
+        prior = prev.get('watchPrices', {}) if prev['dates'][-1]==dates[-1] else {}
+    except (OSError, ValueError, KeyError, IndexError):
+        prior = {}
+    prices = watch_prices(dates,http)
+    prior.update({k:v for k,v in prices.items() if v})
+    write_file(path,dict(dates=dates,bench=bench,groups=groups,watch=WATCH,watchPrices=prior,total=len(industry),
                excluded=excluded,themes=themes,themeMissing=missing,volumeMissing=volume_missing))

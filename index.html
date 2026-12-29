@@ -55,9 +55,9 @@
 #rr summary{cursor:pointer}
 #rr button:disabled{opacity:.4}
 
-#rrTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0}
-#rrTabs button{padding:7px 1px;background:var(--bg)}
-#rrTabs button b{font-size:20px}
+#rrTabs{display:grid;grid-template-columns:1.5fr repeat(4,1fr);gap:4px;margin:12px 0}
+#rr #rrTabs button{min-width:0;font-size:13px;padding:7px 0;background:var(--bg)}
+#rr #rrTabs button b{font-size:20px}
 #rr button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
 #rr .rrEntry>summary{list-style:none;font-size:13px}
 #rr .rrEntry>summary::-webkit-details-marker{display:none}
@@ -367,8 +367,11 @@
 <div id="rrMain" hidden>
 <div id="rrTabs"></div>
 <div id="rrList"></div>
+<details id="rrPool"><summary>产业观察池 · 液冷、机器视觉、核电</summary>
+<div id="rrPrices"></div><small>只看指数或代表股收盘涨跌，个股未复权，不合成行业资金，不参与信号。</small></details>
 <details><summary>指标怎么算 · 相对涨跌与固定条件</summary>
 <p>近 5 日涨跌和沪深 300 均从 5 个交易日前收盘起算。超额为两者涨跌幅之差，单位是百分点。价格位置按最近 250 日收盘价排序。净申购采用份额变动乘以净值，红进绿出，不代表东财主力资金。</p>
+<p>资金异动筛选近 5 日净申购为正、至少 4 天净流入、资金分位 ≥90% 的板块，已上涨也显示。可与其他状态重叠，每板块只展示一次。储能电池以 2026-09-21 的指数修订为界，积累满 125 个连续变化日再参与信号。独立细分不进入原行业回测。</p>
 <p>潜伏需 5 天至少 4 天净流入，累计净流入占期末规模比例进入自身此前 120 天最高 10%，且 5 日涨幅 ≤ 0。连续信号只取首次，5 天内不重复。随后 5 天首次突破区间最高收盘价，且当日跑赢沪深 300 才确认，否则失效。</p>
 <p>突破后次日收盘开始跟踪。确认当日与次日标为启动，此后跟踪到第 40 天再归档。跟踪中低于 5 日均线、连续 3 天净流出或近 5 天至少 4 天流出且净流出强度处于历史最强 10% 时单独预警。信号重叠时展示最近一次。只作观察，不影响买卖。</p>
 <p>异常分位用过去 120 个窗口，按板块单日、板块与沪深 300 五日涨跌回归后的资金残差排序。加速度用近 3 日与此前 3 日的日均净流入之差。量能为样本 ETF 近 5 日均成交额 ÷ 此前 20 日均值，缺数据不估算。行业及其子板块可能重叠。</p></details>
@@ -577,7 +580,7 @@
 </footer>
 </div>
 
-<script src="flow-radar.js?v=7"></script>
+<script src="flow-radar.js?v=8"></script>
 <script src="wide-etf.js?v=1"></script>
 <script src="charts.js?v=11"></script>
 <script>
