@@ -99,11 +99,46 @@ window.loadFlowRadar = async function(getJ) {
    return entry;
  };
  let chosen=-1,expanded=false;
+ const picker=document.createElement('div');
+ picker.style.cssText='display:flex;gap:8px;align-items:center;margin-top:12px';
+ picker.innerHTML='<label for="rrSector" style="font-size:14px;white-space:nowrap">选板块</label>'+
+   '<select id="rrSector" style="appearance:auto;max-width:100%;flex:1;min-width:0;height:42px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 8px;font-size:16px"></select>'+
+   '<button type="button" style="white-space:nowrap;font-size:13px" hidden>返回全部</button>';
+ const select=picker.querySelector('select'),reset=picker.querySelector('button');
+ select.add(new Option('全部信号',''));
+ const byName=new Map(items.map(o=>[o.key,o]));
+ function addGroup(label,names){
+   if(!names.length)return;
+   const group=document.createElement('optgroup');
+   group.label=label;
+   for(const name of names.sort((a,b)=>a.localeCompare(b,'zh-CN')))group.append(new Option(name,name));
+   select.append(group);
+ }
+ addGroup('行业',Object.keys(q.groups));
+ addGroup('独立细分',Object.keys(q.themes||{}));
+ addGroup('未扫描 · 数据不足',[...Object.keys(q.excluded||{}),...(q.themeMissing||[])]);
+ el('Main').querySelector('#rrSector')?.parentElement.remove();
+ el('Tabs').before(picker);
+ select.onchange=()=>{chosen=-1;expanded=false;paint()};
+ reset.onclick=()=>{select.value='';select.onchange();select.focus()};
  function paint(){
    const tabs=el('Tabs'),list=el('List');
    tabs.innerHTML=labels.map((l,i)=>'<button aria-pressed="'+(chosen===i)+'">'+l+'<b>'+items.filter(o=>o.kind===i).length+'</b></button>').join('');
-   tabs.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{chosen=chosen===i?-1:i;expanded=false;paint()});
+   tabs.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{select.value='';chosen=chosen===i?-1:i;expanded=false;paint()});
    list.replaceChildren();
+   reset.hidden=!select.value;
+   select.options[0].textContent=chosen<0?'全部信号':labels[chosen]+'板块';
+   if(select.value){
+     const item=byName.get(select.value);
+     if(!item){
+       list.textContent=select.value+' · 数据不足，暂未扫描';
+       return;
+     }
+     const entry=show(item);
+     list.append(entry);
+     entry.open=true;
+     return;
+   }
    const current=items.filter(o=>chosen<0?o.kind<4:o.kind===chosen);
    if(!current.length)list.textContent=chosen<0?'本期没有触发信号。':'本期没有'+labels[chosen]+'信号。';
    for(const item of current)list.append(show(item));
