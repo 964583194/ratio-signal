@@ -70,35 +70,92 @@ def sector(g, bench):
                 out=rates[-1]<min(0,sorted(rates[-121:-1])[12]) and sum(x<0 for x in f[-5:])>=4)
 
 
-def volume(groups, top, dates, cache, http):
-    """Batch close quotes only. No substitutions for missing dates or constituents."""
-    codes={k:sorted(set(c for name in (k.replace('（含','|').rstrip('）').split('|'))
-                          for c in top.get(name,[]))) for k in groups}
-    required=sorted(set(c for cs in codes.values() for c in cs))
-    day=dates[-1]
-    history={d:cache[d] for d in dates[-25:] if d in cache}
-    today=history.setdefault(day,{})
-    todo=[c for c in required if c not in today]
-    for start in range(0,len(todo),50):
-        batch=todo[start:start+50]
-        symbols=','.join(('sh' if c.startswith('5') else 'sz')+c for c in batch)
-        text=http('https://qt.gtimg.cn/q='+symbols,'https://gu.qq.com/',tries=1,timeout=4)
-        for line in text.split(';'):
-            try:
-                a=line.split('"')[1].split('~')
-                if a[2] not in batch or a[30][:8]!=day.replace('-','') or len(a[30])<12 or a[30][8:12]<'1500':
+def _history_amounts(history, required, days, http):
+    """补历史成交额（搜狐日线，万元）。只补缺口，不用成交量乘收盘价推算。"""
+    if not days:
+        return
+    gaps = [c for c in required if any(not RS.positive(history.get(d, {}).get(c)) for d in days)]
+    # 每轮至多三批，轮换起点，停牌或新上市标的不会卡住后续补数。
+    if not gaps:
+        return
+    import time
+    start = (int(time.time() // 3600) * 23) % len(gaps)
+    gaps = (gaps[start:] + gaps[:start])[:24]
+    for i in range(0, len(gaps), 8):
+        batch = gaps[i:i+8]
+        url = ('https://q.stock.sohu.com/hisHq?code=' + ','.join('cn_' + c for c in batch)
+               + '&start=' + days[0].replace('-', '') + '&end=' + days[-1].replace('-', '')
+               + '&stat=1&order=D&period=d&rt=json')
+        try:
+            rows = json.loads(http(url, 'https://q.stock.sohu.com/', tries=1, timeout=6))
+            for row in rows:
+                key = row.get('code', '')
+                if row.get('status') != 0 or key not in {'cn_' + c for c in batch}:
                     continue
-                amount=float(a[37])/10000
-                if math.isfinite(amount) and amount>0:
-                    today[a[2]]=round(amount,6)
-            except (IndexError,ValueError):
+                c = key[3:]
+                values = {}
+                for a in row['hq']:
+                    if not a or a[0] not in days:
+                        continue
+                    try:
+                        low, high, lots, amount = map(float, a[5:9])
+                        if (all(RS.positive(v) for v in (low, high, lots, amount))
+                                and low * .98 <= amount * 100 / lots <= high * 1.02):
+                            values[a[0]] = round(amount / 10000, 6)
+                    except (TypeError, ValueError):
+                        continue
+                # 与已有腾讯快照核对口径，腾讯按万元取整。
+                if any(abs(v - history[d][c]) > max(.00011, .001*v)
+                       for d, v in values.items() if RS.positive(history.get(d, {}).get(c))):
+                    continue
+                for d, v in values.items():
+                    if v > 0 and not RS.positive(history.get(d, {}).get(c)):
+                        history.setdefault(d, {})[c] = v
+        except Exception as exc:
+            print('量能历史待补', batch[0], exc)
+
+
+def volume(groups, codes, dates, cache, http, sessions=None):
+    """成交额按真实收盘日入库。统计窗口始终截止于资金榜单日。"""
+    import freshness as F
+    now = F.beijing_now()
+    today = now.date().isoformat()
+    allowed = sorted(set(dates[-25:]) | set((sessions or dates)[-30:]))
+    history = {d: dict(cache.get(d, {})) for d in allowed}
+    required = sorted({c for cs in codes.values() for c in cs})
+    if http:
+        latest = allowed[-1]
+        todo = [c for c in required if not RS.positive(history[latest].get(c))]
+        for start in range(0, len(todo), 50):
+            batch = todo[start:start+50]
+            symbols = ','.join(('sh' if c.startswith('5') else 'sz') + c for c in batch)
+            try:
+                text = http('https://qt.gtimg.cn/q=' + symbols, 'https://gu.qq.com/', tries=1, timeout=4)
+            except Exception as exc:
+                print('量能收盘待补', batch[0], exc)
                 continue
-    for k,cs in codes.items():
-        amounts=[sum(history[d][c] for c in cs) for d in dates[-25:]
-                 if cs and d in history and all(c in history[d] for c in cs)]
-        groups[k]['volumeDays']=len(amounts)
-        if len(amounts)==25 and sum(amounts[:20])>0:
-            groups[k]['volume']=round(mean(amounts[-5:])/mean(amounts[:20]),2)
+            for line in text.split(';'):
+                try:
+                    a = line.split('"')[1].split('~')
+                    stamp = a[30]
+                    day = stamp[:4] + '-' + stamp[4:6] + '-' + stamp[6:8]
+                    if (a[2] not in batch or day not in history or day > today
+                            or len(stamp) < 12 or not stamp[:12].isdigit() or stamp[8:12] < '1500'):
+                        continue
+                    amount = round(float(a[37]) / 10000, 6)
+                    if RS.positive(amount) and not RS.positive(history[day].get(a[2])):
+                        history[day][a[2]] = amount
+                except (IndexError, ValueError):
+                    continue
+        _history_amounts(history, required, [d for d in allowed if d < today][-25:], http)
+    for k, group in groups.items():
+        cs = sorted(set(codes.get(k, [])))
+        amounts = [sum(history[d][c] for c in cs) for d in dates[-25:]
+                   if cs and all(RS.positive(history[d].get(c)) for c in cs)]
+        group['volumeDays'] = len(amounts)
+        group.pop('volume', None)
+        if len(amounts) == 25:
+            group['volume'] = round(mean(amounts[-5:]) / mean(amounts[:20]), 2)
     return history
 
 
@@ -138,11 +195,20 @@ def build(data,G,top,http=None,raw=None):
                 print('::warning::细分跳过',name,exc)
     if not groups:
         raise ValueError('行业历史不足')
-    if http:
-        try:
-            path=DATA/'raw'/'radar_amount.json'
-            cache=json.loads(path.read_text(encoding='utf8')) if path.exists() else {}
-            write_file(path,volume(groups,top,dates,cache,http))
-        except Exception as exc:
-            print('量能未更新，仍计算资金和价格',exc)
-    write_file(DATA/'flow_radar.json',dict(dates=dates,bench=bench,groups=groups,total=len(industry),excluded=excluded,themes=themes,themeMissing=missing))
+    volume_missing = None
+    try:
+        import freshness as F
+        path=DATA/'raw'/'radar_amount.json'
+        cache=json.loads(path.read_text(encoding='utf8')) if path.exists() else {}
+        codes={k: data['series']['g'][k]['codes'] for k in industry}
+        codes.update(RS.THEMES)
+        sessions = sorted(set(prices) | set(F.market_dates(DATA)))
+        history=volume({**groups, **themes}, codes, dates, cache, http, sessions)
+        volume_missing = sum(not RS.positive(history[sessions[-1]].get(c))
+                             for c in {c for cs in codes.values() for c in cs})
+        if http and history != cache:
+            write_file(path,history)
+    except Exception as exc:
+        print('::warning::量能未更新，仍计算资金和价格',exc)
+    write_file(DATA/'flow_radar.json',dict(dates=dates,bench=bench,groups=groups,total=len(industry),
+               excluded=excluded,themes=themes,themeMissing=missing,volumeMissing=volume_missing))

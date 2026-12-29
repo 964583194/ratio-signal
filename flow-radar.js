@@ -35,7 +35,7 @@ window.loadFlowRadar = async function(getJ) {
  status.textContent='行业 '+count+'/'+q.total+' · 独立细分 '+Object.keys(q.themes||{}).length+(age>4?' · 数据可能滞后':'');
  if(q.excluded){
    const detail=document.createElement('details'), head=document.createElement('summary');
-   head.textContent='未扫描 '+(q.total-count)+' 个行业 · 查看缺数与样本';
+   head.textContent=count===q.total?'行业已全部扫描 · 查看细分样本':'未扫描 '+(q.total-count)+' 个行业 · 查看缺数与样本';
    detail.append(head);
    const note=document.createElement('p');
    note.textContent='近125日不完整天数或历史不足：'+(Object.entries(q.excluded).map(([k,v])=>k+' '+v+'天').join('、')||'无')+
@@ -47,7 +47,8 @@ window.loadFlowRadar = async function(getJ) {
    const {name,g,i,j,t,kind,why}=o,{p,f}=g;
    const r=change(p,end-5),net=sum(f.slice(-5)), tracking=t!=null&&t<=end;
    const peak=tracking?Math.max(...p.slice(t)):0;
-   const position=p.length>=250&&(!g.complete||g.complete.slice(-250).every(Boolean))? (p.slice(-250).filter(x=>x<=p[end]).length*.4).toFixed(1)+'%':'不足250天';
+   const mask=g.complete||data.series?.g?.[o.key]?.complete||[];
+   const position=p.length>=250&&mask.length>=250&&mask.slice(-250).every(Boolean)? (p.slice(-250).filter(x=>x<=p[end]).length*.4).toFixed(1)+'%':'不足250天';
    const desc=kind===0?'等待突破 · 剩 '+(5-end+i)+' 天':kind===4?'未触发':dates[j].slice(5)+' 突破 · '+(tracking?'跟踪 '+(end-t)+' 天':'待次日收盘');
    const metric=(title,value)=>'<div><small>'+title+'</small><b>'+value+'</b></div>';
    const primary=g.complete?g:data.series?.g?.[o.key], complete=new Map((data.series?.dates||[]).map((d,k)=>[d,primary?.complete?.[k]===true]));
@@ -63,8 +64,9 @@ window.loadFlowRadar = async function(getJ) {
     '<div class="grid">'+metric('5日净申购',fmt(net,'亿'))+metric(tracking?'跟踪涨跌':'5日涨跌',fmt(tracking?change(p,t):r))+metric(tracking?'高点回撤':'资金分位',tracking?fmt(100*(p[end]/peak-1)):g.rank+'%')+'</div>'+
     (kind===3?'<div class="flag">'+why.join(' · ')+'</div>':'')+'<div class="flex"><small>5日超额 '+fmt(r-change(bench,end-5),' 个百分点')+'</small><small class="rrExpand"></small></div></summary>'+
     '<div class="grid">'+metric('5日涨跌',fmt(r))+metric('5日沪深300',fmt(change(bench,end-5)))+metric('250日位置',position)+metric('流入占规模',fmt(g.ratio))+metric('资金分位',g.rank+'%')+metric('异常分位',g.abnormal==null?'—':g.abnormal+'%')+
-    metric('今日净申购',fmt(f[end],'亿'))+metric('日均增量',fmt((sum(f.slice(-3))-sum(f.slice(-6,-3)))/3,'亿'))+metric('量能倍数',g.volume!=null?g.volume+'倍':(g.volumeDays||0)+'/25天')+
+    metric('今日净申购',fmt(f[end],'亿'))+metric('日均增量',fmt((sum(f.slice(-3))-sum(f.slice(-6,-3)))/3,'亿'))+metric('量能倍数',g.volume!=null?g.volume+'倍':g.volumeDays?g.volumeDays+'/25天':'待采集')+
     (tracking?metric('跟踪最高',fmt(100*(peak/p[t]-1)))+metric('资金回吐',Math.max(0,-sum(f.slice(t+1))/sum(f.slice(i-4,i+1))*100).toFixed(1)+'%')+metric('跟踪超额',fmt(change(p,t)-change(bench,t),'百分点')):'')+'</div>'+
+    '<p class="note" style="margin:5px 0">量能倍数 = 近5日ETF日均成交额 ÷ 此前20日日均成交额。高于1倍表示放量，低于1倍表示缩量。'+(g.volume==null?'天数是近25个交易日中成分成交额齐全的天数，满25天才计算。':'放量本身不能判断资金流向。')+'</p>'+
     '<h3 class="h3">'+name+'走势<button type="button" class="bigbtn" data-big="'+chartId+'">⤢ 横屏看大图</button></h3>'+
     '<div class="ranges" aria-label="走势图时间范围">'+[[20,'20日'],[60,'60日'],[120,'120日'],[0,'全部']].map(([w,t])=>'<button type="button" data-w="'+w+'" data-r="'+w+'">'+t+'</button>').join('')+'</div>'+
     '<div class="ranges" style="margin-top:4px"><button type="button" data-extra aria-pressed="false">均线与信号 ▾</button></div>'+'<div class="chartwrap"><svg class="chart" id="'+chartId+'" role="img" aria-label="板块走势和ETF净申购" style="touch-action:pan-y"></svg><div class="tip" hidden></div></div>'+

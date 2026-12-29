@@ -16,6 +16,7 @@ import statistics
 import sys
 
 import sources as S
+import freshness as F
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "ratio.json")
@@ -163,6 +164,7 @@ def build(g_raw, g_src, hl_raw, hl_src, out, lo, hi, sells, div_g, start, g_name
     # 下一次阈值重算（每年 1 月、7 月的第一个交易日）：按现有数据预估新线，邮件在重算前两周预告（2026-12-02 加）
     ld = D_all[-1]
     nd = dt.date(ld.year, 7, 1) if ld.month < 7 else dt.date(ld.year + 1, 1, 1)
+    nd = F.session_on_or_after(nd)
     jn = bisect.bisect_left([d.toordinal() for d in D_all], nd.toordinal() - PL.WIN)
     wn = sorted(r_all[jn:])
     th_next = {"date": nd.isoformat(), "th": {k_: round(PL.pctl(wn, p_), 4) for k_, p_ in PL.PCT.items()}}
@@ -189,14 +191,16 @@ def build(g_raw, g_src, hl_raw, hl_src, out, lo, hi, sells, div_g, start, g_name
     bt = {"plan": res, "sell": backtest(dates, cyb, hl, ratio, "rot", sells=sells, **kw),
           "cyb": backtest(dates, cyb, hl, ratio, "cyb", **kw), "hl": backtest(dates, cyb, hl, ratio, "hl", **kw)}
 
-    import freshness as F
     data_dir = os.path.join(ROOT, "data")
     keys = F.RULE_INPUTS["创业板轮动" if g_name == "创业板50" else "科创板轮动"][1]
     inputs = F.input_dates(data_dir, keys, common[-1])
     try:
         dv = json.load(open(os.path.join(data_dir, "dividend.json"), encoding="utf-8"))
         dd = dv["latest"]["date"]
-        inputs["dividend_signal"] = dd if all(dv.get("input_dates", {}).get(k) == dd for k in F.RULE_INPUTS["红利打分"][1]) else None
+        matches = (dd == common[-1] and F.valid_score(plan["score"])
+                   and plan["score"] == dv["latest"].get("score")
+                   and all(dv.get("input_dates", {}).get(k) == dd for k in F.RULE_INPUTS["红利打分"][1]))
+        inputs["dividend_signal"] = dd if matches else None
     except (OSError, ValueError, KeyError):
         inputs["dividend_signal"] = None
     data = {
@@ -226,11 +230,16 @@ HOT = [lambda d: False]
 
 
 def div_score():
-    try:
-        with open(os.path.join(ROOT, "data", "dividend.json"), encoding="utf-8") as f:
-            return dict(json.load(f)["series"])
-    except Exception:  # noqa: BLE001
-        return {}
+    with open(os.path.join(ROOT, "data", "dividend.json"), encoding="utf-8") as f:
+        data = json.load(f)
+    # 每行还有收盘、有效分、买入、余额、卖出等字段。轮动展示原始评分。
+    scores = {row[0]: row[1] for row in data["series"]
+              if isinstance(row, list) and len(row) >= 2 and F.valid_score(row[1])}
+    latest = data["latest"]
+    if (not F.valid_score(latest.get("score"))
+            or scores.get(latest["date"]) != latest["score"]):
+        raise ValueError("红利评分明细与最新值不一致")
+    return scores
 
 
 # ---------------------------------------------------------------- 主流程
@@ -238,7 +247,6 @@ def main():
     changed = S.refresh_all()
     outputs = ["market.json", "ratio.json", "kc.json", "dividend.json", "a500.json", "hs300.json", "zz1000.json", "ndx.json", "gold.json", "bond.json", "topsig.json", "temp.json", "myfunds.json", "goldmodel.json"]
     missing = [f for f in outputs if not os.path.exists(os.path.join(ROOT, "data", f))]
-    import freshness as F
     current = F.readiness(os.path.join(ROOT, "data"))
     if not changed and not missing and current["ready"] and os.environ.get("FORCE") != "1":
         print("数据没有变化（非交易日或接口还没更新），跳过计算")

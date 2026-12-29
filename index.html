@@ -82,8 +82,8 @@
 <header>
   <div class="eyebrow">交易系统 · 指数定投</div>
   <h1 id="h1">创业板50 ÷ 红利低波100 轮动信号</h1>
-  <p id="subRot" hidden>数据每个交易日更新，按周操作（每周五按周四收盘的信号下单）· 更新于 <span class="num" id="updated">—</span></p>
-  <p id="subKc" hidden>数据每个交易日更新，按周操作（每周五按周四收盘的信号下单）· 更新于 <span class="num" id="k_updated">—</span></p>
+  <p id="subRot" hidden>数据每个交易日更新，按周操作（周四收盘确认，休市安排见总览）· 更新于 <span class="num" id="updated">—</span></p>
+  <p id="subKc" hidden>数据每个交易日更新，按周操作（周四收盘确认，休市安排见总览）· 更新于 <span class="num" id="k_updated">—</span></p>
   <p id="subO"><b class="num" id="o_clock" style="color:var(--ink)"></b><br>本周要做什么 · 数据 <span class="num" id="o_data">—</span> 更新 · <span id="o_next"></span></p>
   <p id="subF" hidden>钱最近流到哪个板块、国家队和红利谁在进谁在出 · 只作参考 · 汇总数据截至 <span class="num" id="f_date">—</span></p>
   <p id="subT" hidden>现在在哪个区间、往哪个方向走 · 只作提醒，不改定投规则 · 数据 <span class="num" id="t_date">—</span></p>
@@ -115,7 +115,8 @@
   <div id="vdBody"><div class="note">加载中</div></div>
 </section>
 <section class="panel" id="todayCard" style="display:none"><div class="note">加载中</div></section>
-<section class="panel"><h2>本周这么做<button type="button" class="bigbtn" onclick="shareImg('week')">生成分享图</button></h2>
+<section class="panel"><h2><span id="weekHeading">本周这么做</span><button type="button" class="bigbtn" onclick="shareImg('week')">生成分享图</button></h2>
+  <p class="note" style="margin:0 0 8px;color:var(--div)" id="weekNotice" hidden></p>
   <div class="todo" id="o_rows"><div class="note">加载中</div></div>
   <p class="note" id="o_note"></p>
 </section>
@@ -570,13 +571,13 @@
   <span id="health">数据源状态读取中</span><br>
   个人研究记录，不构成投资建议。
   <details style="text-align:left;margin-top:8px"><summary style="cursor:pointer">怎么用 · 数据来源</summary>
-  <p style="margin:8px 0">怎么用：轮动（创业板、科创板）、宽基（A500 / 沪深300 二选一）、黄金每周买一次，周报在周四收盘后发，周五 15:00 前按周报下单；卖出信号出现当天会发邮件。红利打分每天按评分记账、先攒着，红利低波100 连跌 2 天后一起买。纳指100 不占比例，单独小额定投（场外联接）。各板块没买完的钱都放红利低波100。QDII 小仓位在“我的基金”页，只作提醒。市场温度、托底资金只作提醒；标“实验”的指标还在观察，不改规则。</p>
+  <p style="margin:8px 0">怎么用：轮动（创业板、科创板）、宽基（A500 / 沪深300 二选一）、黄金每周买一次，周四收盘确认，正常交易周在周五 15:00 前按周报下单。遇休市先核对平台扣款安排。卖出信号出现当天会发邮件。红利打分每天按评分记账、先攒着，红利低波100 连跌 2 天后一起买。纳指100 不占比例，单独小额定投（场外联接）。红利打分未用款放债基，其他板块按清单处理。QDII 小仓位在“我的基金”页，只作提醒。市场温度、托底资金只作提醒；标“实验”的指标还在观察，不改规则。</p>
   <p style="margin:0 0 8px">数据来源：东方财富、中证指数官网、国证指数官网、腾讯、新浪、纳斯达克官网等，每项数据有多个备用接口，自动选择可用的。回测用价格指数加回股息率假设，未计跟踪误差与管理费。</p>
   </details>
 </footer>
 </div>
 
-<script src="flow-radar.js?v=6"></script>
+<script src="flow-radar.js?v=7"></script>
 <script src="wide-etf.js?v=1"></script>
 <script src="charts.js?v=11"></script>
 <script>
@@ -635,7 +636,7 @@ function render(d){
   const more=PL.actions.slice(1).concat(PL.warn);
   more.push(`见底确认：破净率${PL.hot?"已到":"未到"}近 10 年 85% 分位（${PL.hot?"可以加码和转仓":"先不加码"}）；${G_} ${PL.g_close.toFixed(0)}，年线 ${PL.g_ma250.toFixed(0)}（${PL.g_close>=PL.g_ma250?"在年线上方":"在年线下方"}）`);
   q("sellNote").innerHTML=(more.length?"<b>"+more.join("；")+"。</b><br>":"")+
-    `阈值按过去 ${P.th_years} 年信号值的分位计算，${P.th_date} 起生效，每年 1 月、7 月各调整一次。进入买入区间要连续 3 个交易日在线下。卖出线之间的红色短线依次为第 1、2、3 档。`;
+    `阈值按过去 ${P.th_years} 年信号值的分位计算，${P.th_date} 起生效，每年 1 月、7 月首个交易日调整。${P.th_next?.date?"下次预计 "+P.th_next.date+"。":""}进入买入区间要连续 3 个交易日在线下。卖出线之间的红色短线依次为第 1、2、3 档。`;
 
   // 区间尺
   const MIN=cfg.min,MAX=Math.max(cfg.max,Math.ceil((Math.max(S.max,T.s3)+0.02)/cfg.tick)*cfg.tick);
@@ -694,7 +695,7 @@ function render(d){
     ["跌破年线",`${G_}在 250 日均线下方、又还没见底时，暂停买${G_}，定投款先买红利`],
     [`≥ ${T.s1} / ${T.s2} / ${T.s3}`,`过线后，等信号值跌破 20 日均线（现在 ${PL.ma20}）再卖：1/3、剩下的一半、全部，转红利`],
     ["大顶参考",`<span class="exptag">实验</span> 只提醒、不自动卖：信号值偏高 + 见顶灯 ≥3 + 国家队手里少，三项都达标就发邮件，到卖出线别犹豫<br><span class="note" data-top3="${p==="k_"?"kc":"cyb"}" style="margin:0"></span>`],
-    ["红利打分",`信号值在中位数以上、红利打分 ≥14 时，卖 1/4 ${G_}转红利（现在 ${PL.score??"—"} 分）`],
+    ["红利打分",`当前 ${PL.score??"待更新"} / 20 分。信号值高于中位数且评分 ≥14 时仅作参考，不触发轮动交易。`],
     ["重新计数",`以上卖出每段行情各一次，信号值回到中位数以下后重新计数`]]
     .map(([k,v])=>`<div class="rule"><span class="k">${k}</span><span>${v}</span></div>`).join("");
   top3Ref(rsec.querySelector("[data-top3]"));
@@ -1002,7 +1003,7 @@ function loadBank(){
     if(!w||!w.assets||!w.assets.length){box.innerHTML='<div class="note">还没有生成波段数据，等下一次自动更新。</div>';return}
     const px=x=>x.toLocaleString(undefined,{maximumFractionDigits:x<100?2:0}),sg=x=>(x>0?"+":"")+x+"%";
     const A=w.assets,bk=A.find(a=>a.name==="中证银行"),mid=A.filter(a=>a.alert&&a.name!=="中证银行"),oth=A.filter(a=>!a.alert);
-    const stTxt=a=>a.pending==="买"?"今天触发：明天收盘买":a.pending==="卖"?a.status:a.open?"持有中（按规则的虚拟单）":a.status.startsWith("低点区")?a.status:"观望";
+    const stTxt=a=>a.pending==="买"?"今天触发，下个交易日收盘买":a.pending==="卖"?a.status:a.open?"持有中（按规则的虚拟单）":a.status.startsWith("低点区")?a.status:"观望";
     const hist=a=>a.hist?`${a.hist.n} 次，平均每次 ${sg(a.hist.avg)}，${a.hist.win}% 赚，平均拿 ${a.hist.days} 天，中途最深浮亏 ${a.hist.worst}%`:"历史上没触发过";
     let h="";
     if(bk){
@@ -1158,8 +1159,13 @@ function nextUpdate(){
 const OCLS=s=>/卖出预警|过热|偏贵|利率偏低|先等等|^不动/.test(s)?"h1":/卖出|很贵|减仓|异常|卖一部分/.test(s)?"r1":/买入区|低区|便宜|加码|多买|深度|大幅|回撤 ≥/.test(s)?"g1":"c0";
 // 本周下单清单：data/plan.json 是每 1000 元的清单（notify.py 生成，和周报同一套），按自己的预算等比例换算
 // 总览最上面：一眼看懂这周要做什么（买什么、多少钱、要不要卖），按自己填的预算换算
+function weekNotice(P,now=new Date(Date.now()+8*3600e3)){
+  const fri=new Date(now.getTime()+(5-(now.getUTCDay()||7))*864e5).toISOString().slice(0,10);
+  if(P?.week?.friday!==fri)return "本周交易日安排待更新，请等正式周报。";
+  return P.week.notice||"";
+}
 function planConfirmed(P,now=new Date(Date.now()+8*3600e3)){
-  if(P?.ready!==true||!P.target||P.date!==P.target)return false;
+  if(P?.ready!==true||!P.target||P.date!==P.target||weekNotice(P,now))return false;
   const wd=now.getUTCDay(),h=now.getUTCHours();
   if((wd===4&&h>=17)||(wd===5&&h<15)){
     const thu=new Date(now.getTime()-(wd===5?864e5:0)).toISOString().slice(0,10);
@@ -1169,6 +1175,7 @@ function planConfirmed(P,now=new Date(Date.now()+8*3600e3)){
 }
 function todayCard(P,k,tot,b){
   const box=$("todayCard");if(!box)return;
+  if(weekNotice(P)){box.textContent=weekNotice(P);return}
   if(!planConfirmed(P)){
     box.innerHTML='<h2>本周清单待确认</h2><div class="note">待收盘数据齐全后再出正式清单。上次信号截至 '+(P.date||'—')+'，目标 '+(P.target||'待确认')+'。'+(P.pending||'')+'</div>';
     return;
@@ -1177,7 +1184,7 @@ function todayCard(P,k,tot,b){
   const items=Object.entries(buy).map(([w,a])=>`<span style="white-space:nowrap"><b>${w.replace("（或沪深300）","")}</b> ${a.toLocaleString()} 元</span>`).join("　");
   const n=new Date(Date.now()+8*3600e3),wd=n.getUTCDay(),h=n.getUTCHours();
   // 规则：每周五按周四收盘的信号下单，周中变化不算数。所以只有周四收盘后到周五 15:00 这段是"这周要下的单"，其余时间是"下周参考"
-  const when=wd===5&&h<15?"今天（周五）15:00 前下单，按周四收盘":wd===4&&h>=17?"明天（周五）15:00 前下单，按今天收盘":"下周参考：周四收盘后才定稿，周中变化不算数";
+  const when=wd===5&&h<15?"今天（周五）15:00 前下单，按周四收盘":wd===4&&h>=17?"明天（周五）15:00 前下单，按今天收盘":"参考金额，周四收盘后确认";
   Promise.all([getJ("state.json"),getJ("verdict.json"),getJ("dividend_live.json")]).then(([st,vd,dl])=>{
     const sell=st?Object.entries(st).filter(([nm,v])=>isSellState(nm,v)).map(([nm])=>nm):[];
     const dv=st&&st["红利打分"],DL=dl&&dl.latest;
@@ -1194,9 +1201,19 @@ function loadPlan(){
   let B=1000;try{const v=+localStorage.getItem("weeklyBudget");if(v>0)B=v}catch(e){}
   const inp=$("budget");inp.value=B;
   getJ("plan.json").then(P=>{
+    const notice=weekNotice(P);
+    $("weekHeading").textContent=notice?"本周参考":"本周这么做";
+    $("weekNotice").textContent=notice;
+    $("weekNotice").hidden=!notice;
     if(!P){$("planRows").innerHTML=`<div class="note">下次自动更新后会出现</div>`;return}
     const draw=()=>{const b=+inp.value||0,k=b/P.base;let tot=0,fx=0;
       if(!planConfirmed(P)){
+        if(notice){
+          $("planRows").textContent=notice;
+          $("planSum").textContent="仅供参考";
+          $("planNote").textContent=P.pending||"";
+          todayCard(P,k,tot,b);return;
+        }
         $("planRows").textContent="正式交易数据待确认，暂不生成可执行金额。"+(P.pending||"");
         $("planSum").textContent="待确认";
         $("planNote").textContent="数据截至 "+(P.date||"—")+"；目标 "+(P.target||"待确认")+"。请等正式清单。";
@@ -1793,13 +1810,13 @@ function loadOverview(){
     // 2026-12-24 总览与红利页统一：盘中估算比晚间 state 新时，红利行用盘中评分/已攒（原总览180 vs 红利页240差当天60）
     const L=dl&&dl.latest;if(L&&st["红利打分"]&&L.date>st["红利打分"].date&&L.owed!=null){
       st["红利打分"]={...st["红利打分"],date:L.date,now:`评分 ${L.score} / 20（${L.tier}，盘中估算）`,
-        act:L.buy_next?`明天买 ${L.buy_amt} 元（已攒 ${L.owed} 元）`:`${L.tier} · 先攒着（已攒 ${L.owed} 元，等红利低波100 连跌 2 天一起买；${L.date} 盘中估算）`};}
+        act:L.buy_next?`${L.next_label||"下个交易日"}买 ${L.buy_amt} 元（已攒 ${L.owed} 元）`:`${L.tier} · 先攒着（已攒 ${L.owed} 元，等红利低波100 连跌 2 天一起买；${L.date} 盘中估算）`};}
     const W={"创业板轮动":1,"科创板轮动":1,"红利打分":1,"A500 / 沪深300":1,"黄金":1,"纳指100":0,"债基":0};   // 只用来排顺序；纳指、债基不占比例
     const dates=new Set();
     $("o_rows").innerHTML=Object.keys(W).filter(n=>st[n]).map(n=>{const v=st[n];dates.add(v.date);
       const parts=v.act.split("；"),main=parts[0].replace(/^本周定投款/,"").replace(/^买红利低波100（(.+)）$/,"$1"),rest=/轮动/.test(n)?"":parts.slice(1).join("；");
       return `<a href="#${v.tab}"><div class="n">${n}</div><div class="a"><span class="lv ${OCLS(v.state)}">${v.state.split("|")[0]}</span>${main}${rest?`<small>${rest}</small>`:""}</div><span class="chev">›</span></a>`}).join("");
-    $("o_note").textContent=`和周报邮件一致（周四收盘后发，周五 15:00 前下单）。点一行看原因和阈值。数据日期 ${[...dates].sort().pop()||"—"}。`;
+    $("o_note").textContent=`每周按周四收盘确认，具体安排以周报为准。点一行看原因和阈值。数据日期 ${[...dates].sort().pop()||"—"}。`;
   }).catch(e=>{$("o_rows").innerHTML=`<div class="note">读取失败，请稍后刷新（${e.message}）</div>`});
   renderTemp($("o_temp"),true);loadPlan();loadKeyInd();loadVerdict();
   getJ("health.json").then(h=>{if(h&&h.updated)$("o_data").textContent=h.updated.slice(5).replace("-","月").replace(" ","日 ")});
@@ -1807,6 +1824,7 @@ function loadOverview(){
 }
 // ---------------- 每个页签最上面："现在怎么做"一张卡（和总览、周报同一份 state.json），下面才是分析和指标
 const TOPMAP={rotation:"创业板轮动",kc:"科创板轮动",dividend:"红利打分",broad:"A500 / 沪深300",gold:"黄金",bond:"债基",ndx:"纳指100"};
+let TOPPLAN;
 let TOPST=null,TOPVD=null,TOPT=null,TOPOV=null,TOPDJ=null;
 function renderTop(k){
   const box=$("topCard");if(!box)return;
@@ -1824,14 +1842,14 @@ function renderTop(k){
       box.hidden=false;return}
     const n=TOPMAP[k],v=TOPST&&TOPST[n];if(!v){box.hidden=true;return}
     const parts=v.act.split("；"),main=parts[0].replace(/^本周定投款/,"").replace(/（只作提醒.*$/,""),rest=/轮动/.test(n)?"":parts.slice(1).join("；");
-    box.innerHTML=`<div class="label">现在怎么做 · ${v.date}${/轮动|A500|黄金|债基|纳指/.test(n)?" · 周五 15:00 前下单":""}</div>
+    box.innerHTML=`<div class="label">${/轮动|A500|黄金/.test(n)&&weekNotice(TOPPLAN)?"本周参考":"现在怎么做"} · ${v.date}${/轮动|A500|黄金/.test(n)?" · "+(weekNotice(TOPPLAN)||"按周四收盘确认，周五 15:00 前下单"):""}</div>
       <div class="tc-main">${main}${n==="黄金"?' <small class="note">（暂不给建议，只看位置）</small>':""}</div>
       <div><span class="lv ${OCLS(v.state)}">${v.state.split("|")[0]}</span> <span class="note" style="margin:0">${v.now}</span></div>
       ${rest?`<div class="note" style="margin:6px 0 0">${rest}</div>`:""}${sig}
-      <div class="note" style="margin:6px 0 0">下面是原因、指标和回测。<a href="#overview">本周下单清单在总览 ›</a></div>`;
+      <div class="note" style="margin:6px 0 0">下面是原因、指标和回测。<a href="#overview">查看本周安排 ›</a></div>`;
     box.hidden=false};
   if(TOPST&&TOPT)return go();
-  Promise.all([getJ("state.json"),getJ("verdict.json"),getJ("temp.json"),getJ("overall.json"),getJ("divjudge.json")]).then(([s,v,tt,o,dj])=>{TOPST=s;TOPVD=v;TOPT=tt;TOPOV=o;TOPDJ=dj;go()});
+  Promise.all([getJ("state.json"),getJ("verdict.json"),getJ("temp.json"),getJ("overall.json"),getJ("divjudge.json"),getJ("plan.json")]).then(([s,v,tt,o,dj,pl])=>{TOPPLAN=pl;TOPST=s;TOPVD=v;TOPT=tt;TOPOV=o;TOPDJ=dj;go()});
 }
 // ---------------- 市场温度：五档区间 + 方向（data/temp.json，scripts/temp.py 计算）
 // 取数据；连不上网时 sw.js 会给缓存的旧数据并打上 X-From-Cache，这里在页面顶部提示
@@ -2470,13 +2488,13 @@ function renderDiv(d){
   {const B=d.backtest||{};if(B.score)$("dBtS").textContent=pc(B.score.xirr,2);if(B.daily)$("dBtD").textContent=pc(B.daily.xirr,2)}
   const ES=L.eff??L.score,t=tierOf(ES);
   const a=$("dAction");a.className="action tierpill "+t[4];
-  a.textContent=t[2]+" · "+(L.amount>0?L.amount+" 元/天":L.sell_next?`${L.next_label||"明天"}卖出 ${Math.round(L.sell_next*100)}%`:ES<=6?"这条线已卖过，先不动":"暂停定投");
+  a.textContent=t[2]+" · "+(L.amount>0?L.amount+" 元/天":L.sell_next?`${L.next_label||"下个交易日"}卖出 ${Math.round(L.sell_next*100)}%`:ES<=6?"这条线已卖过，先不动":"暂停定投");
   if(L.pending)a.title="";
   $("dGap").textContent=L.score<10?`距正常线还差 ${(10-L.score).toFixed(1)} 分（10 分恢复 200 元/天）`
     :`高于正常线 ${(L.score-10).toFixed(1)} 分`;
   if(L.pending)$("dGap").textContent=`评分 ${L.score.toFixed(2)} 已到“${tierOf(L.score)[2]}”档，但换档要连续 2 天，今天先按“${t[2]}”` ;
   if(L.owed!=null){const B=$("dBatch");
-    B.textContent=L.sell_next?`到减仓线 → ${L.next_label||"明天"}卖出红利仓位的 ${Math.round(L.sell_next*100)}%`:L.buy_next&&L.buy_amt?`红利低波100 已连跌 2 天 → ${L.next_label||"明天"}下单 ${L.buy_amt} 元（攒着的一起买）`
+    B.textContent=L.sell_next?`到减仓线 → ${L.next_label||"下个交易日"}卖出红利仓位的 ${Math.round(L.sell_next*100)}%`:L.buy_next&&L.buy_amt?`红利低波100 已连跌 2 天 → ${L.next_label||"下个交易日"}下单 ${L.buy_amt} 元（攒着的一起买）`
       :L.owed>0?`先攒着：已攒 ${L.owed} 元，等红利低波100 连跌 2 天再一起买`
       :L.amount>0?`从今天开始攒，等红利低波100 连跌 2 天再一起买`:"";
     B.style.color=L.buy_next&&L.buy_amt?"var(--grow)":"inherit"}

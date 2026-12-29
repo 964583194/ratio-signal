@@ -13,6 +13,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 import sources as S
+import freshness as F
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, "data", "raw", "div_etf.json")
@@ -69,8 +70,8 @@ def szse_now():
         past = []
     if past:
         return max(past), {str(r["证券代码"]).zfill(6): (str(r["证券简称"]), float(str(r["当前规模(份)"]).replace(",", ""))) for _, r in df.iterrows()}
-    d = dt.date.today() - dt.timedelta(days=1)
-    while d.weekday() >= 5:
+    d = dt.date.fromisoformat(today) - dt.timedelta(days=1)
+    while not F.is_session(d):
         d -= dt.timedelta(days=1)
     return d.isoformat(), {str(r["证券代码"]).zfill(6): (str(r["证券简称"]), float(str(r["当前规模(份)"]).replace(",", ""))) for _, r in df.iterrows()}
 

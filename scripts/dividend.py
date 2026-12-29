@@ -410,7 +410,9 @@ def run(cyb_raw, key="hl100", out=None, iname="红利低波100"):
     nxt = len(bt_px) >= 3 and all(bt_px[-j] < bt_px[-j - 1] for j in range(1, DOWN + 1))
     owed_now = ledger[-1][1] + BASE * tier(eff[-1])[0]     # 下个交易日下单要买的：攒着的 + 下个交易日自己的（按今天收盘的评分）
     nd = dt.date.fromisoformat(rows[-1]["date"])
-    next_label = "下周一" if nd.weekday() >= 4 else "明天"     # 数据是周五的：下一个交易日是周一（节假日另算）
+    import freshness as F
+    next_day = F.session_on_or_after(nd + dt.timedelta(days=1))
+    next_label = f"{next_day.month}月{next_day.day}日"
 
     last = rows[-1]
     mult, name = tier(eff[-1])
@@ -421,7 +423,6 @@ def run(cyb_raw, key="hl100", out=None, iname="红利低波100"):
     cyb_dates = [d for d in ck if d >= dates[0]]
     cyb_close = [cyb_raw[d] for d in cyb_dates]
     r1 = lambda x: round(x, 1)  # noqa: E731
-    import freshness as F
     data = {
         "input_dates": F.input_dates(os.path.join(ROOT, "data"), (key, key+"_pe", key+"_tr", "cn10y", "cyb50"), last["date"]),
         "updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),

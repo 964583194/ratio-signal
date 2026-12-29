@@ -61,7 +61,12 @@ class FormalFreshness(unittest.TestCase):
         for file,keys in F.RULE_INPUTS.values():
             dates={k:DAY for k in keys}
             dates["dividend_signal"]=DAY
-            (root/file).write_text(json.dumps({"latest":{"date":DAY},"input_dates":dates}))
+            data = {"latest":{"date":DAY},"input_dates":dates}
+            if file == "dividend.json":
+                data["latest"]["score"] = 7.22
+            elif file in ("ratio.json", "kc.json"):
+                data["plan"] = {"score": 7.22}
+            (root/file).write_text(json.dumps(data))
         for file in ("hs300.json","overall.json","temp.json","topsig.json"):
             (root/file).write_text(json.dumps({"latest":{"date":DAY},"input_dates":{k:DAY for k in ("hs300","pe300","cn10y")}}))
     def test_raw_and_artifact_provenance_both_required(self):

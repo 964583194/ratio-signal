@@ -36,7 +36,7 @@ def plain(r):
     if n.startswith("破净率"):
         return "很多股票跌破净资产，到了历史少见的便宜，轮动更便宜时可以加码" if has("见底") else "还没便宜到见底标准，不加码"
     if n == "红利评分":
-        return ("红利偏贵，只少买一点（0.3 倍）" if has("少买 0.3") else "红利偏贵，明天要卖一部分" if has("减仓") else
+        return ("红利偏贵，只少买一点（0.3 倍）" if has("少买 0.3") else "红利偏贵，下个交易日按信号减仓" if has("减仓") else
                 f"红利{s}档：每天攒钱，红利低波连跌两天后一起买")
     if n.startswith("A500"):
         return f"宽基{s.replace(' · ', '，每周买 ')}" if "倍" in s else f"宽基{s}"
@@ -91,7 +91,7 @@ def run():
     if D:
         L = D["latest"]
         ow = L.get("owed") or 0
-        st = f"{L.get('next_label', '明天')}下单 {L['buy_amt']} 元" if L.get("buy_next") and L.get("buy_amt") else (f"已攒 {ow} 元" if ow else "")
+        st = f"{L.get('next_label', '下个交易日')}下单 {L['buy_amt']} 元" if L.get("buy_next") and L.get("buy_amt") else (f"已攒 {ow} 元" if ow else "")
         rule.append(row("红利评分", f"{L['score']:.2f}", L["tier"], "g1" if L["amount"] else "c0",
                         ("攒着一起买：" + st + "，" if st else "攒着一起买，") + "连跌 2 天后一起下单", "dividend", L["date"]))
     if A:

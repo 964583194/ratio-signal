@@ -197,7 +197,7 @@ def fetch(Z):
         saved = 0
         for r in rows:
             nm = r.get("SEC_NAME") or ""
-            if group_of(nm, r["SEC_CODE"]) and r.get("TOT_VOL"):
+            if r.get("STAT_DATE", d) == d and group_of(nm, r["SEC_CODE"]) and r.get("TOT_VOL"):
                 names[r["SEC_CODE"]] = nm
                 sh.setdefault(r["SEC_CODE"], {})[d] = float(r["TOT_VOL"]) * 1e4
                 saved += 1

@@ -45,7 +45,7 @@ def repair(z, codes, days, sse, szse, limit=8):
                         break
                     for row in rows:
                         c = str(row['SEC_CODE'])
-                        if c.startswith('5') and c in gaps[d]:
+                        if c.startswith('5') and c in gaps[d] and row.get('STAT_DATE', d) == d:
                             add(c, d, float(row['TOT_VOL'])*1e4)
                 else:
                     ds = [d for d in gaps if d.startswith(item)]
@@ -62,7 +62,9 @@ def needs_retry(path, day):
     try:
         r = json.loads(Path(path).read_text(encoding='utf8'))
         return (not r.get('groups') or r['dates'][-1] != day or bool(r.get('excluded'))
-                or bool(r.get('themeMissing')) or 'themes' not in r)
+                or bool(r.get('themeMissing')) or 'themes' not in r
+                or (len(r['dates']) >= 25 and (r.get('volumeMissing') != 0 or any('volumeDays' not in g
+                    for g in [*r['groups'].values(), *r['themes'].values()]))))
     except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
         return True
 

@@ -198,18 +198,23 @@ def tx_mkt_amount(since=None):
     """沪深两市成交额（亿元），腾讯行情快照：只有当天，东方财富断连时顶上，
     缺口等东方财富恢复后增量补齐（和 em_cap300 同样是只有当天）。"""
     txt = http("https://qt.gtimg.cn/q=sh000001,sz399001", "https://gu.qq.com/")
-    out, total, day = {}, 0.0, None
+    amounts = {}
     for line in txt.split(";"):
         if "~" not in line:
             continue
+        symbol = line.strip().split("=", 1)[0]
+        if symbol not in ("v_sh000001", "v_sz399001") or symbol in amounts:
+            raise ValueError("两市成交额代码异常")
         f = line.split('"')[1].split("~")
-        total += float(f[37]) / 1e4        # 成交额（万元）→ 亿元
-        day = f[30][:8]
-    if day and total > 0:
-        out[f"{day[:4]}-{day[4:6]}-{day[6:8]}"] = round(total, 2)
-    if not out:
-        raise RuntimeError("没有取到")
-    return out
+        stamp = dt.datetime.strptime(f[30][:14], "%Y%m%d%H%M%S")
+        amount = float(f[37]) / 1e4  # 万元 → 亿元
+        if (f[2] != symbol[-6:] or stamp.time() < dt.time(15) or
+                not math.isfinite(amount) or amount <= 0):
+            raise ValueError("两市收盘成交额未确认")
+        amounts[symbol] = (stamp.date(), amount)
+    if len(amounts) != 2 or len({d for d, _ in amounts.values()}) != 1:
+        raise ValueError("沪深成交额缺失或日期不同")
+    return {amounts["v_sh000001"][0].isoformat(): round(sum(v for _, v in amounts.values()), 2)}
 
 
 _MARGIN = {}
@@ -275,7 +280,7 @@ def _wdays(since, back=12):
     d0 = dt.date.fromisoformat(since) if since else dt.date.today() - dt.timedelta(days=back)
     out, d = [], d0
     while d <= dt.date.today():
-        if d.weekday() < 5:
+        if F.is_session(d):
             out.append(d.isoformat())
         d += dt.timedelta(days=1)
     return out
@@ -342,8 +347,8 @@ def szse_shares_now(code, since):
     x = df[df["证券代码"].astype(str).str.zfill(6) == code]
     v = float(str(x["当前规模(份)"].iloc[0]).replace(",", ""))
     # “当前规模”是上一个交易日的份额（2026-11-10 下载的值和 11-09 的日频数据完全相同）
-    d = dt.date.today() - dt.timedelta(days=1)
-    while d.weekday() >= 5:
+    d = F.beijing_now().date() - dt.timedelta(days=1)
+    while not F.is_session(d):
         d -= dt.timedelta(days=1)
     return {d.isoformat(): v}
 
@@ -602,8 +607,8 @@ def em_pb_snapshot(since):
                 below += 0 < p < 1
     if n < 3000:
         raise RuntimeError(f"只有 {n} 只股票有市净率")
-    d = dt.date.today()
-    while d.weekday() >= 5:
+    d = F.beijing_now().date()
+    while not F.is_session(d):
         d -= dt.timedelta(days=1)
     return {d.isoformat(): below / n}
 
@@ -644,15 +649,18 @@ def sge_ag(since):
 
 def em_cap300(since):
     """沪深300 流通市值（元，东方财富，只有当天）"""
-    out = {}
     for sec in ("1.000300", "90.BK0500"):
         try:
-            j = jget(f"https://push2.eastmoney.com/api/qt/stock/get?secid={sec}&fields=f117,f124", "https://quote.eastmoney.com/")
-            v, ts = j["data"]["f117"], j["data"].get("f124")
-            if v:
-                d = dt.datetime.utcfromtimestamp(ts + 8 * 3600).date() if ts else dt.date.today()
-                out[d.isoformat()] = float(v)
-                return out
+            j = jget(f"https://push2.eastmoney.com/api/qt/stock/get?secid={sec}&fields=f57,f117,f124,f86", "https://quote.eastmoney.com/")
+            q = j["data"]
+            ts = q.get("f86") or q.get("f124")
+            if not ts or q.get("f57") != sec.split(".")[1]:
+                continue
+            stamp = dt.datetime.fromtimestamp(ts, dt.timezone(dt.timedelta(hours=8)))
+            v = float(q["f117"])
+            if (stamp.time() >= dt.time(15) and F.is_session(stamp.date())
+                    and math.isfinite(v) and v > 0):
+                return {stamp.date().isoformat(): v}
         except Exception:  # noqa: BLE001
             continue
     raise RuntimeError("没有取到")
@@ -1024,8 +1032,25 @@ def _get_series(key, min_days=None):
     lagcheck = key in F.CN_DAILY and len(cands) > 1
     now = F.beijing_now()
     want = F.last_market(os.path.join(ROOT, "data"), now)
-    if key in F.ANCHORS and now.weekday() < 5 and now.time() >= dt.time(15, 10):
-        want = max(want, now.date().isoformat())
+    today = now.date().isoformat()
+    closed = F.is_session(now.date()) and now.time() >= dt.time(15, 10)
+    if key in F.ANCHORS | F.CLOSE_AUX and closed:
+        want = max(want, today)
+    # 旧缓存可能含有今天的盘中快照。只对这三项以此前的交易日核价，
+    # 允许核验后的当日收盘覆盖快照，备用源仍不能覆盖历史。
+    compare = cache
+    if key in F.CLOSE_AUX and today in cache:
+        compare = {d: v for d, v in cache.items() if d < today}
+        if not closed:
+            cache = compare
+
+    def merge(label, new):
+        if label == cands[0][0]:
+            return {**cache, **new}
+        merged = {**new, **cache}
+        if key in F.CLOSE_AUX and closed and today in new:
+            merged[today] = new[today]
+        return merged
     best = None
     for k, (label, fn) in enumerate(cands):
         try:
@@ -1033,13 +1058,13 @@ def _get_series(key, min_days=None):
         except Exception as e:  # noqa: BLE001
             tried.append(f"{label}：{type(e).__name__} {str(e)[:60]}")
             continue
-        if key in F.CN_CLOSE and now.time() < dt.time(15, 10):
-            new = {d: v for d, v in new.items() if d < now.date().isoformat()}
-        why = _check(key, new, cache, incremental)
+        if key in F.CN_CLOSE and not closed:
+            new = {d: v for d, v in new.items() if d < today}
+        why = _check(key, new, compare, incremental)
         if why:
             tried.append(f"{label}：{why}")
             continue
-        if lagcheck and want and max(max(new), max(cache, default="")) < want:
+        if lagcheck and want and max(max(new), max(compare, default="")) < want:
             if best is None or max(new) > max(best[1]):
                 best = (label, new)
             tried.append(f"{label}：最新只到 {max(new)}")
@@ -1047,7 +1072,7 @@ def _get_series(key, min_days=None):
                 continue
         if best and max(best[1]) >= max(new):
             label, new = best
-        merged = {**cache, **new} if label == cands[0][0] else {**new, **cache}
+        merged = merge(label, new)
         if len(merged) < need:
             tried.append(f"{label}：合并后只有 {len(merged)} 天")
             continue
@@ -1062,7 +1087,7 @@ def _get_series(key, min_days=None):
         return _MEMO[key]
     if best:          # 备用源都失败，用主源（虽然落后一点）
         label, new = best
-        merged = {**cache, **new} if label == cands[0][0] else {**new, **cache}
+        merged = merge(label, new)
         if merged != cache:
             save_cache(key, merged)
         HEALTH[key] = {"name": name, "source": label, "mode": "增量" if incremental else "全量",

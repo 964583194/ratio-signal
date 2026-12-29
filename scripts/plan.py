@@ -12,7 +12,7 @@
 卖出（卖出的钱都转红利）：
   趋势确认：信号值过某档卖出线后，跌破信号 20 日均线时才卖这一档（1/3、再一半、全部）。
   （2026-11-29 起去掉"赚 50% / 100% 止盈"：按自己的成本卖，和市场位置无关，回测卖得太早——创业板 23.2% → 29.1%、科创 17.0% → 22.6%，回撤不变。）
-  红利打分联动：信号值在中位数以上且红利打分 ≥14（红利很便宜）时，卖 1/4 成长端。
+  红利打分仅供参考，不触发轮动交易。
   每段行情每条只触发一次，信号值回到中位数以下重新计数。
 极低值（且已见底）：跌破翻倍线先把红利仓位的 1/3 转入成长端，之后每再跌 5% 转一批，共 3 批；
   上一批之后 4 周没有更低，就把剩下的全部转入。
@@ -146,7 +146,7 @@ def simulate(dates, g, hl, r, th, ma20, score, i0, div_g, g_name, hot, gm):
             trades.append([d.isoformat(), why, -round(s)])
 
         if x < T["mid"]:
-            ep -= {"s1", "s2", "s3", "as1", "as2", "as3", "tp1", "tp2", "dv"}
+            ep -= {"s1", "s2", "s3", "as1", "as2", "as3", "tp1", "tp2"}
         # 每周最后一个交易日（一般是周五）买：场外基金周五 15:00 前下单，按周五净值成交
         new_week = (dates[i + 1].isocalendar()[:2] != d.isocalendar()[:2]) if i + 1 < len(dates) else d.weekday() >= 4
         h_ = hot(dates[i - 1].isoformat())
@@ -191,11 +191,6 @@ def simulate(dates, g, hl, r, th, ma20, score, i0, div_g, g_name, hot, gm):
             if "a" + k in ep and k not in ep and x < ma20[i - 1]:
                 sell(f, "卖出档" + k[1] + "：" + txt)
                 ep.add(k)
-        if x > T["mid"] and cost > 1:
-            sc = score.get(dates[i - 1].isoformat())
-            if sc is not None and sc >= DIV_SCORE and "dv" not in ep:
-                sell(0.25, "红利打分联动：卖 1/4")
-                ep.add("dv")
         if new_week:
             weeks.append([d.isoformat(), round(x, 4), z, "；".join(acts)])
         elif acts and weeks:
@@ -222,7 +217,7 @@ def latest_plan(dates, r, th, ma20, score, state, g_name, hot_now, bear_now, g_m
     z = zone_of(below)
     ep = set(state["ep"])
     if x < T["mid"]:
-        ep -= {"s1", "s2", "s3", "as1", "as2", "as3", "tp1", "tp2", "dv"}
+        ep -= {"s1", "s2", "s3", "as1", "as2", "as3", "tp1", "tp2"}
     acts, warn = [], []
     if z == "pause":
         acts.append(f"本周定投款买红利低波100（暂停买{g_name}）")
@@ -248,8 +243,6 @@ def latest_plan(dates, r, th, ma20, score, state, g_name, hot_now, bear_now, g_m
             else:
                 warn.append(f"已过第{k[1]}档卖出线 {T[k]}，等信号值跌破 20 日均线 {ma20[-1]:.4f} 再卖")
     sc = score.get(dates[-1].isoformat()) if score else None
-    if x > T["mid"] and sc is not None and sc >= DIV_SCORE and "dv" not in ep:
-        sell_now.append(f"红利打分 {sc:.1f}（很便宜），卖 1/4 {g_name}转红利")
     bk = state["batch"]
     batch = None
     if 0 < bk < 3:
@@ -260,9 +253,11 @@ def latest_plan(dates, r, th, ma20, score, state, g_name, hot_now, bear_now, g_m
     elif x < T["dbl"]:
         batch = f"跌破翻倍线 {below['dbl']} 天，连续 3 天后开始分批把红利转入{g_name}"
     code = "sell" if sell_now else ("armed" if warn else z)
+    if x > T["mid"] and sc is not None and sc >= DIV_SCORE:
+        warn.append(f"红利评分 {sc:.2f} 分，处于较便宜区间（仅供参考）")
     if z == "pause" and below["mid"] > 0:
         warn.append(f"已在中位数 {T['mid']} 以下 {below['mid']} 天，连续 3 天后开始每周买{g_name}")
     return {"zone": code, "zone_name": "卖出" if sell_now else ("卖出预警" if code == "armed" else ZONE_NAME[z]),
             "buy_zone": z, "actions": sell_now + ([batch] if batch else []) + acts, "warn": warn,
             "ma20": round(ma20[-1], 4), "score": sc, "below": below,
-            "sold": [k for k in ("s1", "s2", "s3", "tp1", "tp2", "dv") if k in ep]}
+            "sold": [k for k in ("s1", "s2", "s3", "tp1", "tp2") if k in ep]}

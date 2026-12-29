@@ -129,11 +129,11 @@ def dividend(d):
     buy = bool(L.get("buy_next") and L.get("buy_amt"))
     sl = L.get("sell_next", 1 if es <= 6 else 0)     # 旧数据没有 sell_next 时按原来的判断
     if sl:
-        act = f"评分到减仓线，{L.get('next_label', '明天')}卖出红利仓位的 {sl:.0%}" if sl != 1 else f"{L['tier']} · 分批卖出"
+        act = f"评分到减仓线，{L.get('next_label', '下个交易日')}卖出红利仓位的 {sl:.0%}" if sl != 1 else f"{L['tier']} · 分批卖出"
     elif es <= 6:
         act = f"{L['tier']} · 这条线已经卖过，先不动"
     elif buy:
-        act = f"红利低波100 已连跌 2 天，{L.get('next_label', '明天')}下单 {L['buy_amt']} 元（攒着的一起买）"
+        act = f"红利低波100 已连跌 2 天，{L.get('next_label', '下个交易日')}下单 {L['buy_amt']} 元（攒着的一起买）"
     elif L["amount"]:
         ow = L.get("owed", 0)
         act = f"{L['tier']} · 先攒着（" + (f"已攒 {ow} 元，" if ow else "") + "等红利低波100 连跌 2 天一起买）"
@@ -351,12 +351,12 @@ def swing_x(d, asset):
     tag = {"有参考": "回测证据：有参考（独立行情只有 4~6 段）", "偏弱": "回测证据：偏弱（次数少）"}.get(a["ev"], "")
     now = f"{asset} {a['price']:g}，比近一年高点 {a['dd']:g}%，触发价 {a['trig']:g}" + (f"（还要再跌 {a['need']:g}%）" if a["need"] > 0 else "（已在线下）")
     if a["pending"] == "买":
-        act = (f"{asset}跌到低点区（比近一年高点跌 ≥{a['sig']:g}% 且在年线下方）：想参与，明天收盘前拿一笔单独的钱买、不动定投，"
+        act = (f"{asset}跌到低点区（比近一年高点跌 ≥{a['sig']:g}% 且在年线下方）：想参与，下个交易日收盘前拿一笔单独的钱买、不动定投，"
                f"涨回约 {round((a['trig'] + a['hi']) / 2, 2):g}（触发价和一年高点的中间）或满 250 个交易日再卖。{past}，买了之后还可能再浮亏，只用能接受的钱。{tag}【实验，只提醒，不改下单】")
         return "买点", now, act, "bond"
     if a["pending"] == "卖":
         o = a.get("open") or {}
-        act = (f"{asset}这笔波段到卖点，{a['status']}：按规则明天收盘卖。按规则的虚拟单 {o.get('buy', '')} 买入 {o.get('buy_px', '')}，现在 {o.get('ret', 0):+.1f}%。"
+        act = (f"{asset}这笔波段到卖点，{a['status']}：按规则下个交易日收盘卖。按规则的虚拟单 {o.get('buy', '')} 买入 {o.get('buy_px', '')}，现在 {o.get('ret', 0):+.1f}%。"
                "【实验，只提醒，这是按规则算的虚拟单，不是你的持仓】")
         return "该卖", now, act, "bond"
     if a.get("open"):
@@ -564,7 +564,7 @@ OPS = list(WEIGHTS) + ["纳指100", "债基"]          # 要操作的（定投�
 
 
 def build_plan(cur, readiness=None):
-    """每周下单清单（每 1000 元）：按组合比例和各板块本周信号。没买的钱放红利低波100；红利打分空仓的钱存着。"""
+    """按组合比例和本周信号生成清单。红利打分未用款放债基，其他板块按各自规则。"""
     ready = readiness if readiness is not None else F.readiness(DATA)
     base, rows = 1000, []
     for name, f, g in (("创业板轮动", "ratio.json", "创业板50"), ("科创板轮动", "kc.json", "科创50")):
@@ -622,6 +622,7 @@ def build_plan(cur, readiness=None):
     for r in rows:
         r["amt"] = round(r["amt"])
     data = {"date": ready["date"], "updated": TODAY, "target": ready["target"],
+            "week": F.weekly_window(F.beijing_now().date()),
             "ready": ready["ready"], "readiness": ready["items"],
             "pending": F.missing_text(ready),
             "base": base, "rows": rows, "side": side,
@@ -663,13 +664,15 @@ def group_of(n, b, cur, report):
     return "提醒"
 
 
-def change_lines(changes, cur, prev, report=False):
+def change_lines(changes, cur, prev, report=False, reference=False):
     """按“今天就做 / 周五再定（周报里叫本周下单）/ 提醒 / 数据源”分组的变化说明"""
     mf = load("myfunds.json") or {"funds": []}
     names = {f["code"]: short(f["name"]) for f in mf["funds"]}
-    groups = {"今天就做": [], "本周下单": [], "周五再定": [], "提醒": [], "数据源": []}
+    groups = {"今天就做": [], "本周下单": [], "周五再定": [], "本周参考": [], "提醒": [], "数据源": []}
     for n, a, b in changes:
         g = group_of(n, b, cur, report)
+        if reference and g in ("周五再定", "本周下单"):
+            g = "本周参考"
         link = f"{PAGE}{cur[n]['tab']}" if ".html" in cur[n]["tab"] else f"{PAGE}?go={cur[n]['tab']}"
         if n == "我的基金":
             pa, pb = [dict(x.split(":") for x in st.split("|")) for st in (a, b)]
@@ -743,12 +746,13 @@ def headline():
 
 def weekly_report_gate(bj, ready, record, force=False):
     wk = "%d-W%02d" % bj.isocalendar()[:2]
-    thu = (bj.date() - dt.timedelta(days=bj.weekday() - 3)).isoformat()
+    thu = F.weekly_window(bj.date())["thursday"]
     same = record.get("week") == wk
     already = same and record.get("confirmed") is True and record.get("signal_date") == thu
     window = bj.weekday() == 3 and bj.hour >= 17 or bj.weekday() == 4
     # Do not use Friday's close or a stale Wednesday in a Thursday report.
-    eligible = bool((window or force) and not already and ready["ready"] and ready["target"] == thu)
+    eligible = bool((window or force) and not already and ready["ready"] and ready["target"] == thu
+                    and F.is_session(dt.date.fromisoformat(thu)))
     return wk, thu, eligible, bool(same and not already)
 
 
@@ -773,7 +777,8 @@ def main():
                                                         force=os.environ.get("REPORT") == "1")
     RJ = os.path.join(DATA, "report.json")
     report = eligible and not first
-    late = report and bj.weekday() == 4 and bj.hour >= 15
+    late = report and (bj.weekday() > 4 or bj.weekday() == 4 and bj.hour >= 15)
+    holiday = P["week"]["notice"]
     if not ready["ready"]:
         print("正式信号待确认：" + F.missing_text(ready))
     if not report:   # 平时只为"要做的事"发邮件：红利只在下单 / 减仓时；急买只在开始时（结束、攒着↔暂停这种不发）
@@ -791,21 +796,27 @@ def main():
                    and not (n == "轮动阈值重算预告" and b == "无")
                    and not (n == "红利便宜灯（实验）" and b not in ("亮 3 个", "亮 4 个以上", "一个没亮"))
                    and not (n == "红利综合判断（实验）" and not (b in ("跌透转头", "很便宜", "偏弱") or b.startswith(("突发大额 + 国家队", "大额流出", "红利流出 + 国家队买大盘", "大盘资金躲进红利"))))]
-    G = change_lines(changes, cur, prev, report) if changes else {}
+    G = change_lines(changes, cur, prev, report, reference=bool(holiday or late)) if changes else {}
     chg = "\n\n".join(f"**{k}**\n\n" + "\n".join(v) for k, v in G.items() if v)
     dues = "\n\n".join(f"### {r['title']}\n\n{r['body']}" for r in due)
 
     if first:
-        post(f"【提醒已开启】{TODAY} 信号看板", "以后信号有变化时会发这样的邮件，每周五早上还会发一封周报。下面是当前状态：\n\n"
+        post(f"【提醒已开启】{TODAY} 信号看板", "以后信号有变化时会发这样的邮件，每周收盘信号确认后还会发一封周报。下面是当前状态：\n\n"
              + table(cur), "【提醒已开启】")
     elif report:
-        body = ("**今天（周五）15:00 前下单**：场外基金 15:00 前买按当天净值成交。按周四收盘的信号，周中的变化以这封为准。\n\n"
-                + headline() + "\n\n### 本周下单清单（每 1000 元）\n\n" + plan_md(P)
+        if holiday or late:
+            when = "周五休市，清单仅供参考" if holiday else "本周下单时段已过"
+            intro = holiday or "请先核对平台扣款记录，避免重复下单。"
+            heading = "本周参考比例"
+        else:
+            when = ("明天" if bj.weekday() == 3 else "今天") + "（周五）15:00 前下单"
+            intro = "按周四收盘的信号，以平台实际受理时间为准。"
+            heading = "本周下单清单"
+        body = (f"**{when}**\n\n{intro}\n\n"
+                + headline() + f"\n\n### {heading}（每 1000 元）\n\n" + plan_md(P)
                 + (f"\n\n### 这周有变化的\n\n{chg}" if chg else "") + (f"\n\n## 到期复盘\n\n{dues}" if dues else "")
                 + "\n\n### 各板块现在\n\n" + table(cur)
-                + "\n\n轮动、A500 / 沪深300、黄金每周五买一次；红利打分先攒着，红利低波100 连跌 2 天后一起买；卖出信号出现时当天另发邮件。没买完的钱都放红利低波100。")
-        when = "明天（周五）15:00 前下单" if bj.weekday() == 3 else "今天 15:00 前下单" if not late else "今天已过 15:00，下周一 15:00 前补买"
-        body = body.replace("**今天（周五）15:00 前下单**", f"**{when}**", 1)
+                + "\n\n红利打分按日记录，未用款放债基，红利低波100 连跌 2 天后按信号处理。其他板块的资金去向见清单。")
         if correction:
             body = "**更正：此前本周周报发出时正式收盘数据尚未齐全，请以本封为准。**\n\n" + body
         post(f"【{'更正周报' if correction else '周报'}】{TODAY} {when}" + ("（含变化）" if chg else "") + ("（含到期复盘）" if due else ""), body, "【周报】")
@@ -814,14 +825,14 @@ def main():
                        "confirmed": True}, fh)
     elif changes or due:
         tt = []
-        for k, lab in (("今天就做", "今天就做"), ("周五再定", "周五再定"), ("提醒", "提醒"), ("数据源", "数据源")):
+        for k, lab in (("今天就做", "今天就做"), ("周五再定", "本周参考" if holiday else "周五再定"), ("提醒", "提醒"), ("数据源", "数据源")):
             ns = [n for n, _, b in changes if group_of(n, b, cur, False) == k]
             if ns:
                 tt.append(f"{lab}：" + "、".join(ns))
         if due:
             tt.append("到期复盘")
         body = (chg + (f"\n\n## 到期复盘\n\n{dues}" if dues else "")
-                + ("" if G.get("今天就做") else "\n\n今天没有要马上做的事，定投照常等下一封周报（周四收盘后发）。")).lstrip()
+                + ("\n\n" + holiday if holiday else "" if G.get("今天就做") else "\n\n今天没有要马上做的事，定投照常等下一封周报（周四收盘后发）。")).lstrip()
         warn = "⚠ " if any((n == "国家队场景（实验）" and SCN_LV.get(b) == "重点")
                            or (n == "红利综合判断（实验）" and str(b).startswith(("突发大额", "红利流出 + 国家队", "大盘资金躲进红利", "跌透转头", "很便宜")))
                            or (n == "宽基加大 / 暂停（实验）" and str(b).startswith(("快速加大", "暂停")))

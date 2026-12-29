@@ -84,7 +84,7 @@ def main():
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(d, fh, ensure_ascii=False, separators=(",", ":"))
     L = d["latest"]
-    print(f"盘中估算 {today} {d['live']['time']}：红利低波100 {p_hl}（{d['live']['chg']:+.2%}），评分 {L['score']}（{L['tier']}），明天下单：{L['buy_next']}")
+    print(f"盘中估算 {today} {d['live']['time']}：红利低波100 {p_hl}（{d['live']['chg']:+.2%}），评分 {L['score']}（{L['tier']}），下个交易日下单：{L['buy_next']}")
     return 0
 
 

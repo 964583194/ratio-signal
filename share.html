@@ -70,7 +70,7 @@ const TAGS="#指数定投 #红利低波 #基金定投 #理财日记 #长期投�
 function divInfo(d){
   // 图上只说买不买，不讲规则：今天的操作（前一晚就定了）+ 明天的操作
   const L=d.latest,S=d.series,p=S[S.length-2],c=L.close/p[2]-1,p5=S[Math.max(0,S.length-6)],c5=L.close/p5[2]-1;
-  const buy=S[S.length-1][4]||0,sell=S[S.length-1][6]||0,NX=L.next_label||"明天",fr=x=>Math.round(x*100)+"%";
+  const buy=S[S.length-1][4]||0,sell=S[S.length-1][6]||0,NX=L.next_label||"下个交易日",fr=x=>Math.round(x*100)+"%";
   const head=sell?`今天减仓 ${fr(sell)}`:buy>0?`今天买 ${buy} 元`:"今天不买";
   const next=L.sell_next?`减仓 ${fr(L.sell_next)}`:L.buy_next&&L.buy_amt?`买 ${L.buy_amt} 元`:"不买";
   return {L,S,c,c5,head,buy,sell,next,NX};
@@ -154,12 +154,12 @@ function weekHead(st){
   return pause===2?["成长暂停","钱放红利"]:buyG.length?[buyG.map(k=>k.replace("轮动","")).join("、"),"开始买"]:["按规则","照常定投"];
 }
 async function weekData(){
-  const [st,T,C,NT,OV,DJ,SF]=await Promise.all([J("state.json"),J("temp.json"),J("combo.json"),J("ntf.json"),J("overall.json"),J("divjudge.json"),J("secflow.json")]);
+  const [st,T,C,NT,OV,DJ,SF,P]=await Promise.all([J("state.json"),J("temp.json"),J("combo.json"),J("ntf.json"),J("overall.json"),J("divjudge.json"),J("secflow.json"),J("plan.json")]);
   const date=st["创业板轮动"]?.date||T.latest.date;
   const IX=[["cyb50","创业板50"],["kc50","科创50"],["hs300","沪深300"],["a500","中证A500"],["hl100","红利低波"],["gold","黄金"],["ndx","纳指100"]];
   const rows=await Promise.all(IX.map(async([f,n])=>{const s=(await CSV(f)).filter(x=>x[0]<=date);if(s.length<6)return null;   // 只算到周记那天，别混进下周的数
     const last=s[s.length-1],wk=WK(last[0]);let i=s.length-1;while(i>0&&WK(s[i-1][0])===wk)i--;const base=s[Math.max(0,i-1)];return {n,r:last[1]/base[1]-1,d:last[0]}}));
-  return {st,T,C,NT,OV,DJ,SF,ret:rows.filter(Boolean),date};
+  return {st,T,C,NT,OV,DJ,SF,notice:P?.week?.notice||(!P?.ready?"收盘数据待确认":""),ret:rows.filter(Boolean),date};
 }
 function w1(D){
   const {st,T,ret,date}=D,[h1,h2]=weekHead(st),L=T.latest;
@@ -178,7 +178,7 @@ const barRow=(x,m)=>{const w=Math.abs(x.r)/m*50,col=x.r>0?"var(--mark)":"var(--g
   return `<div class="b"><span>${x.n}</span><span class="t"><i style="left:${x.r>0?50:50-w}%;width:${w}%;background:${col}"></i><i style="left:50%;width:1px;background:var(--muted)"></i></span><span class="v" style="color:${col}">${sg(x.r)}</span></div>`};
 function w2(D){
   const {st,T,C,date}=D,L=T.latest,z=L.z,ZN=["底部","偏冷","正常","偏热","顶部"],cb=C&&C.latest,cl=cb&&(cb.level==="积极"?"g":cb.level==="谨慎"?"r":"c");
-  $("card").innerHTML=`<div class="band"><b>本周各板块怎么做</b><span>${date} 周五下单</span></div>
+  $("card").innerHTML=`<div class="band"><b>本周各板块怎么做</b><span>${date} ${D.notice?"本周参考":"按周报确认"}</span></div>
     <div class="box"><div class="lbl">市场温度</div><div class="zb">${ZN.map((n,i)=>`<div class="z${i}${i===z?" on":""}">${n}</div>`).join("")}</div>
       <div class="tipx">见底灯 <b>${L.bottom.count}/6</b> · 见顶灯 <b>${L.top.count}/7</b> · 方向${L.dir?.label||"—"}${cb?` · 综合 <span class="pill ${cl}" style="font-size:11px;padding:0 6px">${cb.level}</span>`:""}<br>→ <b>${L.action}</b></div></div>
     <div class="box" style="padding:3px 12px"><div class="plist">${NM.filter(([k])=>st[k]).map(([k,n])=>`<div class="it"><div class="n">${n}</div><div>${line(st,k)}</div></div>`).join("")}</div></div>
@@ -250,8 +250,8 @@ function wov(D){
   const rows=order.filter(n=>st[n]).map(n=>{const v=st[n],parts=v.act.split("；"),main=parts[0].replace(/^本周定投款/,"").replace(/^买红利低波100（(.+)）$/,"$1"),lv=v.state.split("|")[0];
     if(n==="A500 / 沪深300"&&OV&&OV.kj_pause)return `<div class="ovr"><b>A500/沪深300</b><div><span class="pill c">暂停</span> 过热，这周不买（钱买红利）</div></div>`;
     return `<div class="ovr"><b>${n.replace(" / ","/")}</b><div><span class="pill ${OC(lv)}">${lv}</span> ${main}${n==="红利打分"&&DJ?`<span class="lbl" style="font-size:12px"> · 便宜灯 ${DJ.n}/6</span>`:""}${n==="黄金"?`<span class="lbl" style="font-size:12px">（暂不给建议）</span>`:""}</div></div>`}).join("");
-  $("card").innerHTML=`<div class="band"><b>指数定投 · 本周这么做</b><span>${date} · 第 ${WK(date)} 周</span></div>
-    <div class="sub" style="font-size:13px;margin-top:2px">市场：<b style="color:var(--ink)">${T.latest.zone}</b> · 周四收盘后定，周五 15:00 前下单</div>
+  $("card").innerHTML=`<div class="band"><b>指数定投 · ${D.notice?"本周参考":"本周这么做"}</b><span>${date} · 第 ${WK(date)} 周</span></div>
+    <div class="sub" style="font-size:13px;margin-top:2px">市场：<b style="color:var(--ink)">${T.latest.zone}</b> · ${D.notice||"周四收盘后定，周五 15:00 前下单"}</div>
     <div class="box" style="padding:2px 12px">${rows}</div>
     ${FT}`;
 }
