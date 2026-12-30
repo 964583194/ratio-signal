@@ -25,12 +25,50 @@ def positive(x):
     return type(x) in (int, float) and math.isfinite(x) and x > 0
 
 
+def benchmark(folder):
+    """实际沪深300收盘系列。份额披露滞后或中途缺一天不能压缩交易日历。"""
+    import csv
+    import freshness as F
+    folder = Path(folder)
+    closes = {}
+    try:
+        legacy = json.loads((folder / "etf300.json").read_text(encoding="utf8"))
+        rows = legacy["series"]
+        days = [r[0] for r in rows]
+        if days != sorted(set(days)) or any(len(r)<5 or not positive(r[-1]) for r in rows):
+            raise ValueError("沪深300历史日期或收盘异常")
+        closes.update((r[0],r[-1]) for r in rows)
+    except FileNotFoundError:
+        pass
+    raw = folder / "raw" / "hs300.csv"
+    if raw.exists():
+        with raw.open(encoding="utf8") as f:
+            last = ""
+            for r in csv.reader(f):
+                if not r or not r[0][:1].isdigit():
+                    continue
+                if r[0] <= last or not positive(float(r[1])):
+                    raise ValueError("沪深300原始日期或收盘异常")
+                last = r[0]
+                closes[last] = float(r[1])
+    now = F.beijing_now()
+    day = now.date().isoformat()
+    prices = {d:closes[d] for d in sorted(closes) if F.valid_day("hs300",d)
+              and (d < day or (d == day and now.hour >= 15))}
+    if not prices:
+        raise ValueError("沪深300收盘数据缺失")
+    return prices
+
+
 def pending(z, codes, days):
     out = {}
     for c in sorted(set(codes)):
         nav = z['nav'].get(c, {})
+        shares = z['shares'].get(c, {})
+        first, last = min(shares, default=""), max(shares, default="")
         for d in days[-126:]:
-            if positive(nav.get(d)) and d not in z['shares'].get(c, {}):
+            # 两项都缺时只修复已有历史内部的洞，不向上市前追数据。
+            if (positive(nav.get(d)) or first < d < last) and not positive(shares.get(d)):
                 out.setdefault(d, set()).add(c)
     return out
 
@@ -40,7 +78,7 @@ def repair(z, codes, days, sse, szse, limit=8):
     count = 0
     def add(c, d, value):
         nonlocal count
-        if c in gaps.get(d, ()) and positive(value) and d not in z['shares'].get(c, {}):
+        if c in gaps.get(d, ()) and positive(value) and not positive(z['shares'].get(c, {}).get(d)):
             z['shares'].setdefault(c, {})[d] = value
             count += 1
     for prefix, size in [('5', limit), ('1', 1)]:
@@ -77,6 +115,8 @@ def needs_retry(path, day):
         r = json.loads(Path(path).read_text(encoding='utf8'))
         return (not r.get('groups') or r['dates'][-1] != day or bool(r.get('excluded'))
                 or bool(r.get('themeMissing')) or 'themes' not in r
+                or any(c not in r.get('watchPrices', {}) for rows in r.get('watch', {}).values() for _,c in rows)
+                or bool(r.get('volumeRepair')) or (len(r['dates']) >= 125 and 'journal' not in r)
                 or (len(r['dates']) >= 25 and (r.get('volumeMissing') != 0 or any('volumeDays' not in g
                     for g in [*r['groups'].values(), *r['themes'].values()]))))
     except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):

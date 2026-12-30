@@ -36,6 +36,20 @@ HOLIDAYS = {dt.date(y, m, d) for y, spans in {
 def is_session(day):
     return day.weekday() < 5 and day not in HOLIDAYS
 
+# 部分指数源会把下一次开市值重复写在周末或法定休市日。
+# 只过滤 A 股指数日线和估值。国债、海外、基金净值有自己的披露日历。
+INDEX_DAILY = set(ANCHORS) | {"hl100", "hl100_tr", "hl100_pe", "hl50", "hl50_tr",
+                             "hl50_pe", "pe300", "pe_a500", "zz1000", "bank", "bank_pe"}
+
+def valid_day(key, day):
+    if key not in INDEX_DAILY:
+        return True
+    try:
+        return is_session(dt.date.fromisoformat(day))
+    except (ValueError, TypeError):
+        return False
+
+
 def session_on_or_after(day):
     while not is_session(day):
         day += dt.timedelta(days=1)
@@ -62,7 +76,8 @@ def beijing_now():
 def raw_dates(data_dir, key):
     try:
         with (Path(data_dir) / "raw" / f"{key}.csv").open(encoding="utf-8") as f:
-            return {r[0] for r in csv.reader(f) if r and len(r[0]) == 10 and r[0][0].isdigit()}
+            return {r[0] for r in csv.reader(f) if r and len(r[0]) == 10 and r[0][0].isdigit()
+                    and valid_day(key, r[0])}
     except OSError:
         return set()
 

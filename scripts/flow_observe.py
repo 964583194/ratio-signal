@@ -39,7 +39,7 @@ def calendar(data, benchmark):
     for day in dates:
         if date.fromisoformat(day).isoformat() != day:
             raise ValueError("无效的日期格式")
-    close = {r[0]: r[-1] for r in rows if len(r) >= 5}
+    close = {r[0]: r[-1] for r in rows if len(r) >= 5 or (len(r) == 2 and benchmark.get("index_only"))}
     if not all(positive(close.get(d)) for d in dates):
         raise ValueError("基准收盘缺数")
     return dates, close
@@ -200,7 +200,8 @@ def build(data, raw=None, root=ROOT, adjust=None):
     folder = Path(root) / "data"
     if raw is None:
         raw = read_json(folder / "raw/sec_etf.json")
-    benchmark = read_json(folder / "etf300.json")
+    import radar_support as rs
+    benchmark = {"series": list(rs.benchmark(folder).items()), "index_only": True}
     payload = snapshot(data, raw, benchmark, adjust)
     # The secondary archive is optional on initial installations.
     file = folder / "flow_observe.json"

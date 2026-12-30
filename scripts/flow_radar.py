@@ -222,7 +222,7 @@ def watch_prices(dates, http):
 
 def build(data,G,top,http=None,raw=None):
     dates=data['series']['dates']
-    prices=dict((a[0],a[-1]) for a in json.loads((DATA/'etf300.json').read_text(encoding='utf8'))['series'])
+    prices=RS.benchmark(DATA)
     if [d for d in sorted(prices) if dates[0]<=d<=dates[-1]]!=dates or not all(prices[d] for d in dates):
         raise ValueError('沪深300日期未对齐，保留上次完整雷达')
     bench=[prices[d] for d in dates]
@@ -249,15 +249,20 @@ def build(data,G,top,http=None,raw=None):
                 print('::warning::细分跳过',name,exc)
     if not groups:
         raise ValueError('行业历史不足')
-    volume_missing = None
+    volume_missing = volume_repair = None
+    import freshness as F
+    import radar_log
+    codes={k: data['series']['g'][k]['codes'] for k in industry}
+    codes.update(RS.THEMES)
     try:
-        import freshness as F
         path=DATA/'raw'/'radar_amount.json'
         cache=json.loads(path.read_text(encoding='utf8')) if path.exists() else {}
-        codes={k: data['series']['g'][k]['codes'] for k in industry}
-        codes.update(RS.THEMES)
         sessions = sorted(set(prices) | set(F.market_dates(DATA)))
         history=volume({**groups, **themes}, codes, dates, cache, http, sessions)
+        # 新上市前不可能有成交额，区分样本积累和可修复的历史缺口。
+        volume_repair = sum(not RS.positive(history.get(d, {}).get(c))
+                            for c in {c for cs in codes.values() for c in cs}
+                            for d in dates[-25:] if raw and d in raw["shares"].get(c, {}))
         volume_missing = sum(not RS.positive(history[sessions[-1]].get(c))
                              for c in {c for cs in codes.values() for c in cs})
         if http and history != cache:
@@ -265,12 +270,15 @@ def build(data,G,top,http=None,raw=None):
     except Exception as exc:
         print('::warning::量能未更新，仍计算资金和价格',exc)
     path = DATA/'flow_radar.json'
-    try:
-        prev = json.loads(path.read_text())
-        prior = prev.get('watchPrices', {}) if prev['dates'][-1]==dates[-1] else {}
-    except (OSError, ValueError, KeyError, IndexError):
-        prior = {}
+    prev = json.loads(path.read_text(encoding="utf8")) if path.exists() else {}
+    if prev and prev["dates"][-1] > dates[-1]:
+        raise ValueError("雷达日期倒退，保留已有档案")
+    prior = prev.get('watchPrices', {}) if prev and prev['dates'][-1]==dates[-1] else {}
+    journal = radar_log.advance(prev.get("journal"), {**groups, **themes}, codes, dates,
+                                bench, raw, F.beijing_now())
+    market_date = max(prices)
     prices = watch_prices(dates,http)
     prior.update({k:v for k,v in prices.items() if v})
     write_file(path,dict(dates=dates,bench=bench,groups=groups,watch=WATCH,watchPrices=prior,total=len(industry),
-               excluded=excluded,themes=themes,themeMissing=missing,volumeMissing=volume_missing))
+               journal=journal,marketDate=market_date,
+               excluded=excluded,themes=themes,themeMissing=missing,volumeMissing=volume_missing,volumeRepair=volume_repair))

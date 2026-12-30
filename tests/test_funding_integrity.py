@@ -46,7 +46,7 @@ class FundingIntegrity(unittest.TestCase):
     def test_only_one_session_lag_is_pending(self):
         dates=["2026-12-17","2026-12-18","2026-12-21","2026-12-22","2026-12-23"]
         h=[{"date":d,"time":"收盘","sec":{n:0 for n in live._history_codes()}} for d in dates]
-        data={"livehist.json":{"days":h},"secflow.json":{"date":"2026-12-22","integrity":{"total":70,"incomplete":4}},"flow_observe.json":{"date":"2026-12-22","coverage":38,"total":40},"live.json":{"wide_etfs":[{"code":c,"time":"2026-12-23 15:00"} for c in live.W.CODES]}}
+        data={"livehist.json":{"days":h},"secflow.json":{"date":"2026-12-22","integrity":{"total":70,"incomplete":4}},"flow_observe.json":{"date":"2026-12-22","coverage":38,"total":40},"live.json":{"wide_etfs":[{"code":c,"amount":123,"time":"2026-12-23 15:00"} for c in live.W.CODES]}}
         with patch.object(live,"_hs_dates",return_value=dates),patch.object(live,"_read_data",side_effect=lambda n,f:data.get(n,f)):
             x=live.health_checks(dt.datetime(2026,12,23,23,0));self.assertFalse(x["secflow"]["warning"]);self.assertTrue(x["secflow"]["pending"]);self.assertFalse(x["wide_snapshot"]["warning"])
             data["secflow.json"]["date"]="2026-12-21"

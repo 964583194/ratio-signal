@@ -103,16 +103,22 @@ def concept_series(days):
     对齐到 series 日期轴，之前填 None；取不到的概念返回 None，调用方沿用上次数据。"""
     ix = {d: i for i, d in enumerate(days)}
     out = {}
+    deadline = time.monotonic() + 50
     for name, bk in CONCEPTS.items():
+        if time.monotonic() >= deadline:
+            break
         q = urllib.parse.urlencode({"secid": "90." + bk, "klt": "101", "lmt": "120",
                                     "fields1": "f1,f2,f3,f7", "fields2": "f51,f52,f62",
                                     "ut": "b2884a393a59ad64002292a3e90d46a5"})
         kl = []
         for h in ("push2his", "82.push2his", "91.push2his", "63.push2his", "33.push2his", "push2delay"):
+            if time.monotonic() >= deadline:
+                break
             try:
                 j = json.loads(S.http(f"https://{h}.eastmoney.com/api/qt/stock/fflow/daykline/get?" + q,
-                                      "https://data.eastmoney.com/", tries=1, timeout=15))
-                kl = (j.get("data") or {}).get("klines") or []
+                                      "https://data.eastmoney.com/", tries=1, timeout=5))
+                payload = j.get("data") or {}
+                kl = payload.get("klines") if payload.get("code") == bk else []
                 if kl:
                     break
             except Exception:  # noqa: BLE001
@@ -276,8 +282,7 @@ def fetch(Z):
     extra = {c for cs in (*RS.THEMES.values(), *RS.EXTRA.values()) for c in cs}
     targets = {c for cs in top.values() for c in cs} | extra
     try:
-        with open(os.path.join(ROOT, "data", "etf300.json"), encoding="utf8") as f:
-            sessions = [r[0] for r in json.load(f)["series"] if r[0] >= SINCE]
+        sessions = [d for d in RS.benchmark(os.path.join(ROOT, "data")) if d >= SINCE]
         def sz_rows(a, b):
             if not ak:
                 return []
@@ -287,7 +292,7 @@ def fetch(Z):
                 return []
             return [(str(r["基金代码"]).zfill(6), str(r["日期"])[:10], r["基金份额"])
                     for _,r in frame.iterrows()]
-        selected = {c for k,cs in top.items() if k not in BROAD for c in cs} | extra
+        selected = targets
         added = RS.repair(Z, selected, sessions, _sse, sz_rows)
         print("雷达补回份额", added)
     except Exception as exc:
@@ -336,6 +341,13 @@ def _public_series(values, complete, end, digits=None):
             for v, ok in zip(values[:end], complete[:end])]
 
 
+def _atomic(path, data):
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(path + ".tmp", path)
+
+
 def run():
     try:
         with open(CACHE, encoding="utf-8") as fh:
@@ -343,12 +355,15 @@ def run():
     except (OSError, ValueError):
         Z = {}
     fetch(Z)
-    with open(CACHE, "w", encoding="utf-8") as fh:
-        json.dump(Z, fh, ensure_ascii=False, separators=(",", ":"))
+    if not Z.get("shares") or not Z.get("nav"):
+        raise ValueError("份额或净值缓存不可用，保留既有文件")
+    _atomic(CACHE, Z)
     SH, NV = Z.get("shares", {}), Z.get("nav", {})
     top = _tops(Z)
-    with open(os.path.join(ROOT, "data", "etf300.json"), encoding="utf-8") as fh:
-        days = [r[0] for r in json.load(fh)["series"] if r[0] >= SINCE]
+    prices = RS.benchmark(os.path.join(ROOT, "data"))
+    # 尚未开始披露的交易日留待下一轮，不能将它算成全组缺数。
+    latest = max((d for cs in top.values() for c in cs for d in SH[c] if d in prices), default="")
+    days = [d for d in prices if SINCE <= d <= latest]
     if days != sorted(set(days)):
         raise ValueError("沪深300交易日历乱序")
     if not days:
@@ -468,17 +483,33 @@ def run():
     # 概念细分（东财主力口径）并入 series 供板块进出图下拉；取不到时沿用上次 secflow.json 里的
     concepts = {} if os.environ.get("NO_FETCH") else concept_series(days[:i + 1])
     try:
-        prev_g = (json.load(open(OUT, encoding="utf-8")).get("series") or {}).get("g") or {}
-    except Exception:  # noqa: BLE001
-        prev_g = {}
+        with open(OUT, encoding="utf-8") as fh:
+            previous = json.load(fh)
+        prev_g = previous["series"]["g"]
+        prev_days = previous["series"]["dates"]
+    except (OSError, ValueError, KeyError, TypeError):
+        prev_g, prev_days = {}, []
+    if prev_days and (days[i] < prev_days[-1] or len(G) < .85 * sum(
+            v.get("kind") != "概念（东财主力）" for v in prev_g.values())):
+        raise ValueError("ETF资金日期倒退或分组骤减，保留已有榜单")
     for name in CONCEPTS:
-        if name not in concepts and prev_g.get(name, {}).get("kind") == "概念（东财主力）":
+        if prev_g.get(name, {}).get("kind") == "概念（东财主力）":
             old = prev_g[name]
-            pad = (i + 1) - len(old.get("f") or [])
-            concepts[name] = {"kind": old["kind"],
-                              "f": (old["f"] + [None] * pad)[:i + 1] if pad >= 0 else old["f"][:i + 1],
-                              "s": [0] * (i + 1),
-                              "p": (old["p"] + [None] * pad)[:i + 1] if pad >= 0 else old["p"][:i + 1]}
+            if name in concepts:
+                # 新接口可能只返回更旧的行情，按日保留已确认的资金值，不拼接不同基点的走势。
+                cur = concepts[name]
+                by_date = dict(zip(prev_days, old["f"]))
+                cur["f"] = [x if x is not None else by_date.get(d) for d,x in zip(days,cur["f"])]
+                if max((d for d,x in zip(days,cur["p"]) if x),default="") >= max(
+                        (d for d,x in zip(prev_days,old["p"]) if x),default=""):
+                    continue
+                by_date = dict(zip(prev_days, old["p"]))
+                cur["p"] = [by_date.get(d) for d in days[:i+1]]
+                continue
+            concepts[name] = {"kind": old["kind"], "s": [0] * (i + 1)}
+            for key in ("f", "p"):
+                by_date = dict(zip(prev_days, old[key]))
+                concepts[name][key] = [by_date.get(d) for d in days[:i+1]]
     cover = len([d for d in days if d in set(Z.get("sse_days", []))]) / max(1, len(S._wdays(SINCE)))
     data = {"updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
             "date": days[i] if days else None, "rows": rows, "cover": round(cover, 2), "since": SINCE,
@@ -487,8 +518,7 @@ def run():
             "series": {"dates": days[:i + 1], "g": {**{g: {"kind": "宽基" if g in BROAD else "红利" if g in ("红利", "红利低波") else g if g == "黄金" else "港股" if g in ("恒生科技", "港股医药", "港股红利", "港股金融", "港股其他") else "海外" if g in ("纳指", "日经", "亚太", "海外油气") else "跨行业" if g == "金融地产" else "行业",
                                                        "f": _public_series(G[g]["flow"], G[g]["complete"], i + 1, 1), "s": _public_series(G[g]["size"], G[g]["complete"], i + 1, 0),
                                                        "p": _public_series(G[g]["px"], G[g]["complete"], i + 1), "codes": G[g]["codes"], "navCodes": G[g]["navCodes"], "complete": G[g]["complete"][:i + 1]} for g in G if G[g]["size"][i]}, **concepts}}}
-    with open(OUT, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, ensure_ascii=False, separators=(",", ":"))
+    _atomic(OUT, data)
     try:
         import flow_radar
         flow_radar.build(data, G, top, None if os.environ.get("NO_FETCH") else S.http, raw=Z)

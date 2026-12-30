@@ -42,7 +42,8 @@ def http(url, referer="", tries=2, timeout=25, raw=False):
                 return b if raw else b.decode(r.headers.get_content_charset() or "utf-8", "replace")
         except Exception as e:  # noqa: BLE001
             last = e
-            time.sleep(2 * (i + 1))
+            if i + 1 < tries:
+                time.sleep(2 * (i + 1))
     raise last
 
 
@@ -124,7 +125,7 @@ def em_verified_index_close(key, secid):
 def cs_perf(code, field="close", start="20100101"):
     """中证指数官网：field=close 收盘，field=peg 市盈率"""
     url = ("https://www.csindex.com.cn/csindex-home/perf/index-perf"
-           f"?indexCode={code}&startDate={start}&endDate={dt.date.today():%Y%m%d}")
+           f"?indexCode={code}&startDate={start}&endDate={F.beijing_now():%Y%m%d}")
     rows = jget(url, "https://www.csindex.com.cn/").get("data") or []
     return {iso(r["tradeDate"]): float(r[field]) for r in rows if r.get(field) not in (None, "")}
 
@@ -955,15 +956,18 @@ def load_cache(key):
         if os.path.exists(old):
             with open(old, encoding="utf-8") as f:
                 out = {k: float(v) for k, v in json.load(f).items()}
-    return out
+    return {d:v for d,v in out.items() if F.valid_day(key,d)}
 
 
 def save_cache(key, data):
     os.makedirs(RAW, exist_ok=True)
-    with open(_path(key), "w", encoding="utf-8", newline="") as f:
+    tmp = _path(key) + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="") as f:
         f.write("date,value\n")
         for d in sorted(data):
-            f.write(f"{d},{data[d]:.10g}\n")
+            if F.valid_day(key,d):
+                f.write(f"{d},{data[d]:.10g}\n")
+    os.replace(tmp, _path(key))
     old = os.path.join(RAW, f"{key}.json")
     if os.path.exists(old):
         os.remove(old)
@@ -1058,7 +1062,9 @@ def _get_series(key, min_days=None):
         except Exception as e:  # noqa: BLE001
             tried.append(f"{label}：{type(e).__name__} {str(e)[:60]}")
             continue
-        if key in F.CN_CLOSE and not closed:
+        if key in F.INDEX_DAILY:
+            new = {d:v for d,v in new.items() if F.valid_day(key,d)}
+        if (key in F.CN_CLOSE or key in F.INDEX_DAILY) and not closed:
             new = {d: v for d, v in new.items() if d < today}
         why = _check(key, new, compare, incremental)
         if why:
@@ -1173,9 +1179,11 @@ def write_health(reuse_existing=False, now=None):
         v["ref"] = k in REF_KEYS or k == "formal_signals"          # 参考指标过期不算异常
         if v.get("warning") or not v["ref"] and (v["stale_days"] is None or v["stale_days"] > HEALTH_DAYS):
             ok = False
-    with open(os.path.join(ROOT, "data", "health.json"), "w", encoding="utf-8") as f:
+    health_path = os.path.join(ROOT, "data", "health.json")
+    with open(health_path + ".tmp", "w", encoding="utf-8") as f:
         json.dump({"updated": stamp, "source_checked_at": source_checked_at, "funding_checked_at": stamp, "ok": ok, "formal_ready": ready["ready"], "formal_target": target, "formal_signals": ready["items"], "items": HEALTH},
-                  f, ensure_ascii=False, indent=1)
+                  f, ensure_ascii=False, indent=1, allow_nan=False)
+    os.replace(health_path + ".tmp", health_path)
     return ok
 
 

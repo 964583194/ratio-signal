@@ -10,6 +10,7 @@ import json
 import os
 import urllib.parse
 
+import freshness as F
 import sources as S
 import wide_etf as W
 
@@ -40,7 +41,8 @@ def _get(path, q, hosts):
     last = None
     for h in hosts:
         try:
-            return S.jget(f"https://{h}.eastmoney.com{path}?" + urllib.parse.urlencode(q), REF)
+            return json.loads(S.http(f"https://{h}.eastmoney.com{path}?" + urllib.parse.urlencode(q),
+                                     REF, tries=1, timeout=6))
         except Exception as e:  # noqa: BLE001
             last = e
     raise last
@@ -51,15 +53,20 @@ TQ = {("0." if c.startswith("1") else "1.")+c: ("sz" if c.startswith("1") else "
 
 def tencent_quote():
     """备用：腾讯行情。字段 [3] 现价、[32] 涨跌 %、[37] 成交额（万元）"""
-    txt = S.http("https://qt.gtimg.cn/q=" + ",".join(list(TQ.values()) + ["sh000300"]), "https://gu.qq.com/", raw=True).decode("gbk", "replace")
+    txt = S.http("https://qt.gtimg.cn/q=" + ",".join(list(TQ.values()) + ["sh000300"]), "https://gu.qq.com/", raw=True, tries=1, timeout=9).decode("gbk", "replace")
     out = {}
     for ln in txt.split(";"):
         if '="' not in ln:
             continue
         k, v = ln.strip().split('="', 1)
         f = v.rstrip('"').split("~")
-        if len(f) > 37:
-            out[k[-6:]] = {"f2": float(f[3]), "f3": float(f[32]), "f6": float(f[37]) * 1e4, "wide": W.tq(f)}
+        if len(f) > 37 and f[2] == k[-6:]:
+            try:
+                stamp = dt.datetime.strptime(f[30], "%Y%m%d%H%M%S")
+                out[k[-6:]] = {"f2": float(f[3]), "f3": float(f[32]), "f6": float(f[37]) * 1e4,
+                               "time": stamp.strftime("%Y-%m-%d %H:%M"), "wide": W.tq(f)}
+            except (TypeError, ValueError):
+                continue
     if not out:
         raise RuntimeError("腾讯行情没有数据")
     return out
@@ -148,23 +155,26 @@ def _fill_chg(sec, sec_date=""):
     codes = {PAR.get(n, n): bk for n, bk in SWC.items()}
     codes.update({n: bk for bk, n in XB.items()})
     filled, aligned = 0, set()
+    deadline = time.monotonic() + 24
     for r in sec or []:
+        if time.monotonic() > deadline:
+            break
         if all(isinstance(r.get(k), (int, float)) for k in ("c", "c5", "c10")):
             continue
         bk = codes.get(r.get("n"))
         if not bk:
             continue
         try:
-            series = _daykline(bk, close=True)
+            series = _daykline(bk, close=True, deadline=min(deadline, time.monotonic() + 6))
         except Exception as e:  # noqa: BLE001
             print("  补涨跌取不到：", r.get("n"), bk, e)
             continue
         date = sec_date if sec_date in series else None
         if date and isinstance(r.get("v"), (int, float)) and abs(series[date][0] - r["v"]) > 0.05:
-            date = None          # 日期对不上净额（盘中值/旧快照），再按净额找
-        if not date and isinstance(r.get("v"), (int, float)):
+            continue  # 已知日期绝不依据相似净额改用另一天的涨跌
+        if not sec_date and isinstance(r.get("v"), (int, float)):
             cand = [d for d, (v, _c) in series.items() if abs(v - r["v"]) <= 0.01]
-            date = cand[-1] if cand else None
+            date = cand[0] if len(cand) == 1 else None
         chg = _chg_from_close(series, date) if date else None
         if chg:
             for k, v in chg.items():
@@ -184,14 +194,14 @@ def _patch_live_chg():
     except Exception:  # noqa: BLE001
         return
     sec = d.get("sec") or []
-    if not any(not isinstance(r.get("c"), (int, float)) for r in sec):
+    if not sec or all(valid_value(r.get("c")) for r in sec) or "新浪" in d.get("src",""):
         return
-    filled, aligned = _fill_chg(sec, d.get("sec_date") or "")
+    offset = (F.beijing_now().minute * 7) % len(sec)
+    filled, aligned = _fill_chg(sec[offset:]+sec[:offset], d.get("sec_date") or "")
     if filled:
         if len(aligned) == 1 and not d.get("sec_date"):
             d["sec_date"] = aligned.pop()
-        with open(OUT, "w", encoding="utf-8") as fh:
-            json.dump(d, fh, ensure_ascii=False)
+        _write_snapshot(d)
         print("  live.json 补涨跌：", filled, "行，数据日期", d.get("sec_date"))
 
 
@@ -211,8 +221,16 @@ def closing_dates(hist, today, include_today=True, confirmed=()):
 
 
 def _hs_dates():
-    with open(os.path.join(ROOT, "data", "etf300.json"), encoding="utf-8") as fh:
-        return [r[0] for r in json.load(fh)["series"]][-30:]
+    # etf300 只含已经披露份额的日期，不能用它判断行业收盘是否缺档。
+    # 只并入实际发布的收盘日。原始行情优先，计算产物延迟或某一路损坏时可互补。
+    dates = set(F.market_dates(os.path.join(ROOT, "data")))
+    for name in ("hs300.json", "etf300.json"):
+        data = _read_data(name, {})
+        dates.update(row[0] for row in data.get("series", [])[-31:] if row and row[0])
+        latest = (data.get("latest") or {}).get("date")
+        if latest:
+            dates.add(latest)
+    return sorted(d for d in dates if F.valid_day("hs300",d))[-31:]
 
 
 def _coverage(row):
@@ -226,6 +244,21 @@ def _read_data(name, fallback):
             return json.load(fh)
     except (OSError, ValueError):
         return fallback
+
+
+def _valid_quote(row, now):
+    if not isinstance(row, dict) or row.get("code") not in W.CODES:
+        return False
+    try:
+        t = dt.datetime.strptime(row["time"], "%Y-%m-%d %H:%M")
+    except (TypeError, ValueError, KeyError):
+        return False
+    return (t <= now.replace(tzinfo=None) and valid_value(row.get("amount"))
+            and row["amount"] >= 0)
+
+
+def _closed(row, day):
+    return row["time"][:10] == day and row["time"][11:] >= "15:00"
 
 
 def health_checks(now):
@@ -283,18 +316,19 @@ def health_checks(now):
         else:
             obs_pending = "；".join(filter(None,(obs_pending, detail)))
     live = _read_data("live.json", {})
-    quote_days = [r.get("time", "")[:10] for r in live.get("wide_etfs", []) if isinstance(r, dict)]
+    quotes = [r for r in live.get("wide_etfs", []) if _valid_quote(r, now)]
+    quote_days = [r["time"][:10] for r in quotes]
     quote_day = max(quote_days, default="")
     # 仅有一只更新不算全组正常。按真实行情时间，不按运行时间。
     quote_target = target
     # 红利快速图当日行情已确认、且已过尾盘兜底时间时，盘中快照不能留在昨天。
-    if now.hour >= 15 and quick_day == now.date().isoformat():
+    if now.hour >= 15 and F.is_session(now.date()) and quick_day == now.date().isoformat():
         quote_target = quick_day
-    fresh_codes = {r.get("code") for r in live.get("wide_etfs", []) if r.get("time", "")[:10] == quote_target}
+    fresh_codes = {r["code"] for r in quotes if _closed(r, quote_target)}
     if quote_target and quote_day < quote_target:
         live_warn = f"宽基ETF服务器行情截至 {quote_day or '无数据'}，未更新到 {quote_target}"
     elif quote_target and len(fresh_codes & set(W.CODES)) < len(W.CODES):
-        live_warn = f"宽基ETF服务器快照 {quote_target} 只有 {len(fresh_codes & set(W.CODES))}/{len(W.CODES)} 只更新"
+        live_warn = f"宽基ETF服务器快照 {quote_target} 只有 {len(fresh_codes & set(W.CODES))}/{len(W.CODES)} 只确认收盘"
     else:
         live_warn = ""
     live_pending = ""
@@ -304,7 +338,27 @@ def health_checks(now):
     hist_pending = ""
     if warn and gaps and all(d == now_day for d, _ in gaps) and (now.hour, now.minute) < (22,30):
         hist_pending, warn = warn, ""
+    radar = _read_data("flow_radar.json", {})
+    radar_days = radar.get("dates") or []
+    radar_day = radar_days[-1] if radar_days else None
+    groups, themes = radar.get("groups") or {}, radar.get("themes") or {}
+    risk, waiting = funding_status(radar_day, "板块机会雷达")
+    volume_gaps = [k for k, g in {**groups, **themes}.items() if g.get("volumeDays", 0) < 25]
+    if not groups or radar_days != (sec.get("series") or {}).get("dates") or radar_day != etf_day:
+        risk = "板块机会雷达缺失或交易日未与资金榜对齐，等待重建"
+    elif radar.get("total") and len(groups) < .85 * radar["total"]:
+        risk = f"板块机会雷达覆盖不足 {len(groups)}/{radar['total']}"
+    else:
+        comments = []
+        if radar.get("excluded") or radar.get("themeMissing"):
+            comments.append("雷达待补：" + "、".join([*radar.get("excluded", {}), *radar.get("themeMissing", [])]))
+        if volume_gaps:
+            comments.append("量能不足25日：" + "、".join(volume_gaps))
+        waiting = "；".join(filter(None, [waiting, *comments]))
     return {
+        "flow_radar": {"name": "板块机会雷达", "source": "交易所份额、净值及成交额",
+                       "last": radar_day, "days": len(radar_days), "industry": len(groups), "themes": len(themes),
+                       "warning": risk, "pending": waiting, "volume_gaps": volume_gaps},
         "flow_observe": {"name": "板块资金观察", "source": "交易所份额与净值", "mode": "收盘更新",
                          "last": obs_day, "days": obs.get("coverage", 0), "warning": obs_warn, "pending": obs_pending},
         "wide_snapshot": {"name": "宽基ETF服务器快照", "source": "东方财富／腾讯", "mode": "盘中与收盘",
@@ -322,7 +376,7 @@ def _heal_hist(hist, today, include_today, target_dates):
     by_date = {d["date"]: d for d in hist}
     codes = _history_codes()
     ok = 0
-    deadline = time.monotonic() + 85
+    deadline = time.monotonic() + 42
     # 错开尝试顺序，避免源持续不稳时每次只查到前几组。
     order = list(codes.items())
     shift = (dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).minute * 7) % len(order)
@@ -425,6 +479,72 @@ def _heal_mirror(hist, days, deadline=None):
     return sorted(by_date.values(), key=lambda r: r["date"])[-30:], filled
 
 
+def _write_snapshot(out):
+    tmp = OUT + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, allow_nan=False)
+    os.replace(tmp, OUT)
+
+
+def _recover_snapshot(hist, now, confirmed):
+    """收盘任务也能补快照。只接收同日真实收盘，不能把昨日板块贴上今日行情的日期。"""
+    days = closing_dates([], now.date().isoformat(), now.hour >= 15, confirmed)
+    if not days:
+        return
+    day, stamp = days[-1], now.strftime("%Y-%m-%d %H:%M")
+    old = _read_data("live.json", {})
+    # 不让昨收覆盖尚未落盘的新交易日盘中快照。
+    if (old.get("sec_date") or "") > day:
+        return
+    out = dict(old)
+    quotes = [r for r in old.get("wide_etfs", []) if _valid_quote(r, now)]
+    if len({r["code"] for r in quotes if _closed(r, day)}) < len(W.CODES):
+        try:
+            raw = tencent_quote()
+            new = [r["wide"] for r in raw.values() if _valid_quote(r.get("wide"), now)
+                   and _closed(r["wide"], day)]
+            if new:
+                out["wide_etfs"] = W.merge(new, quotes)
+                out["wide_checked"] = stamp
+        except (OSError, ValueError, TypeError, KeyError) as e:
+            print("  宽基收盘待补：", e)
+    row = next((r for r in hist if r["date"] == day and r.get("time") == "收盘"), None)
+    is_current = (old.get("sec_date") == day and old.get("sec_time", "") >= day + " 15:00"
+                  and "行业 东方财富" in old.get("src", "") and "新浪" not in old.get("src", ""))
+    current = {r["n"]:r for r in old.get("sec", []) if r.get("n")} if is_current else {}
+    if _coverage(row) == len(_history_codes()) and any(
+            not valid_value(current.get(n, {}).get("v")) or abs(current[n]["v"]-row["sec"][n]) > .011
+            for n in _history_codes()):
+        sec = []
+        for n in _history_codes():
+            v = row["sec"][n]
+            prev = current.get(n, {})
+            # 留下同日同净额的涨跌、5日、10日；不把旧数据拼入新快照。
+            if not valid_value(prev.get("v")) or abs(prev["v"]-v) > .011:
+                prev = {}
+            sec.append({**prev, "n":n, "v":v})
+        source = "行业 东方财富收盘" + ("（含FTShare同源备份）" if row.get("eastmoney_mirror") else "")
+        out.update(time=stamp, sec_date=day, sec_time=day+" 15:00", src=source, sec=sec)
+        if not is_current:
+            out.update(broad=[], hs300={}, etfs=[])
+    if out.get("sec_date") == day and "行业 东方财富" in out.get("src", "") and _coverage(row) == len(_history_codes()):
+        # 镜像只有单日净额。按实际交易日逐项核对，缺任一天都不做滚动合计。
+        by_date = {r["date"]:r["sec"] for r in hist if r.get("time") == "收盘"}
+        merged = []
+        for item in out.get("sec", []):
+            item = dict(item)
+            for w in (5, 10):
+                key = "v" + str(w)
+                values = [by_date.get(d, {}).get(item["n"]) for d in days[-w:]]
+                if not valid_value(item.get(key)) and len(values) == w and all(map(valid_value,values)):
+                    item[key] = round(sum(values), 2)
+                    item["daily_sum"] = True
+            merged.append(item)
+        out["sec"] = merged
+    if out != old:
+        _write_snapshot(out)
+
+
 def run_hist(sec=None, src="", sec_time="", sec_date=""):
     """只存可信同日收盘值；按真实交易日对近五日的全部 48 项补缺。"""
     now = dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
@@ -437,7 +557,11 @@ def run_hist(sec=None, src="", sec_time="", sec_date=""):
             and sec_time[:10] == today and sec_time[11:] >= "15:00"):
         saved = next((r for r in hist if r["date"] == today), None)
         if saved and saved.get("time") == "收盘":
-            rows = {**rows, **{k: v for k, v in saved["sec"].items() if valid_value(v)}}
+            # 补回真实逐行收盘后替代同源镜像，不覆盖更早已确认的主源。
+            mirror_codes = set(saved.get("eastmoney_mirror", []))
+            rows = {**rows, **{k: v for k, v in saved["sec"].items()
+                               if valid_value(v) and (k not in mirror_codes or k not in rows)}}
+            saved["eastmoney_mirror"] = sorted(mirror_codes - {r.get("n") for r in sec if valid_value(r.get("v"))})
         hist = [d for d in hist if d["date"] != today]
         row = {"date": today, "time": "收盘", "sec": rows}
         mirror = (saved or {}).get("eastmoney_mirror")
@@ -448,7 +572,7 @@ def run_hist(sec=None, src="", sec_time="", sec_date=""):
     confirmed = _hs_dates()
     # 指数尚未落盘的工作日晚间也允许查询当天，但没有东财实际收盘值则不造交易日。
     targets = closing_dates(hist, today, after_close, confirmed)[-5:]
-    if after_close and now.weekday() < 5 and today not in targets:
+    if after_close and F.is_session(now.date()) and today not in targets:
         targets = ([*targets, today])[-6:]
     by_date = {r["date"]: r for r in hist}
     if any(_coverage(by_date.get(d)) != len(known) for d in targets):
@@ -465,9 +589,12 @@ def run_hist(sec=None, src="", sec_time="", sec_date=""):
             json.dump({"days": sorted(hist, key=lambda r: r["date"])[-30:]}, fh, ensure_ascii=False)
         os.replace(tmp, hp)
     try:
-        _patch_live_chg()
+        if sec is None or after_close:
+            _recover_snapshot(hist, now, confirmed)
+        if sec is None:
+            _patch_live_chg()
     except Exception as e:  # noqa: BLE001
-        print("  live.json 补涨跌失败（不影响留档）：", e)
+        print("  live.json 收盘补数失败（不影响留档）：", e)
     return hist
 
 
@@ -497,7 +624,8 @@ def main():
             src.append("行情未更新")
     wide = W.em(by) if "行情 东方财富" in src else [r.get("wide") for r in by.values() if r.get("wide")]
     # Only one fallback batch; a missing quote never becomes a zero amount.
-    if "行情 东方财富" in src and (len(wide)<len(W.CODES) or any(r["buy"] is None for r in wide)):
+    if "行情 东方财富" in src and (len(wide)<len(W.CODES) or any(
+            r["buy"] is None or (now.hour >= 15 and not _closed(r, today)) for r in wide)):
         try:
             alt=tencent_quote()
             wide=W.merge(wide,[r.get("wide") for r in alt.values() if r.get("wide")])
@@ -544,6 +672,8 @@ def main():
                 sec_date = (dt.datetime.utcfromtimestamp(max(ts)) + dt.timedelta(hours=8)).date().isoformat()
             if ts:
                 src_close_day = (dt.datetime.utcfromtimestamp(max(ts)) + dt.timedelta(hours=8)).strftime("%Y-%m-%d %H:%M")
+            dd = [r for r in dd if valid_value(r.get("f124")) and
+                  (dt.datetime.utcfromtimestamp(r["f124"]) + dt.timedelta(hours=8)).date().isoformat() == sec_date]
             rows = [r for r in dd if r.get("f14") in SW1 or r.get("f12") in XB]
             for sid, nm in BIDX:
                 r = next((z for z in dd if z.get("f12") == sid[2:]), None)
@@ -604,7 +734,7 @@ def main():
             old = json.load(open(OUT, encoding="utf-8"))
         except Exception:  # noqa: BLE001
             old = {}
-        if old.get("sec") and "行业 东方财富" in (old.get("src") or "") and (old.get("time") or "")[:10] == today:
+        if old.get("sec") and "行业 东方财富" in (old.get("src") or "") and old.get("sec_date") == today:
             sec = old["sec"]
             src.append("行业 东方财富（" + (old.get("sec_time") or old["time"])[11:] + " 的）")
             sec_time = old.get("sec_time") or old["time"]
@@ -623,8 +753,14 @@ def main():
                     src.append("行业旧快照（" + sec_date + "）")
     # time/sec_time 均为北京时间（utcnow+8）；sec_date 是行业数据本身的日期（休市时为上个交易日）
     out = {"time": now.strftime("%Y-%m-%d %H:%M"), "sec_time": sec_time or now.strftime("%Y-%m-%d %H:%M"), "sec_date": sec_date or today, "src": "、".join(src), "hs300": {"p": hs.get("f2"), "c": hs.get("f3")}, "etfs": etfs, "wide_etfs": wide, "sec": sec, "broad": broad}
-    with open(OUT, "w", encoding="utf-8") as fh:
-        json.dump(out, fh, ensure_ascii=False)
+    # 晚到的定时任务不能用盘中值、空表或跨日数据覆盖完整收盘。
+    old = _read_data("live.json", {})
+    if (old.get("sec_date") and (old["sec_date"] > out["sec_date"] or
+            (old["sec_date"] == out["sec_date"] and "行业 东方财富" in old.get("src","")
+             and (old.get("sec_time") or "") >= today+" 15:00"
+             and (not src_close_day or src_close_day < today+" 15:00" or len(sec)<len(old.get("sec",[])))))):
+        out = {**old, "wide_etfs":wide}
+    _write_snapshot(out)
     # 只让逐行有东财收盘时间戳、且同日的净额进入留档；翻页/备用没有时间戳不写成收盘。
     snap_rows = {r.get("f12") for r in rows if valid_value(r.get("f124")) and
                  (dt.datetime.utcfromtimestamp(r["f124"]) + dt.timedelta(hours=8)).strftime("%Y-%m-%d %H:%M") >= today + " 15:00"

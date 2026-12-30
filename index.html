@@ -58,6 +58,11 @@
 #rrTabs{display:grid;grid-template-columns:1.5fr repeat(4,1fr);gap:4px;margin:12px 0}
 #rr #rrTabs button{min-width:0;font-size:13px;padding:7px 0;background:var(--bg)}
 #rr #rrTabs button b{font-size:20px}
+#rrExtra{display:grid;grid-template-columns:2fr 3fr;gap:5px}
+#rrExtra button{padding:7px 2px;font-size:12px}
+#rrLogRows{max-height:22rem;overflow:auto;margin:8px 0}
+#rrLogRows article{padding:9px 0;border-bottom:1px solid var(--line)}
+#rrLogRows article:last-child{border-bottom:0}
 #rr button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
 #rr .rrEntry>summary{list-style:none;font-size:13px}
 #rr .rrEntry>summary::-webkit-details-marker{display:none}
@@ -366,7 +371,12 @@
 <div id="rrStatus">正在核对资金和行情日期…</div>
 <div id="rrMain" hidden>
 <div id="rrTabs"></div>
+<div id="rrExtra" aria-label="辅助观察"></div>
 <div id="rrList"></div>
+<details id="rrLog"><summary>信号档案 · <span id="rrLogCount"></span></summary>
+<p class="note">按北京时间保存首次留档时间。首次建档和补录的早期信号标为回算，不算当时提醒。选板块可筛选记录。</p>
+<div id="rrLogRows"></div>
+<small>按首次留档后的下一个交易日收盘模拟起算，固定留档时的ETF名单，按前一日规模加权。展示5、20、60个交易日的涨跌、相对沪深300超额和最大回撤。未扣费，不代表场外基金实际成交。缺数或未到期不计算。</small></details>
 <details id="rrPool"><summary>产业观察池 · 液冷、机器视觉、核电</summary>
 <div id="rrPrices"></div><small>只看指数或代表股收盘涨跌，个股未复权，不合成行业资金，不参与信号。</small></details>
 <details><summary>指标怎么算 · 相对涨跌与固定条件</summary>
@@ -374,6 +384,7 @@
 <p>资金异动筛选近 5 日净申购为正、至少 4 天净流入、资金分位 ≥90% 的板块，已上涨也显示。可与其他状态重叠，每板块只展示一次。储能电池以 2026-09-21 的指数修订为界，积累满 125 个连续变化日再参与信号。独立细分不进入原行业回测。</p>
 <p>潜伏需 5 天至少 4 天净流入，累计净流入占期末规模比例进入自身此前 120 天最高 10%，且 5 日涨幅 ≤ 0。连续信号只取首次，5 天内不重复。随后 5 天首次突破区间最高收盘价，且当日跑赢沪深 300 才确认，否则失效。</p>
 <p>突破后次日收盘开始跟踪。确认当日与次日标为启动，此后跟踪到第 40 天再归档。跟踪中低于 5 日均线、连续 3 天净流出或近 5 天至少 4 天流出且净流出强度处于历史最强 10% 时单独预警。信号重叠时展示最近一次。只作观察，不影响买卖。</p>
+<p>辅助观察不改交易规则。价格先行指突破此前20日最高收盘、20日均线向上且20日跑赢沪深300，排除同日已启动。资金流入但走弱指5日净申购为正，5日下跌、跑输沪深300且低于5日均线。突破位为潜伏日及此前4日的最高收盘，按ETF组合走势计算。</p>
 <p>异常分位用过去 120 个窗口，按板块单日、板块与沪深 300 五日涨跌回归后的资金残差排序。加速度用近 3 日与此前 3 日的日均净流入之差。量能为样本 ETF 近 5 日均成交额 ÷ 此前 20 日均值，缺数据不估算。行业及其子板块可能重叠。</p></details>
 <details id="rrHistory"><summary>历史回测与逐日回放 <span id="rrCount"></span></summary>
 <div id="rrStats"></div>
@@ -580,7 +591,7 @@
 </footer>
 </div>
 
-<script src="flow-radar.js?v=8"></script>
+<script src="flow-radar.js?v=9"></script>
 <script src="wide-etf.js?v=1"></script>
 <script src="charts.js?v=11"></script>
 <script>
@@ -1145,8 +1156,9 @@ fetch("data/health.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).the
     :cache.length?`数据源：${cache.slice(0,3).map(v=>v.name).join("、")}${cache.length>3?` 等 ${cache.length} 项`:""} 今天接口失败，暂用缓存（${hh.updated}）`
     :pending.length?`数据源：${hh.formal_ready===false?"正式清单待确认":"部分数据待披露"}；${pending.join("；")}（${hh.updated} 体检）`:
     `数据源：${it.length} 项全部正常（${hh.updated} 体检）`;
-  if(warnings.length||stale.length||cache.length)$("health").style.color="var(--mark)";
-}).catch(()=>{$("health").textContent=""});
+  if((warnings.length||stale.length||cache.length)&&hh.formal_ready===false)$("health").textContent+=" · 正式清单待确认";
+  if(warnings.length||stale.length||cache.length||hh.formal_ready===false)$("health").style.color="var(--mark)";
+}).catch(()=>{$("health").textContent="体检信息暂未取得，请核对数据日期。"});
 // ---------------- 总览：读 notify.py 生成的 state.json（和周报内容一致）
 function nextUpdate(){
   const n=new Date(Date.now()+8*3600e3),slots=[];   // 北京时间
@@ -1550,11 +1562,11 @@ const LIVE=(()=>{let n=0,timer=null;const bj=t=>new Date((t||Date.now())+(480+ne
     const dd=D.secDate||"",isToday=!dd||dd===bjD(),dl=dd?`${+dd.slice(5,7)}月${+dd.slice(8,10)}日`:"";
     const f=isToday?fr.f:1;   // 非今日数据是整天收盘值，不按抓取时刻折算倍数
     $("liveTitle").textContent=isToday?"今天盘中":`盘中数据 · ${dl}（非今日）`;
-    $("liveNtH").textContent=isToday?"宽基ETF盘中资金":`宽基ETF成交 · ${dl}`;
+    $("liveNtH").textContent="宽基ETF成交 · 按各组行情时间";
     $("liveSecH").textContent=isToday?"行业主力资金：今天钱进了哪、出了哪":`行业主力资金：${dl}钱进了哪、出了哪`;
-    $("liveT").innerHTML=(isToday?"":`<b style="color:var(--mark)">下面是 ${dd} 的数据，不是今天的</b>（休市或快照还没更新）。`)
+    $("liveT").innerHTML=(isToday?"":`<b style="color:var(--mark)">行业数据截至 ${dd}</b>（休市或快照还没更新）。`)
       +(D.src==="实时"?`北京时间 ${tm} 直接取的（${D.from}）${fr.open?"，交易时间每分钟自动刷新":"（非交易时段，日期以上面的数据日期为准）"}`
-      :`<b>手机直接取不到东方财富（${err||""}），这是服务器北京时间 ${day} ${tm} 抓的快照</b>（${D.from||"东方财富"}；尾盘 14:30~15:05 抓几次，不是实时）`);
+      :`<b>手机直接取不到东方财富（${err||""}），这是服务器北京时间 ${day} ${tm} 抓的快照</b>（${D.from||"东方财富"}；按各组标注时间查看，非实时）`);
     const now=bjD()+" "+String(bj().getHours()).padStart(2,"0")+":"+String(bj().getMinutes()).padStart(2,"0");
     WideETF.render(el,D.wide,now,D.from,null);
     getJ("secflow.json").then(q=>{if(lastD===D)WideETF.render(el,D.wide,now,D.from,q)}).catch(()=>{});
@@ -1580,7 +1592,8 @@ const LIVE=(()=>{let n=0,timer=null;const bj=t=>new Date((t||Date.now())+(480+ne
     const grp=p=>bar(p,false)+(CHILD[p.n]||[]).filter(n=>byN[n]).map(n=>bar(byN[n],true)).join("");
     const body=secAll?`<b style="font-size:13px">全部 ${parents.length} 个大类，从流入最多到流出最多</b>${hd}${parents.map(grp).join("")}`
       :`<div><b style="font-size:13px;color:var(--mark)">流入最多的大类</b>${hd}${parents.filter(r=>r[kv]>0).slice(0,8).map(grp).join("")||"<p class=note>没有</p>"}</div><div style="margin-top:8px"><b style="font-size:13px;color:var(--grow)">流出最多的大类</b>${hd}${parents.filter(r=>r[kv]<0).slice(-8).reverse().map(grp).join("")||"<p class=note>没有</p>"}</div>`;
-    es.innerHTML=tabs+bro+`<p class="note" style="margin:0 0 4px">${isEM?`申万一级 ${primaryCount}/31。一级齐全才报${kl}合计：${primaryCount===31?`<b style="color:${sum>=0?"var(--mark)":"var(--grow)"}">${yi(sum)} 亿</b>`:"缺数，不计算"}。缩进主题可横跨行业，不与一级相加；CRO 仅作 CXO 参考。`:"新浪备用口径，与东财申万行业不可比，不计算合计。"}</p>`+body
+    const fullDays=secP&&R.some(r=>r.daily_sum)?"<p class=note>部分净额按逐日收盘合计。缺一天不补零，涨跌幅缺失显示为 —。</p>":"";
+    es.innerHTML=tabs+fullDays+bro+`<p class="note" style="margin:0 0 4px">${isEM?`申万一级 ${primaryCount}/31。一级齐全才报${kl}合计：${primaryCount===31?`<b style="color:${sum>=0?"var(--mark)":"var(--grow)"}">${yi(sum)} 亿</b>`:"缺数，不计算"}。缩进主题可横跨行业，不与一级相加；CRO 仅作 CXO 参考。`:"新浪备用口径，与东财申万行业不可比，不计算合计。"}</p>`+body
       +`<p class="note" style="margin:4px 0 0"><a href="javascript:void 0" id="secAllL">${secAll?"只看流入 / 流出前 8 大类":"看全部 "+parents.length+" 个大类"}</a></p>`;bindSec()}
   function bindSec(){const es=$("liveSec");es.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{secP=b.dataset.sp;paintSec()});const a=$("secAllL");if(a)a.onclick=()=>{secAll=!secAll;paintSec()}}
   let useSnap=false;
