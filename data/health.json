@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-31 01:30",
- "source_checked_at": "2026-12-31 01:30",
- "funding_checked_at": "2026-12-31 01:30",
+ "updated": "2026-12-31 02:33",
+ "source_checked_at": "2026-12-31 02:33",
+ "funding_checked_at": "2026-12-31 02:33",
  "ok": true,
  "formal_ready": true,
  "formal_target": "2026-12-30",
@@ -334,7 +334,7 @@
    "last": "2026-12-30",
    "days": 2895,
    "failed": [
-    "深交所日频：最新只到 2026-12-29"
+    "深交所日频：RuntimeError 没有取到"
    ],
    "expected": "2026-12-30",
    "stale_days": 1,
@@ -386,14 +386,11 @@
   },
   "cap300": {
    "name": "沪深300 流通市值",
-   "source": "本地缓存",
-   "mode": "缓存",
+   "source": "东方财富",
+   "mode": "增量",
    "last": "2026-12-30",
    "days": 45,
-   "failed": [
-    "东方财富：RuntimeError 没有取到",
-    "按沪深300 涨跌推算：没有数据"
-   ],
+   "failed": [],
    "stale_days": 1,
    "ref": true
   },
