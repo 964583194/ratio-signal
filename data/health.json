@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-30 19:34",
- "source_checked_at": "2026-12-30 18:03",
- "funding_checked_at": "2026-12-30 19:34",
+ "updated": "2026-12-30 21:48",
+ "source_checked_at": "2026-12-30 21:48",
+ "funding_checked_at": "2026-12-30 21:48",
  "ok": true,
  "formal_ready": true,
  "formal_target": "2026-12-30",
@@ -35,44 +35,52 @@
  "items": {
   "hs300": {
    "name": "沪深300 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-30",
    "days": 5342,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-30",
    "stale_days": 0,
    "ref": false
   },
   "cyb50": {
    "name": "创业板50 收盘",
-   "source": "东方财富",
+   "source": "国证指数官网",
    "mode": "增量",
    "last": "2026-12-30",
    "days": 4029,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-30",
    "stale_days": 0,
    "ref": false
   },
   "kc50": {
    "name": "科创50 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-30",
    "days": 1697,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-30",
    "stale_days": 0,
    "ref": false
   },
   "a500": {
    "name": "中证A500 收盘",
-   "source": "东方财富",
+   "source": "中证指数官网",
    "mode": "增量",
    "last": "2026-12-30",
    "days": 4126,
-   "failed": [],
+   "failed": [
+    "东方财富：RemoteDisconnected Remote end closed connection without response"
+   ],
    "expected": "2026-12-30",
    "stale_days": 0,
    "ref": false
@@ -180,13 +188,11 @@
   },
   "cn10y": {
    "name": "中国十年国债",
-   "source": "中债",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-30",
    "days": 4254,
-   "failed": [
-    "东方财富：最新只到 2026-12-29"
-   ],
+   "failed": [],
    "expected": "2026-12-30",
    "stale_days": 0,
    "ref": false
@@ -232,7 +238,7 @@
    "days": 5324,
    "failed": [
     "乐咕乐股(AKShare)：最新只到 2026-12-29",
-    "东方财富快照自算：RuntimeError 只有 397 只股票有市净率"
+    "东方财富快照自算：RuntimeError 只有 0 只股票有市净率"
    ],
    "expected": "2026-12-30",
    "pending": "全A破净率 截至 2026-12-29，待披露／补齐 2026-12-30",
@@ -276,20 +282,20 @@
    "name": "创业板指市盈率(周)",
    "source": "蛋卷基金",
    "mode": "增量",
-   "last": "2026-12-29",
-   "days": 581,
+   "last": "2026-12-30",
+   "days": 584,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "pe_kc": {
    "name": "科创50市盈率(周)",
    "source": "蛋卷基金",
    "mode": "增量",
-   "last": "2026-12-29",
-   "days": 390,
+   "last": "2026-12-30",
+   "days": 391,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "sh510300": {
@@ -354,66 +360,52 @@
   },
   "unav510300": {
    "name": "510300 单位净值",
-   "source": "天天基金",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-29",
-   "days": 3563,
+   "last": "2026-12-30",
+   "days": 3564,
    "failed": [
-    "天天基金：最新只到 2026-12-29",
-    "东方财富：最新只到 2026-12-29",
-    "新浪：最新只到 2026-12-29"
+    "天天基金：最新只到 2026-12-29"
    ],
    "expected": "2026-12-30",
-   "pending": "510300 单位净值 截至 2026-12-29，待披露／补齐 2026-12-30",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "unav510310": {
    "name": "510310 单位净值",
-   "source": "天天基金",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-29",
-   "days": 3363,
+   "last": "2026-12-30",
+   "days": 3364,
    "failed": [
-    "天天基金：最新只到 2026-12-29",
-    "东方财富：最新只到 2026-12-29",
-    "新浪：最新只到 2026-12-29"
+    "天天基金：最新只到 2026-12-29"
    ],
    "expected": "2026-12-30",
-   "pending": "510310 单位净值 截至 2026-12-29，待披露／补齐 2026-12-30",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "unav510330": {
    "name": "510330 单位净值",
-   "source": "天天基金",
+   "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-29",
-   "days": 3405,
+   "last": "2026-12-30",
+   "days": 3406,
    "failed": [
-    "天天基金：最新只到 2026-12-29",
-    "东方财富：最新只到 2026-12-29",
-    "新浪：最新只到 2026-12-29"
+    "天天基金：最新只到 2026-12-29"
    ],
    "expected": "2026-12-30",
-   "pending": "510330 单位净值 截至 2026-12-29，待披露／补齐 2026-12-30",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "unav159919": {
    "name": "159919 单位净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-29",
-   "days": 3563,
-   "failed": [
-    "天天基金：最新只到 2026-12-29",
-    "东方财富：最新只到 2026-12-29",
-    "新浪：最新只到 2026-12-29"
-   ],
+   "last": "2026-12-30",
+   "days": 3564,
+   "failed": [],
    "expected": "2026-12-30",
-   "pending": "159919 单位净值 截至 2026-12-29，待披露／补齐 2026-12-30",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "cap300": {
@@ -430,20 +422,20 @@
    "name": "巴菲特指标（总市值÷GDP）",
    "source": "乐咕乐股",
    "mode": "增量",
-   "last": "2026-12-29",
-   "days": 5270,
+   "last": "2026-12-30",
+   "days": 5271,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "mkt_cap": {
    "name": "A 股总市值",
    "source": "乐咕乐股",
    "mode": "增量",
-   "last": "2026-12-29",
-   "days": 5270,
+   "last": "2026-12-30",
+   "days": 5271,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": false
   },
   "m1": {
@@ -513,10 +505,10 @@
    "name": "纳指ETF 513100 净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-28",
-   "days": 3284,
+   "last": "2026-12-29",
+   "days": 3285,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "bank": {
@@ -547,55 +539,51 @@
    "name": "中证银行 全收益（银行ETF 复权净值）",
    "source": "天天基金 512800",
    "mode": "增量",
-   "last": "2026-12-29",
-   "days": 2303,
-   "failed": [
-    "天天基金 512800：最新只到 2026-12-29",
-    "天天基金 001594（折算）：最新只到 2026-12-29"
-   ],
+   "last": "2026-12-30",
+   "days": 2304,
+   "failed": [],
    "expected": "2026-12-30",
-   "pending": "中证银行 全收益（银行ETF 复权净值） 截至 2026-12-29，待披露／补齐 2026-12-30",
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "nav006555": {
    "name": "浦银全球智能科技 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-28",
-   "days": 1913,
+   "last": "2026-12-29",
+   "days": 1914,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "nav539002": {
    "name": "建信新兴市场混合 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-28",
-   "days": 3582,
+   "last": "2026-12-29",
+   "days": 3583,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "nav007280": {
    "name": "摩根日本精选 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-29",
-   "days": 1774,
+   "last": "2026-12-30",
+   "days": 1775,
    "failed": [],
-   "stale_days": 1,
+   "stale_days": 0,
    "ref": true
   },
   "nav021189": {
    "name": "南方亚太精选ETF联接 累计净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-28",
-   "days": 617,
+   "last": "2026-12-29",
+   "days": 618,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "etf159687": {
@@ -615,11 +603,26 @@
    "name": "亚太精选ETF 159687 净值",
    "source": "天天基金",
    "mode": "增量",
-   "last": "2026-12-28",
-   "days": 974,
+   "last": "2026-12-29",
+   "days": 975,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
+  },
+  "flow_radar": {
+   "name": "板块机会雷达",
+   "source": "交易所份额、净值及成交额",
+   "last": "2026-12-29",
+   "days": 386,
+   "industry": 40,
+   "themes": 8,
+   "warning": "",
+   "pending": "板块机会雷达截至 2026-12-29，待披露／补齐 2026-12-30；量能不足25日：通信",
+   "volume_gaps": [
+    "通信"
+   ],
+   "stale_days": 1,
+   "ref": false
   },
   "flow_observe": {
    "name": "板块资金观察",
@@ -661,25 +664,10 @@
    "last": "2026-12-29",
    "days": 5,
    "warning": "",
-   "pending": "ETF资金截至 2026-12-29，待披露／补齐 2026-12-30；已披露日 3/70 分组缺数（不参与合计）",
-   "incomplete": 3,
+   "pending": "ETF资金截至 2026-12-29，待披露／补齐 2026-12-30",
+   "incomplete": 0,
    "groups": 70,
    "raw_date": "2026-12-29",
-   "stale_days": 1,
-   "ref": false
-  },
-  "flow_radar": {
-   "name": "板块机会雷达",
-   "source": "交易所份额、净值及成交额",
-   "last": "2026-12-29",
-   "days": 386,
-   "industry": 40,
-   "themes": 8,
-   "warning": "",
-   "pending": "板块机会雷达截至 2026-12-29，待披露／补齐 2026-12-30；量能不足25日：通信",
-   "volume_gaps": [
-    "通信"
-   ],
    "stale_days": 1,
    "ref": false
   }
