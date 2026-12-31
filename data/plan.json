@@ -7,30 +7,22 @@
   "friday": "2027-01-01",
   "notice": "1月1日周五休市，1月4日开市。本周清单仅供参考，请核对平台扣款安排，避免重复。"
  },
- "ready": false,
+ "ready": true,
  "readiness": {
   "创业板轮动": {
    "date": "2026-12-31",
-   "ready": false,
-   "missing": [
-    "hl100_pe",
-    "红利评分未复算"
-   ]
+   "ready": true,
+   "missing": []
   },
   "科创板轮动": {
    "date": "2026-12-31",
-   "ready": false,
-   "missing": [
-    "hl100_pe",
-    "红利评分未复算"
-   ]
+   "ready": true,
+   "missing": []
   },
   "红利打分": {
    "date": "2026-12-31",
-   "ready": false,
-   "missing": [
-    "hl100_pe"
-   ]
+   "ready": true,
+   "missing": []
   },
   "A500 / 沪深300": {
    "date": "2026-12-31",
@@ -43,7 +35,7 @@
    "missing": []
   }
  },
- "pending": "创业板轮动（2026-12-31；缺 hl100_pe、红利评分未复算）、科创板轮动（2026-12-31；缺 hl100_pe、红利评分未复算）、红利打分（2026-12-31；缺 hl100_pe）",
+ "pending": "",
  "base": 1000,
  "rows": [
   {
