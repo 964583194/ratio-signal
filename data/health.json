@@ -1,7 +1,7 @@
 {
- "updated": "2027-01-01 02:47",
- "source_checked_at": "2027-01-01 02:47",
- "funding_checked_at": "2027-01-01 02:47",
+ "updated": "2027-01-01 04:42",
+ "source_checked_at": "2027-01-01 04:42",
+ "funding_checked_at": "2027-01-01 04:42",
  "ok": true,
  "formal_ready": true,
  "formal_target": "2026-12-31",
@@ -426,10 +426,10 @@
    "name": "美国 10 年期实际利率",
    "source": "美国财政部",
    "mode": "增量",
-   "last": "2026-12-30",
-   "days": 4250,
+   "last": "2026-12-31",
+   "days": 4251,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": true
   },
   "spdr": {
