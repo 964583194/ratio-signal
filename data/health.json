@@ -1,7 +1,7 @@
 {
- "updated": "2027-01-02 01:49",
- "source_checked_at": "2027-01-02 01:49",
- "funding_checked_at": "2027-01-02 01:49",
+ "updated": "2027-01-02 02:56",
+ "source_checked_at": "2027-01-02 02:56",
+ "funding_checked_at": "2027-01-02 02:56",
  "ok": true,
  "formal_ready": true,
  "formal_target": "2026-12-31",
@@ -145,13 +145,11 @@
   },
   "zz1000": {
    "name": "中证1000 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-31",
    "days": 3642,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "expected": "2026-12-31",
    "stale_days": 2,
    "ref": false
@@ -230,7 +228,7 @@
    "days": 5326,
    "failed": [
     "乐咕乐股(AKShare)：ValueError If using all scalar values, you must pass an index",
-    "东方财富快照自算：RuntimeError 只有 298 只股票有市净率"
+    "东方财富快照自算：RuntimeError 只有 397 只股票有市净率"
    ],
    "expected": "2026-12-31",
    "stale_days": 2,
@@ -561,13 +559,11 @@
   },
   "etf159687": {
    "name": "亚太精选ETF 159687 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-31",
    "days": 966,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "expected": "2026-12-31",
    "stale_days": 2,
    "ref": true
