@@ -1,7 +1,7 @@
 {
- "updated": "2027-01-01 04:42",
- "source_checked_at": "2027-01-01 04:42",
- "funding_checked_at": "2027-01-01 04:42",
+ "updated": "2027-01-01 15:46",
+ "source_checked_at": "2027-01-01 15:46",
+ "funding_checked_at": "2027-01-01 15:46",
  "ok": true,
  "formal_ready": true,
  "formal_target": "2026-12-31",
@@ -191,20 +191,20 @@
    "name": "美国十年国债",
    "source": "东方财富",
    "mode": "增量",
-   "last": "2026-12-30",
-   "days": 4256,
+   "last": "2026-12-31",
+   "days": 4257,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "ndx": {
    "name": "纳指100 收盘",
    "source": "腾讯",
    "mode": "增量",
-   "last": "2026-12-30",
-   "days": 3268,
+   "last": "2026-12-31",
+   "days": 3269,
    "failed": [],
-   "stale_days": 2,
+   "stale_days": 1,
    "ref": false
   },
   "gold": {
@@ -220,11 +220,14 @@
   },
   "pb_below": {
    "name": "全A破净率",
-   "source": "乐咕乐股(AKShare)",
-   "mode": "增量",
+   "source": "本地缓存",
+   "mode": "缓存",
    "last": "2026-12-31",
    "days": 5326,
-   "failed": [],
+   "failed": [
+    "乐咕乐股(AKShare)：ValueError If using all scalar values, you must pass an index",
+    "东方财富快照自算：RuntimeError 只有 298 只股票有市净率"
+   ],
    "expected": "2026-12-31",
    "stale_days": 1,
    "ref": false
@@ -251,13 +254,11 @@
   },
   "mkt_amt": {
    "name": "两市成交额",
-   "source": "腾讯（当天）",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-31",
    "days": 4128,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "expected": "2026-12-31",
    "stale_days": 1,
    "ref": true
@@ -424,11 +425,13 @@
   },
   "real10": {
    "name": "美国 10 年期实际利率",
-   "source": "美国财政部",
-   "mode": "增量",
+   "source": "本地缓存",
+   "mode": "缓存",
    "last": "2026-12-31",
    "days": 4251,
-   "failed": [],
+   "failed": [
+    "美国财政部：HTTPError HTTP Error 404: Not Found"
+   ],
    "stale_days": 1,
    "ref": true
   },
@@ -444,23 +447,23 @@
   },
   "ag0": {
    "name": "白银期货主力",
-   "source": "新浪",
+   "source": "上金所 Ag(T+D)",
    "mode": "增量",
    "last": "2026-12-31",
    "days": 3565,
-   "failed": [],
+   "failed": [
+    "新浪：ReadTimeout HTTPSConnectionPool(host='stock2.finance.sina.com.cn', port="
+   ],
    "stale_days": 1,
    "ref": true
   },
   "etf513100": {
    "name": "纳指ETF 513100 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-31",
    "days": 679,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "expected": "2026-12-31",
    "stale_days": 1,
    "ref": false
@@ -477,13 +480,11 @@
   },
   "bank": {
    "name": "中证银行 收盘",
-   "source": "中证指数官网",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-31",
    "days": 2827,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "expected": "2026-12-31",
    "stale_days": 1,
    "ref": true
@@ -552,13 +553,11 @@
   },
   "etf159687": {
    "name": "亚太精选ETF 159687 收盘",
-   "source": "腾讯",
+   "source": "东方财富",
    "mode": "增量",
    "last": "2026-12-31",
    "days": 966,
-   "failed": [
-    "东方财富：RemoteDisconnected Remote end closed connection without response"
-   ],
+   "failed": [],
    "expected": "2026-12-31",
    "stale_days": 1,
    "ref": true
